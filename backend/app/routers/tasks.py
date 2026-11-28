@@ -49,6 +49,7 @@ def build_task_response(task: Activity, role: Role, planting: tuple[int, bool] |
 
     return TaskResponse(
         id=task.id,
+        kind=task.kind,
         cycle_id=task.cycle_id,
         title=title,
         due_date=task.planned_date,

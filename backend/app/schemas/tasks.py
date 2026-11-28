@@ -39,6 +39,7 @@ class TaskCycleInfo(BaseModel):
 
 class TaskResponse(DecryptionStatusResponse):
     id: int
+    kind: str = "general"
     cycle_id: int | None = None
     title: str
     due_date: date
