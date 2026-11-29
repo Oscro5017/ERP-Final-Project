@@ -2,7 +2,7 @@ import logging
 import os
 import sqlite3
 import subprocess
-from datetime import date
+from datetime import date, timedelta
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -88,9 +88,9 @@ def migrate_finance_entries(engine: Engine) -> None:
 def migrate_task_finance_fields(engine: Engine) -> None:
     """Add optional encrypted task costs and worker count without changing rows."""
     inspector = inspect(engine)
-    if "tasks" not in inspector.get_table_names():
+    if "activities" not in inspector.get_table_names():
         return
-    columns = {column["name"] for column in inspector.get_columns("tasks")}
+    columns = {column["name"] for column in inspector.get_columns("activities")}
     additions = {
         "labor_cost_encrypted": "BLOB",
         "worker_count": "INTEGER",
@@ -100,11 +100,11 @@ def migrate_task_finance_fields(engine: Engine) -> None:
     with engine.begin() as connection:
         for name, column_type in additions.items():
             if name not in columns:
-                connection.execute(text(f"ALTER TABLE tasks ADD COLUMN {name} {column_type}"))
+                connection.execute(text(f"ALTER TABLE activities ADD COLUMN {name} {column_type}"))
     with engine.begin() as connection:
         connection.execute(text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_open_stock_alert "
-            "ON tasks(stock_alert_product_id) "
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_activities_open_stock_alert "
+            "ON activities(stock_alert_product_id) "
             "WHERE stock_alert_product_id IS NOT NULL AND status = 'pending' AND deleted_at IS NULL"
         ))
 
@@ -140,7 +140,7 @@ def migrate_unified_insights(engine: Engine) -> None:
             old_status = str(row["status"] or "new").casefold()
             status = old_status if old_status in {"new", "seen", "dismissed", "done"} else ("done" if old_status == "completed" else "new")
             task_id = row["task_id"]
-            cycle_id = connection.scalar(text("SELECT cycle_id FROM tasks WHERE id = :task_id"), {"task_id": task_id}) if task_id else None
+            cycle_id = connection.scalar(text("SELECT cycle_id FROM activities WHERE id = :task_id"), {"task_id": task_id}) if task_id else None
             body_parts = [str(row["message"] or "").strip()]
             reason = str(row["reason"] or "").strip()
             if reason:
@@ -370,7 +370,7 @@ def migrate_crop_cycles(engine: Engine) -> None:
             "transplanted": "bushed",
             "fertilizing": "bushed",
             "treating": "bushed",
-            "cleaning": "empty",
+            "cleaning": "harvested",
         }
         for row in legacy_rows:
             mapped_status = status_map[row["status"]]
@@ -412,7 +412,7 @@ def migrate_phase1c(engine: Engine) -> None:
         "customers": {"created_at": "TIMESTAMP", "updated_at": "TIMESTAMP", "deleted_at": "TIMESTAMP"},
         "input_applications": {"created_at": "TIMESTAMP", "updated_at": "TIMESTAMP", "deleted_at": "TIMESTAMP"},
         "input_items": {"created_at": "TIMESTAMP", "updated_at": "TIMESTAMP"},
-        "tasks": {"updated_at": "TIMESTAMP", "deleted_at": "TIMESTAMP"},
+        "activities": {"updated_at": "TIMESTAMP", "deleted_at": "TIMESTAMP"},
         "weather_logs": {"created_at": "TIMESTAMP", "updated_at": "TIMESTAMP"},
     }
 
@@ -511,7 +511,7 @@ def migrate_phase1e(engine: Engine, backup_dir: Path | str | None = None) -> dic
 
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
-    required = {"input_applications", "input_items", "input_catalog", "tasks"}
+    required = {"input_applications", "input_items", "input_catalog", "activities"}
     if not required.issubset(tables):
         return {"input_items": 0, "applications": 0, "catalog": 0, "tasks": 0}
 
@@ -523,7 +523,7 @@ def migrate_phase1e(engine: Engine, backup_dir: Path | str | None = None) -> dic
         {"item_name", "quantity"} & columns["input_items"],
         "note" in columns["input_applications"],
         "item_name" in columns["input_catalog"],
-        "is_encrypted" not in columns["tasks"],
+        "is_encrypted" not in columns["activities"],
     ))
     if not needs_migration:
         return {"input_items": 0, "applications": 0, "catalog": 0, "tasks": 0}
@@ -540,11 +540,11 @@ def migrate_phase1e(engine: Engine, backup_dir: Path | str | None = None) -> dic
         item_rows = connection.execute("SELECT * FROM input_items ORDER BY id").fetchall()
         app_rows = connection.execute("SELECT * FROM input_applications ORDER BY id").fetchall()
         catalog_rows = connection.execute("SELECT * FROM input_catalog ORDER BY id").fetchall()
-        task_rows = connection.execute("SELECT * FROM tasks ORDER BY id").fetchall()
+        task_rows = connection.execute("SELECT * FROM activities ORDER BY id").fetchall()
         item_names = [row[1] for row in connection.execute("PRAGMA table_info(input_items)")]
         app_names = [row[1] for row in connection.execute("PRAGMA table_info(input_applications)")]
         catalog_names = [row[1] for row in connection.execute("PRAGMA table_info(input_catalog)")]
-        task_names = [row[1] for row in connection.execute("PRAGMA table_info(tasks)")]
+        task_names = [row[1] for row in connection.execute("PRAGMA table_info(activities)")]
         item_rows = [dict(zip(item_names, row)) for row in item_rows]
         app_rows = [dict(zip(app_names, row)) for row in app_rows]
         catalog_rows = [dict(zip(catalog_names, row)) for row in catalog_rows]
@@ -647,28 +647,28 @@ def migrate_phase1e(engine: Engine, backup_dir: Path | str | None = None) -> dic
             last_unit VARCHAR(80), last_category VARCHAR(80), last_used_at DATETIME, use_count INTEGER NOT NULL DEFAULT 0
         )""")
         connection.executemany("INSERT INTO input_catalog_phase1e VALUES (?, ?, ?, ?, ?, ?, ?)", encrypted_catalog)
-        connection.execute("""CREATE TABLE tasks_phase1e (
+        connection.execute("""CREATE TABLE activities_phase1e (
             id INTEGER NOT NULL PRIMARY KEY, cycle_id INTEGER REFERENCES crop_cycles(id) ON DELETE CASCADE,
             title TEXT NOT NULL, due_date DATE NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'pending',
             source VARCHAR(20) NOT NULL DEFAULT 'manual', created_at DATETIME NOT NULL,
             updated_at DATETIME NOT NULL, deleted_at DATETIME, is_encrypted BOOLEAN NOT NULL DEFAULT 0
         )""")
-        connection.executemany("INSERT INTO tasks_phase1e VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", encrypted_tasks)
+        connection.executemany("INSERT INTO activities_phase1e VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", encrypted_tasks)
 
-        for table in ("input_items", "input_applications", "input_catalog", "tasks"):
+        for table in ("input_items", "input_applications", "input_catalog", "activities"):
             connection.execute(f"DROP TABLE {table}")
         connection.execute("ALTER TABLE input_applications_phase1e RENAME TO input_applications")
         connection.execute("ALTER TABLE input_items_phase1e RENAME TO input_items")
         connection.execute("ALTER TABLE input_catalog_phase1e RENAME TO input_catalog")
-        connection.execute("ALTER TABLE tasks_phase1e RENAME TO tasks")
+        connection.execute("ALTER TABLE activities_phase1e RENAME TO activities")
         connection.execute("CREATE INDEX ix_input_items_application_id ON input_items(application_id)")
         connection.execute("CREATE INDEX ix_input_applications_cycle_id ON input_applications(cycle_id)")
         connection.execute("CREATE INDEX ix_input_applications_deleted_at ON input_applications(deleted_at)")
         connection.execute("CREATE UNIQUE INDEX ix_input_catalog_name_hash ON input_catalog(name_hash)")
-        connection.execute("CREATE INDEX ix_tasks_cycle_id ON tasks(cycle_id)")
-        connection.execute("CREATE INDEX ix_tasks_due_date ON tasks(due_date)")
-        connection.execute("CREATE INDEX ix_tasks_status ON tasks(status)")
-        connection.execute("CREATE INDEX ix_tasks_deleted_at ON tasks(deleted_at)")
+        connection.execute("CREATE INDEX ix_activities_cycle_id ON activities(cycle_id)")
+        connection.execute("CREATE INDEX ix_activities_due_date ON activities(due_date)")
+        connection.execute("CREATE INDEX ix_activities_status ON activities(status)")
+        connection.execute("CREATE INDEX ix_activities_deleted_at ON activities(deleted_at)")
         violations = connection.execute("PRAGMA foreign_key_check").fetchall()
         if violations:
             raise RuntimeError("Phase 1e migration failed foreign-key validation; changes were rolled back.")
@@ -689,4 +689,353 @@ def migrate_phase1e(engine: Engine, backup_dir: Path | str | None = None) -> dic
         "Phase 1e migration encrypted %s input items, %s application notes, %s manual tasks, and consolidated %s catalog rows.",
         counts["input_items"], counts["applications"], counts["tasks"], counts["catalog"],
     )
+    return counts
+
+
+_ACTIVITY_COLUMNS = {
+    "kind": "VARCHAR(24) NOT NULL DEFAULT 'general'",
+    "started_on": "DATE",
+    "done_on": "DATE",
+    "remind": "BOOLEAN NOT NULL DEFAULT 0",
+    "note_encrypted": "BLOB",
+    "labor_cost_encrypted": "BLOB",
+    "worker_count": "INTEGER",
+    "extra_cost_encrypted": "BLOB",
+    "stock_alert_product_id": "INTEGER REFERENCES products(id) ON DELETE SET NULL",
+    "legacy_input_application_id": "INTEGER",
+}
+
+# Titles the stage generator used before activities had a kind.
+_LEGACY_STAGE_TITLES = (
+    ("ย้ายปลูก", "transplant"),
+    ("เตรียมเก็บเกี่ยว", "harvest"),
+    ("ทำความสะอาดโต๊ะ", "cleanup"),
+)
+
+
+def migrate_rename_tasks_to_activities(engine: Engine) -> None:
+    """Rename the legacy tasks table before anything creates an empty activities table.
+
+    SQLite 3.26+ rewrites foreign keys in other tables that point at the renamed table.
+    """
+    tables = set(inspect(engine).get_table_names())
+    if "tasks" not in tables or "activities" in tables:
+        return
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE tasks RENAME TO activities"))
+    logger.info("Renamed table tasks to activities.")
+
+
+def migrate_activities(engine: Engine) -> None:
+    """Bring a renamed tasks table up to the activities schema and add the farm-planning columns."""
+    from .models import Activity
+
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    if "activities" not in tables:
+        return
+
+    with engine.begin() as connection:
+        columns = {column["name"] for column in inspect(connection).get_columns("activities")}
+        if "due_date" in columns and "planned_date" not in columns:
+            connection.execute(text("ALTER TABLE activities RENAME COLUMN due_date TO planned_date"))
+        for name, column_type in _ACTIVITY_COLUMNS.items():
+            if name not in columns:
+                connection.execute(text(f"ALTER TABLE activities ADD COLUMN {name} {column_type}"))
+
+        # Indexes named after the old table are replaced by the model's indexes.
+        legacy_indexes = connection.execute(text(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'activities' "
+            "AND (name LIKE 'ix_tasks_%' OR name LIKE 'uq_tasks_%' OR name = 'ix_activities_due_date')"
+        )).scalars().all()
+        for name in legacy_indexes:
+            connection.execute(text(f'DROP INDEX "{name}"'))
+        for index in Activity.__table__.indexes:
+            index.create(connection, checkfirst=True)
+
+        _backfill_activity_kinds(connection)
+
+        cycle_columns = {column["name"] for column in inspect(connection).get_columns("crop_cycles")} if "crop_cycles" in tables else set()
+        for name, column_type in {
+            "seed_count": "INTEGER",
+            "plant_count": "INTEGER",
+            "expected_transplant_on": "DATE",
+            "expected_ready_on": "DATE",
+        }.items():
+            if cycle_columns and name not in cycle_columns:
+                connection.execute(text(f"ALTER TABLE crop_cycles ADD COLUMN {name} {column_type}"))
+
+        if "crop_types" in tables:
+            crop_type_columns = {column["name"] for column in inspect(connection).get_columns("crop_types")}
+            if "seed_product_id" not in crop_type_columns:
+                connection.execute(text(
+                    "ALTER TABLE crop_types ADD COLUMN seed_product_id INTEGER REFERENCES products(id) ON DELETE SET NULL"
+                ))
+
+        if "tables" in tables:
+            table_columns = {column["name"] for column in inspect(connection).get_columns("tables")}
+            if "capacity_plants" not in table_columns:
+                connection.execute(text("ALTER TABLE tables ADD COLUMN capacity_plants INTEGER NOT NULL DEFAULT 200"))
+
+
+def _backfill_activity_kinds(connection) -> None:
+    """Give activities created before kinds existed the kind their origin implies."""
+    connection.execute(text(
+        "UPDATE activities SET kind = 'stock_alert' "
+        "WHERE kind = 'general' AND stock_alert_product_id IS NOT NULL"
+    ))
+    if inspect(connection).has_table("sales_order_lines"):
+        connection.execute(text(
+            "UPDATE activities SET kind = 'order_planting' WHERE kind = 'general' "
+            "AND id IN (SELECT planting_task_id FROM sales_order_lines WHERE planting_task_id IS NOT NULL)"
+        ))
+    for prefix, kind in _LEGACY_STAGE_TITLES:
+        connection.execute(text(
+            "UPDATE activities SET kind = :kind WHERE kind = 'general' AND source = 'auto' "
+            "AND is_encrypted = 0 AND cycle_id IS NOT NULL AND title LIKE :pattern"
+        ), {"kind": kind, "pattern": f"{prefix}%"})
+
+
+# Words in an old input category that mean spraying rather than feeding.
+_SPRAY_WORDS = ("ยา", "สาร", "ฉีด", "พ่น", "chemical", "spray", "pest", "insect", "fung", "herb")
+
+
+def _input_kind(category: str | None) -> str:
+    text_value = (category or "").casefold()
+    return "spray" if any(word in text_value for word in _SPRAY_WORDS) else "fertilize"
+
+
+def migrate_activity_records(engine: Engine) -> dict[str, int]:
+    """Phase 3 step 2: activities cover crop cycles through targets, and absorb input applications.
+
+    Runs once per row: targets are added only where an activity has none, and each input
+    application is converted only if no activity remembers it. Stock movements of a converted
+    application are moved over to its activity, so balances do not change.
+    """
+    counts = {"targets": 0, "done_dates": 0, "applications": 0, "items": 0, "movements": 0}
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    if "activities" not in tables or "activity_targets" not in tables:
+        return counts
+
+    with engine.begin() as connection:
+        if "finance_entries" in tables:
+            index_sql = connection.execute(text(
+                "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'uq_finance_entries_auto_posted_source'"
+            )).scalar()
+            if index_sql is None or "coalesce" not in index_sql.casefold():
+                connection.execute(text("DROP INDEX IF EXISTS uq_finance_entries_auto_posted_source"))
+                connection.execute(text(
+                    "CREATE UNIQUE INDEX uq_finance_entries_auto_posted_source "
+                    "ON finance_entries (source_type, source_id, coalesce(crop_cycle_id, 0)) "
+                    "WHERE is_auto = 1 AND status = 'posted' AND source_id IS NOT NULL"
+                ))
+
+        counts["done_dates"] = connection.execute(text(
+            "UPDATE activities SET done_on = planned_date, started_on = COALESCE(started_on, planned_date) "
+            "WHERE status = 'done' AND done_on IS NULL"
+        )).rowcount or 0
+
+        counts["targets"] = connection.execute(text("""
+            INSERT INTO activity_targets (activity_id, crop_cycle_id, table_id, share, share_is_manual, created_at, updated_at)
+            SELECT activity.id, cycle.id, cycle.table_id, 1.0, 0, COALESCE(activity.created_at, CURRENT_TIMESTAMP),
+                   COALESCE(activity.updated_at, CURRENT_TIMESTAMP)
+            FROM activities AS activity
+            JOIN crop_cycles AS cycle ON cycle.id = activity.cycle_id
+            WHERE NOT EXISTS (SELECT 1 FROM activity_targets AS target WHERE target.activity_id = activity.id)
+        """)).rowcount or 0
+
+        if "input_applications" not in tables or "input_items" not in tables:
+            return counts
+        applications = connection.execute(text("""
+            SELECT application.*, cycle.table_id AS table_id
+            FROM input_applications AS application
+            LEFT JOIN crop_cycles AS cycle ON cycle.id = application.cycle_id
+            WHERE NOT EXISTS (
+                SELECT 1 FROM activities WHERE activities.legacy_input_application_id = application.id
+            )
+            ORDER BY application.id
+        """)).mappings().all()
+        for application in applications:
+            kind = _input_kind(application["category"])
+            title = (application["category"] or "").strip() or ("ฉีดพ่น" if kind == "spray" else "ใส่ปุ๋ย")
+            created_at = application["created_at"] or datetime.now()
+            updated_at = application["updated_at"] or created_at
+            activity_id = connection.execute(text("""
+                INSERT INTO activities (
+                    kind, cycle_id, title, planned_date, started_on, done_on, status, source, remind,
+                    is_encrypted, note_encrypted, legacy_input_application_id, created_at, updated_at, deleted_at
+                ) VALUES (
+                    :kind, :cycle_id, :title, :day, :day, :day, 'done', 'manual', 0,
+                    1, :note, :legacy_id, :created_at, :updated_at, :deleted_at
+                )
+            """), {
+                "kind": kind,
+                "cycle_id": application["cycle_id"],
+                "title": encrypt_text(title),
+                "day": application["applied_date"],
+                "note": application["note_encrypted"],
+                "legacy_id": application["id"],
+                "created_at": created_at,
+                "updated_at": updated_at,
+                "deleted_at": application["deleted_at"],
+            }).lastrowid
+            if application["table_id"] is not None:
+                connection.execute(text(
+                    "INSERT INTO activity_targets (activity_id, crop_cycle_id, table_id, share, share_is_manual, created_at, updated_at) "
+                    "VALUES (:activity_id, :cycle_id, :table_id, 1.0, 0, :created_at, :updated_at)"
+                ), {
+                    "activity_id": activity_id, "cycle_id": application["cycle_id"], "table_id": application["table_id"],
+                    "created_at": created_at, "updated_at": updated_at,
+                })
+            items = connection.execute(text(
+                "SELECT * FROM input_items WHERE application_id = :application_id ORDER BY id"
+            ), {"application_id": application["id"]}).mappings().all()
+            for item in items:
+                connection.execute(text(
+                    "INSERT INTO activity_items (activity_id, item_name_encrypted, product_id, quantity_encrypted, unit, created_at, updated_at) "
+                    "VALUES (:activity_id, :name, :product_id, :quantity, :unit, :created_at, :updated_at)"
+                ), {
+                    "activity_id": activity_id,
+                    "name": item["item_name_encrypted"],
+                    "product_id": item.get("product_id"),
+                    "quantity": item["quantity_encrypted"],
+                    "unit": item["unit"] or "",
+                    "created_at": item["created_at"] or created_at,
+                    "updated_at": item["updated_at"] or updated_at,
+                })
+                counts["items"] += 1
+            if "stock_movements" in tables:
+                counts["movements"] += connection.execute(text(
+                    "UPDATE stock_movements SET source_type = 'activity', source_id = :activity_id "
+                    "WHERE source_type = 'input_application' AND source_id = :application_id"
+                ), {"activity_id": activity_id, "application_id": application["id"]}).rowcount or 0
+            counts["applications"] += 1
+
+    if any(counts.values()):
+        logger.info(
+            "Activity records: %s targets, %s finish dates, %s input applications (%s items, %s stock movements) converted.",
+            counts["targets"], counts["done_dates"], counts["applications"], counts["items"], counts["movements"],
+        )
+    return counts
+
+
+def _as_date(value):
+    if value is None or isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
+
+
+def migrate_production_records(engine: Engine) -> dict[str, int]:
+    """Phase 3 step 3: harvest entries, expected stage dates, and no more 'empty' cycles.
+
+    - A cycle's single harvest figure becomes one harvest entry; its stock receipt and
+      fresh-produce lot follow, so expiry overrides and waste stay attached.
+    - An 'empty' cycle was harvested and its table cleaned: it becomes 'harvested' with a
+      finished cleanup activity, since tables are now free once cleaned.
+    - Cycles without expected dates get them from their crop type.
+    """
+    counts = {"entries": 0, "movements": 0, "lot_keys": 0, "emptied": 0, "expected": 0}
+    tables = set(inspect(engine).get_table_names())
+    if not {"crop_cycles", "harvest_entries", "activities", "activity_targets"} <= tables:
+        return counts
+
+    with engine.begin() as connection:
+        # 1. Single harvest figures become entries.
+        cycles = connection.execute(text("""
+            SELECT cycle.id, cycle.harvest_quantity_kg, cycle.harvest_date, cycle.updated_at, cycle.nursery_start
+            FROM crop_cycles AS cycle
+            WHERE cycle.harvest_quantity_kg > 0
+              AND NOT EXISTS (SELECT 1 FROM harvest_entries AS entry WHERE entry.crop_cycle_id = cycle.id)
+        """)).mappings().all()
+        for cycle in cycles:
+            harvested_on = _as_date(cycle["harvest_date"]) or _as_date(cycle["updated_at"]) or _as_date(cycle["nursery_start"])
+            activity_id = connection.execute(text("""
+                SELECT activity.id FROM activities AS activity
+                JOIN activity_targets AS target ON target.activity_id = activity.id
+                WHERE target.crop_cycle_id = :cycle_id AND activity.kind = 'harvest' AND activity.deleted_at IS NULL
+                ORDER BY activity.id LIMIT 1
+            """), {"cycle_id": cycle["id"]}).scalar()
+            entry_id = connection.execute(text(
+                "INSERT INTO harvest_entries (activity_id, crop_cycle_id, harvested_on, quantity_kg, created_at, updated_at) "
+                "VALUES (:activity_id, :cycle_id, :harvested_on, :quantity, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            ), {
+                "activity_id": activity_id, "cycle_id": cycle["id"],
+                "harvested_on": harvested_on, "quantity": cycle["harvest_quantity_kg"],
+            }).lastrowid
+            counts["entries"] += 1
+            if "stock_movements" in tables:
+                counts["movements"] += connection.execute(text(
+                    "UPDATE stock_movements SET source_type = 'harvest_entry', source_id = :entry_id "
+                    "WHERE source_type = 'crop_cycle_harvest' AND source_id = :cycle_id AND voided_at IS NULL"
+                ), {"entry_id": entry_id, "cycle_id": cycle["id"]}).rowcount or 0
+            for table_name in ("lot_expiry_overrides", "stock_waste"):
+                if table_name in tables:
+                    counts["lot_keys"] += connection.execute(text(
+                        f"UPDATE {table_name} SET lot_key = :new_key WHERE lot_key = :old_key"
+                    ), {"new_key": f"harvest-entry-{entry_id}", "old_key": f"harvest-{cycle['id']}"}).rowcount or 0
+
+        # 2. 'empty' cycles: harvested, and their table cleaned.
+        empty = connection.execute(text(
+            "SELECT cycle.id, cycle.table_id, cycle.harvest_date, cycle.updated_at, cycle.nursery_start, "
+            "tables.table_number FROM crop_cycles AS cycle LEFT JOIN tables ON tables.id = cycle.table_id "
+            "WHERE cycle.status = 'empty'"
+        )).mappings().all()
+        for cycle in empty:
+            cleaned_on = _as_date(cycle["updated_at"]) or _as_date(cycle["harvest_date"]) or _as_date(cycle["nursery_start"])
+            connection.execute(text("UPDATE crop_cycles SET status = 'harvested' WHERE id = :id"), {"id": cycle["id"]})
+            cleanup_id = connection.execute(text("""
+                SELECT activity.id FROM activities AS activity
+                JOIN activity_targets AS target ON target.activity_id = activity.id
+                WHERE target.crop_cycle_id = :cycle_id AND activity.kind = 'cleanup' AND activity.deleted_at IS NULL
+                ORDER BY activity.id LIMIT 1
+            """), {"cycle_id": cycle["id"]}).scalar()
+            table_label = cycle["table_number"] if cycle["table_number"] is not None else ""
+            if cleanup_id is None:
+                cleanup_id = connection.execute(text("""
+                    INSERT INTO activities (kind, cycle_id, title, planned_date, started_on, done_on, status, source,
+                                            remind, is_encrypted, created_at, updated_at)
+                    VALUES ('cleanup', :cycle_id, :title, :day, :day, :day, 'done', 'auto', 0, 0,
+                            CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """), {"cycle_id": cycle["id"], "title": f"ทำความสะอาดโต๊ะ {table_label}".strip(),
+                       "day": cleaned_on}).lastrowid
+                connection.execute(text(
+                    "INSERT INTO activity_targets (activity_id, crop_cycle_id, table_id, share, share_is_manual, created_at, updated_at) "
+                    "VALUES (:activity_id, :cycle_id, :table_id, 1.0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                ), {"activity_id": cleanup_id, "cycle_id": cycle["id"], "table_id": cycle["table_id"]})
+            else:
+                connection.execute(text(
+                    "UPDATE activities SET status = 'done', done_on = COALESCE(done_on, :day), "
+                    "started_on = COALESCE(started_on, :day) WHERE id = :id"
+                ), {"id": cleanup_id, "day": cleaned_on})
+            connection.execute(text(
+                "INSERT INTO crop_cycle_status_logs (cycle_id, from_status, to_status, changed_at) "
+                "VALUES (:cycle_id, 'empty', 'harvested', CURRENT_TIMESTAMP)"
+            ), {"cycle_id": cycle["id"]})
+            counts["emptied"] += 1
+
+        # 3. Expected stage dates.
+        missing = connection.execute(text("""
+            SELECT cycle.id, cycle.nursery_start, cycle.transplant_date, cycle.expected_transplant_on, cycle.expected_ready_on,
+                   crop.nursery_days, crop.growth_days
+            FROM crop_cycles AS cycle JOIN crop_types AS crop ON crop.id = cycle.crop_type_id
+            WHERE cycle.expected_transplant_on IS NULL OR cycle.expected_ready_on IS NULL
+        """)).mappings().all()
+        for cycle in missing:
+            transplant_on = _as_date(cycle["expected_transplant_on"]) or (
+                _as_date(cycle["nursery_start"]) + timedelta(days=cycle["nursery_days"])
+            )
+            ready_on = _as_date(cycle["expected_ready_on"]) or (
+                (_as_date(cycle["transplant_date"]) or transplant_on) + timedelta(days=cycle["growth_days"])
+            )
+            connection.execute(text(
+                "UPDATE crop_cycles SET expected_transplant_on = :transplant_on, expected_ready_on = :ready_on WHERE id = :id"
+            ), {"transplant_on": transplant_on, "ready_on": ready_on, "id": cycle["id"]})
+            counts["expected"] += 1
+
+    if any(counts.values()):
+        logger.info(
+            "Production records: %s harvest entries (%s stock movements, %s lot keys), %s empty cycles closed, %s expected dates.",
+            counts["entries"], counts["movements"], counts["lot_keys"], counts["emptied"], counts["expected"],
+        )
     return counts

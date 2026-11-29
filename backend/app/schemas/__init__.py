@@ -6,23 +6,32 @@ from .common import DecryptionStatusResponse
 from .auth import LoginRequest, TokenResponse
 from .farm import (
     TableResponse,
+    TableUpdate,
+    TableCycleResponse,
+    TableBoardResponse,
     BatchResponse,
     CropTypeResponse,
     CropTypeProductMappingUpdate,
+    CropTypeUpdate,
+    CropCycleStatusChange,
+    HarvestEntryCreate,
+    HarvestEntryResponse,
     CropCycleCreate,
     CropCycleUpdate,
     CropCycleResponse,
     CropCycleStatusLogResponse,
 )
-from .inputs import (
-    InputItemCreate,
-    InputItemUpdate,
-    InputApplicationCreate,
-    InputApplicationUpdate,
-    InputItemResponse,
-    InputApplicationResponse,
-    InputCatalogSuggestionResponse,
-    InputCatalogSuggestionsResponse,
+from .inputs import InputCatalogSuggestionResponse, InputCatalogSuggestionsResponse
+from .activities import (
+    ActivityItemInput,
+    ActivityShareInput,
+    ActivityCreate,
+    ActivityUpdate,
+    ActivityStatusChange,
+    ActivityTargetResponse,
+    ActivityItemResponse,
+    ActivityResponse,
+    ChangeNoteResponse,
 )
 from .tasks import TaskCreate, TaskUpdate, TaskCycleInfo, TaskResponse
 from .partners import (
@@ -93,6 +102,7 @@ from .sales_orders import (
     PlantingCreateResponse,
 )
 from .preferences import AutomationKey, AutomationPreferenceUpdate
+from .notifications import NotificationResponse, PushDeviceRegister
 from .weather import (
     WeatherForecastDay,
     WeatherLogResponse,

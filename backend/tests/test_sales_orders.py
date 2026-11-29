@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import Batch, CropCycle, CropType, Role, SalesOrderCycle, Table, Task, User
+from app.models import Batch, CropCycle, CropType, Role, SalesOrderCycle, Table, Activity, User
 from app.security import get_current_user
 from app.services.sales_orders import today_bangkok
 
@@ -129,7 +129,7 @@ def test_completing_task_only_prompts_then_creates_cycles(env):
     assert line["planting_status"] == "planted" and line["cycle_ids"] == created["cycle_ids"]
     env.post(url, {**body, "table_ids": [3]}, 409)  # no duplicates
     with env.Session() as db:
-        titles = [task.title for task in db.scalars(select(Task).where(Task.cycle_id.is_not(None)))]
+        titles = [task.title for task in db.scalars(select(Activity).where(Activity.cycle_id.is_not(None)))]
     assert len(titles) == 2 and all(title.startswith("ย้ายปลูก") for title in titles)
 
 
@@ -162,7 +162,11 @@ def test_tables_needed_uses_harvest_history_only(env):
     order = env.order()
     assert order["lines"][0]["tables_needed"] == 3
     env.done(order)
-    assert env.get(f"/sales-orders/lines/{order['lines'][0]['id']}/planting")["suggested_table_ids"] == [1, 2, 3]
+    url = f"/sales-orders/lines/{order['lines'][0]['id']}/planting"
+    # A harvested table is free again only once it has been cleaned.
+    assert env.get(url)["suggested_table_ids"] == [2, 3]
+    env.post("/activities", {"kind": "cleanup", "done_on": str(today_bangkok()), "table_ids": [1]})
+    assert env.get(url)["suggested_table_ids"] == [1, 2, 3]
 
 
 def test_edit_moves_task_and_removes_line_task(env):
