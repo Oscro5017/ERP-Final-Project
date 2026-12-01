@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>กิจกรรม</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: {{t.bgGrad}}; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; color: {{t.ink}}">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 12px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; color: {{t.muted}}">พฤศจิกายน – ธันวาคม 2569</span>
+      <h1 style="margin: 0; font-family: Anuphan, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.3px">กิจกรรม</h1>
+    </div>
+    <button aria-label="เพิ่มกิจกรรม" style="width: 48px; height: 48px; border-radius: 24px; border: none; background: {{t.dateActiveBg}}; color: {{t.dateActiveInk}}; display: flex; align-items: center; justify-content: center; box-shadow: {{t.shadowSm}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 16px">
+    <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+      <sc-if value="{{d.on}}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{d.pick}}" aria-pressed="true" style="height: 66px; border-radius: 18px; border: none; background: {{t.dateActiveBg}}; color: {{t.dateActiveInk}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: {{t.shadowSm}}"><span style="font-size: 12px">{{d.dow}}</span><span style="font-family: Anuphan, sans-serif; font-size: 18px; font-weight: 700">{{d.date}}</span><span style="font-size: 11px">{{d.count}}</span></button>
+      </sc-if>
+      <sc-if value="{{d.off}}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{d.pick}}" aria-pressed="false" style="height: 66px; border-radius: 18px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.ink}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: {{t.shadowSm}}"><span style="font-size: 12px; color: {{t.muted}}">{{d.dow}}</span><span style="font-family: Anuphan, sans-serif; font-size: 18px; font-weight: 600">{{d.date}}</span><span style="font-size: 11px; color: {{t.muted}}">{{d.count}}</span></button>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <main style="padding: 0 16px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{hasItems}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <sc-for list="{{items}}" as="it" hint-placeholder-count="4">
+          <div style="display: flex; gap: 12px">
+            <div style="width: 44px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 14px">
+              <span style="font-family: Anuphan, sans-serif; font-size: 13px; font-weight: 600; color: {{t.muted}}">{{it.time}}</span>
+              <span style="width: 10px; height: 10px; border-radius: 5px; background: {{it.dot}}"></span>
+            </div>
+            <section style="flex: 1; min-width: 0; background: {{it.cardBg}}; color: {{it.cardInk}}; border: {{it.cardBorder}}; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: {{t.shadow}}">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+                <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; text-decoration: {{it.strike}}">{{it.title}}</span><span style="font-size: 12px; opacity: 0.8">{{it.where}}</span></span>
+                <span style="flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 10px; background: {{it.tagBg}}; color: {{it.tagInk}}">{{it.tag}}</span>
+              </div>
+              <sc-if value="{{it.hasInputs}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{it.inputs}}" as="x" hint-placeholder-count="2">
+                    <span style="font-size: 12px; padding: 4px 10px; border-radius: 12px; background: {{t.sand}}; color: {{t.sandInk}}">{{x}}</span>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{it.hasMoney}}" hint-placeholder-val="{{ false }}">
+                <span style="display: flex; justify-content: space-between; font-size: 13px; padding-top: 8px; border-top: 1px dashed {{t.border}}"><span style="color: {{t.muted}}">ค่าใช้จ่าย (ลงบัญชีให้)</span><span style="font-weight: 600">{{it.money}}</span></span>
+              </sc-if>
+            </section>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <section style="margin-top: 24px; background: {{t.surface}}; border: 1px dashed {{t.border}}; border-radius: 24px; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; box-shadow: {{t.shadow}}">
+        <span style="width: 56px; height: 56px; border-radius: 28px; background: {{t.seg1}}; color: {{t.accent}}; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg></span>
+        <span style="font-family: Anuphan, sans-serif; font-size: 17px; font-weight: 700">ยังไม่มีงานวันนี้</span>
+        <span style="font-size: 14px; color: {{t.muted}}">เพิ่มงานล่วงหน้าไว้ ระบบจะแจ้งเตือนเมื่อถึงเวลา</span>
+        <button style="height: 44px; padding: 0 20px; border-radius: 22px; border: none; background: {{t.dateActiveBg}}; color: {{t.dateActiveInk}}; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}">+ เพิ่มงาน</button>
+      </section>
+    </sc-if>
+  </main>
+
+  <nav style="position: absolute; left: 16px; right: 16px; bottom: 18px; height: 64px; border-radius: 32px; background: {{t.navBg}}; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; box-shadow: 0 10px 30px rgba(20,30,24,0.25)">
+    <a href="MixModern.dc.html" aria-label="หน้าแรก" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></a>
+    <a href="Farm.dc.html" aria-label="ฟาร์ม" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11M12 11c0-4 3-7 8-7 0 5-3 7-8 7zM12 13c0-3-2-5-7-5 0 4 2 5 7 5z"></path></svg></a>
+    <a href="Stock.dc.html" aria-label="สินค้าและคลัง" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path></svg></a>
+    <a href="Activities.dc.html" style="height: 48px; padding: 0 16px; border-radius: 24px; background: {{t.navActive}}; color: {{t.navActiveInk}}; display: flex; align-items: center; gap: 8px; text-decoration: none; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>กิจกรรม</a>
+    <a href="#" aria-label="เพิ่มเติม" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+const LIGHT = { bg: '#F3F0E7', shadow: '0 1px 2px rgba(40,52,38,0.06), 0 10px 26px -10px rgba(40,52,38,0.22)', shadowSm: '0 1px 2px rgba(40,52,38,0.08), 0 4px 10px -4px rgba(40,52,38,0.16)', sunken: 'inset 0 2px 5px rgba(40,52,38,0.10), inset 0 0 0 1px rgba(40,52,38,0.03)', navShadow: '0 20px 40px -16px rgba(24,40,30,0.45), inset 0 1px 0 rgba(255,255,255,0.08)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #DCE8D5 0%, rgba(220,232,213,0) 65%), radial-gradient(110% 50% at 0% 100%, #EDE2C8 0%, rgba(237,226,200,0) 60%), linear-gradient(180deg, #F5F2EA 0%, #EFEBE0 100%)', surface: '#FFFDF7', border: '#E3DED0', ink: '#1F2B23', muted: '#5B6459', accent: '#3F7356', seg1: '#DCE6D6', seg2: '#9DBBA5', sand: '#EFE6D2', sandInk: '#5A4520', insightBg: '#2A4134', insightInk: '#F6F3EA', pill: '#D3E3BE', pillInk: '#1F2B23', navBg: '#24382C', navIcon: '#C4CFC5', navActive: '#F3F0E7', navActiveInk: '#24382C', dateActiveBg: '#2F5A44', dateActiveInk: '#FFFDF7', doneBg: '#ECE8DC', warnDot: '#C9A24A' };
+const DARK = { bg: '#111712', shadow: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -10px rgba(0,0,0,0.65)', shadowSm: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 10px -4px rgba(0,0,0,0.6)', sunken: 'inset 0 2px 6px rgba(0,0,0,0.5)', navShadow: '0 20px 40px -16px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #1E3125 0%, rgba(30,49,37,0) 65%), radial-gradient(110% 50% at 0% 100%, #24211A 0%, rgba(36,33,26,0) 60%), linear-gradient(180deg, #131A15 0%, #0F1410 100%)', surface: '#1A221C', border: '#29332B', ink: '#E6EBE3', muted: '#A2ADA3', accent: '#86BB98', seg1: '#2C3B30', seg2: '#4F7A5E', sand: '#2E2A1F', sandInk: '#E3CF9E', insightBg: '#213529', insightInk: '#EEF2EA', pill: '#CFE3B4', pillInk: '#111712', navBg: '#0B100C', navIcon: '#A9B5AB', navActive: '#CFE3B4', navActiveInk: '#111712', dateActiveBg: '#CFE3B4', dateActiveInk: '#111712', doneBg: '#252C26', warnDot: '#E6C46A' };
+const DAYS = [
+  { dow: 'ส', date: '28', items: [
+    { time: '07:00', title: 'เก็บเกี่ยวกรีนโอ๊ค', where: 'โต๊ะ 14–18 · รอบ 261027', kind: 'done' },
+    { time: '10:00', title: 'ผสมปุ๋ยให้ชุดสร้างพุ่ม', where: 'โต๊ะ 20–39', kind: 'input', inputs: ['ปุ๋ยสูตร A · 2 กก.', 'ปุ๋ยสูตร B · 1 กก.'] },
+    { time: '16:00', title: 'พ่นยากันเชื้อรา', where: 'โต๊ะ 20–39', kind: 'moved' },
+    { time: '17:30', title: 'จ้างคนงานล้างโต๊ะ 2 คน', where: 'โต๊ะว่าง 43–49', kind: 'money', money: '฿[ค่าแรง]' }
+  ] },
+  { dow: 'อา', date: '29', items: [] },
+  { dow: 'จ', date: '30', items: [
+    { time: '08:00', title: 'ย้ายต้นอนุบาลลงโต๊ะ', where: 'โต๊ะ 1–6 · รอบ 261124', kind: 'plan' }
+  ] },
+  { dow: 'อ', date: '1', items: [
+    { time: '07:30', title: 'เพาะเมล็ดรอบใหม่', where: 'รอบ 261201 · เพาะทุกวันอังคาร', kind: 'plan' }
+  ] },
+  { dow: 'พ', date: '2', items: [] }
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { day: 0 }; }
+  renderVals() {
+    const t = (this.props.dark ?? false) ? DARK : LIGHT;
+    const days = DAYS.map((d, i) => ({ ...d, on: i === this.state.day, off: i !== this.state.day, count: d.items.length ? d.items.length + ' งาน' : '–', pick: () => this.setState({ day: i }) }));
+    const TAG = {
+      done: { tag: 'เสร็จแล้ว', tagBg: t.seg1, tagInk: t.accent, dot: t.seg2 },
+      input: { tag: 'ให้ปุ๋ย', tagBg: t.sand, tagInk: t.sandInk, dot: t.accent },
+      moved: { tag: 'ย้ายจากพรุ่งนี้ (ฝน)', tagBg: t.pill, tagInk: t.pillInk, dot: t.warnDot },
+      money: { tag: 'มีค่าใช้จ่าย', tagBg: t.sand, tagInk: t.sandInk, dot: t.accent },
+      plan: { tag: 'ตามแผน', tagBg: t.seg1, tagInk: t.accent, dot: t.accent }
+    };
+    const items = DAYS[this.state.day].items.map((it) => {
+      const k = TAG[it.kind];
+      const dark = it.kind === 'moved';
+      return {
+        ...it, ...k,
+        hasInputs: !!it.inputs, inputs: it.inputs || [],
+        hasMoney: !!it.money,
+        strike: it.kind === 'done' ? 'line-through' : 'none',
+        cardBg: dark ? t.insightBg : it.kind === 'done' ? t.doneBg : t.surface,
+        cardInk: dark ? t.insightInk : t.ink,
+        cardBorder: dark || it.kind === 'done' ? 'none' : '1px solid ' + t.border
+      };
+    });
+    return { t, days, items, hasItems: items.length > 0, empty: items.length === 0 };
+  }
+}
+</script>
+</body>
+</html>
