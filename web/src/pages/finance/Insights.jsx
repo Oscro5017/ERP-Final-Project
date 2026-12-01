@@ -23,34 +23,34 @@ const STATUS_OPTIONS = [
 const KIND_BADGE_MAP = {
   insight: {
     label: 'ข้อมูลวิเคราะห์',
-    className: 'bg-blue-100 text-blue-700',
+    className: 'bg-green-1 text-ink',
   },
   recommendation: {
     label: 'คำแนะนำ',
-    className: 'bg-green-100 text-green-700',
+    className: 'bg-pill text-pill-ink',
   },
   alert: {
     label: 'การแจ้งเตือน',
-    className: 'bg-red-100 text-red-700',
+    className: 'bg-rose-100 text-low',
   },
 };
 
 const STATUS_BADGE_MAP = {
   new: {
     label: 'ใหม่',
-    className: 'bg-blue-100 text-blue-700',
+    className: 'bg-green-1 text-ink',
   },
   seen: {
     label: 'อ่านแล้ว',
-    className: 'bg-slate-100 text-slate-700',
+    className: 'bg-track text-muted',
   },
   dismissed: {
     label: 'ละเว้น',
-    className: 'bg-gray-100 text-gray-600',
+    className: 'bg-track text-muted',
   },
   done: {
     label: 'เสร็จสิ้น',
-    className: 'bg-green-100 text-green-700',
+    className: 'bg-pill text-pill-ink',
   },
 };
 
@@ -58,26 +58,26 @@ const SEVERITY_MAP = {
   low: {
     label: 'ต่ำ',
     icon: Lightbulb,
-    iconClassName: 'bg-sky-50 text-sky-600 border-sky-200',
-    badgeClassName: 'bg-sky-100 text-sky-700',
+    iconClassName: 'bg-green-1 text-accent border-transparent',
+    badgeClassName: 'bg-green-1 text-ink',
   },
   medium: {
     label: 'ปานกลาง',
     icon: Bell,
-    iconClassName: 'bg-amber-50 text-amber-600 border-amber-200',
-    badgeClassName: 'bg-amber-100 text-amber-700',
+    iconClassName: 'bg-warn text-warn-ink border-transparent',
+    badgeClassName: 'bg-warn text-warn-ink',
   },
   high: {
     label: 'สูง',
     icon: AlertCircle,
-    iconClassName: 'bg-rose-50 text-rose-600 border-rose-200',
-    badgeClassName: 'bg-rose-100 text-rose-700',
+    iconClassName: 'bg-rose-100 text-low border-transparent',
+    badgeClassName: 'bg-rose-100 text-low',
   },
   critical: {
     label: 'วิกฤต',
     icon: AlertCircle,
-    iconClassName: 'bg-red-100 text-red-800 border-red-300',
-    badgeClassName: 'bg-red-100 text-red-800',
+    iconClassName: 'bg-low text-surface border-transparent',
+    badgeClassName: 'bg-low text-surface',
   },
 };
 
@@ -186,7 +186,7 @@ function Insights() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-800">ข้อมูลเชิงลึก</h1>
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.4px] sm:text-[30px]">ข้อมูลเชิงลึก</h1>
           <p className="mt-1 text-sm text-slate-500">คำแนะนำ การแจ้งเตือน และข้อมูลวิเคราะห์</p>
         </div>
         {!isLoading && (
@@ -196,7 +196,7 @@ function Insights() {
         )}
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
+      <section className="rounded-card border border-slate-200 bg-white p-4 shadow-card">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-slate-500">ประเภท:</span>
@@ -241,17 +241,17 @@ function Insights() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div role="alert" className="bg-rose-50 px-4 py-3 text-sm text-low rounded-[18px]">
           {error}
         </div>
       )}
 
       {isLoading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-soft">
+        <div className="rounded-card border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-card">
           กำลังโหลดข้อมูลเชิงลึก…
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-soft">
+        <div className="rounded-card border border-slate-200 bg-white p-12 text-center shadow-card">
           <Lightbulb size={28} className="mx-auto mb-3 text-slate-400" />
           <p className="text-sm font-medium text-slate-600">ยังไม่มีข้อมูลเชิงลึก</p>
         </div>
@@ -262,11 +262,11 @@ function Insights() {
             const SeverityIcon = severityInfo.icon;
             const kindInfo = KIND_BADGE_MAP[item.kind] || {
               label: item.kind || '-',
-              className: 'bg-slate-100 text-slate-700',
+              className: 'bg-track text-muted',
             };
             const statusInfo = STATUS_BADGE_MAP[item.status] || {
               label: item.status || '-',
-              className: 'bg-slate-100 text-slate-700',
+              className: 'bg-track text-muted',
             };
             const isExpanded = expandedIds.has(item.id);
             const isUpdating = updatingId === item.id;
@@ -285,7 +285,7 @@ function Insights() {
                     toggleExpand(item.id);
                   }
                 }}
-                className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 shadow-soft transition hover:border-slate-300"
+                className="cursor-pointer rounded-card border border-slate-200 bg-white p-4 shadow-card transition hover:border-slate-300"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 items-start gap-3">
@@ -299,7 +299,7 @@ function Insights() {
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2
-                          className={`text-base font-semibold ${
+                          className={`font-display text-lg font-bold ${
                             item.is_masked ? maskedClass : 'text-slate-800'
                           }`}
                         >
@@ -335,10 +335,10 @@ function Insights() {
                       disabled={isUpdating || item.status === 'seen'}
                       title="ทำเครื่องหมายว่าอ่านแล้ว"
                       aria-label="ทำเครื่องหมายว่าอ่านแล้ว"
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex items-center gap-1 border px-2.5 text-xs font-medium transition rounded-full min-h-9 justify-center shadow-raised ${
                         item.status === 'seen'
                           ? 'border-slate-200 bg-slate-100 text-slate-400'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800'
+                          : 'border-line bg-surface text-ink hover:bg-slate-50 hover:text-slate-800'
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <Eye size={14} />
@@ -351,10 +351,10 @@ function Insights() {
                       disabled={isUpdating || item.status === 'done'}
                       title="ทำเครื่องหมายว่าเสร็จสิ้น"
                       aria-label="ทำเครื่องหมายว่าเสร็จสิ้น"
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex items-center gap-1 border px-2.5 text-xs font-medium transition rounded-full min-h-9 justify-center shadow-raised ${
                         item.status === 'done'
-                          ? 'border-green-200 bg-green-50 text-green-400'
-                          : 'border-green-200 bg-white text-green-700 hover:bg-green-50'
+                          ? 'border-line bg-green-1 text-muted'
+                          : 'border-line bg-surface text-accent hover:bg-green-1'
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <Check size={14} />
@@ -367,10 +367,10 @@ function Insights() {
                       disabled={isUpdating || item.status === 'dismissed'}
                       title="ละเว้นรายการนี้"
                       aria-label="ละเว้นรายการนี้"
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex items-center gap-1 border px-2.5 text-xs font-medium transition rounded-full min-h-9 justify-center shadow-raised ${
                         item.status === 'dismissed'
-                          ? 'border-gray-200 bg-gray-100 text-gray-400'
-                          : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-800'
+                          ? 'border-line bg-track text-muted'
+                          : 'border-line bg-surface text-ink hover:bg-track'
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <X size={14} />
@@ -380,9 +380,9 @@ function Insights() {
                 </div>
 
                 {isExpanded && (
-                  <div className="mt-4 border-t border-slate-100 pt-3">
+                  <div className="mt-4 border-t border-line pt-3">
                     {item.decrypt_failed && (
-                      <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                      <p className="mb-3 px-3 py-2 text-xs font-medium text-amber-700 rounded-[18px] bg-warn">
                         ไม่สามารถถอดรหัสข้อมูลบางส่วนได้
                       </p>
                     )}
@@ -432,7 +432,7 @@ function Insights() {
           })}
 
           {total > PAGE_LIMIT && (
-            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 shadow-soft">
+            <div className="flex items-center justify-between rounded-card border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 shadow-card">
               <span>
                 แสดง {currentPageStart}–{currentPageEnd} จาก {total} รายการ
               </span>
@@ -441,7 +441,7 @@ function Insights() {
                   type="button"
                   onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
                   disabled={!hasPrev || isLoading}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="border px-5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
                 >
                   ก่อนหน้า
                 </button>
@@ -449,7 +449,7 @@ function Insights() {
                   type="button"
                   onClick={() => setOffset((prev) => prev + PAGE_LIMIT)}
                   disabled={!hasNext || isLoading}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="border px-5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
                 >
                   ถัดไป
                 </button>

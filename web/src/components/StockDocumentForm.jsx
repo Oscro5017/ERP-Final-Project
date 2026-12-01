@@ -12,7 +12,7 @@ import { formatStockWarning } from '../utils/stockWarnings';
 import { compatibleUnits, convert } from '../utils/units';
 import { formatNumber } from '../utils/format';
 
-const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm';
+const inputClass = 'w-full border text-sm min-h-12 border-line shadow-sunken outline-none bg-surface text-ink rounded-input px-4 focus:border-accent';
 const PURPOSES = [['sale', 'ส่งขาย'], ['order', 'ส่งตามออเดอร์'], ['other', 'อื่น ๆ']];
 let nextKey = 0;
 const emptyLine = () => ({ key: nextKey += 1, product_id: '', quantity: '', unit: '', unit_price: '' });
@@ -338,9 +338,9 @@ function StockDocumentForm({ docType, initialPurpose = 'sale', initialOrderId = 
 
         {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
         {data && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
             <span className="font-semibold text-slate-800">{usesHiddenPrice ? 'ยอดรวมตามราคาในออเดอร์' : `ยอดรวม ${formatNumber(total)} บาท`}</span>
-            <button disabled={isSaving} className="rounded-xl bg-farm-700 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{isSaving ? 'กำลังบันทึก…' : isInbound ? 'บันทึกและรับเข้าคลัง' : 'บันทึกและตัดสต็อก'}</button>
+            <button disabled={isSaving} className="px-5 font-semibold disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110">{isSaving ? 'กำลังบันทึก…' : isInbound ? 'บันทึกและรับเข้าคลัง' : 'บันทึกและตัดสต็อก'}</button>
           </div>
         )}
       </form>

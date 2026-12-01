@@ -4,7 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Organic Farm Management System" />
-    <title>Organic Farm Management System</title>
+    <title>บ้านผักสดฟาร์ม</title>
+    <script>
+      // Apply the saved theme before the first paint so a dark page does not flash light.
+      (function () {
+        var saved = localStorage.getItem('theme');
+        var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

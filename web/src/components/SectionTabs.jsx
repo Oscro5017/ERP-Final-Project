@@ -1,11 +1,19 @@
 import { NavLink } from 'react-router-dom';
 
-/** Sub-pages of one section. tabs: [[path, label]] */
+/** Sub-pages of one section, as capsule chips. tabs: [[path, label]] */
 function SectionTabs({ label, tabs }) {
   return (
-    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <nav aria-label={label} className="flex gap-2 overflow-x-auto pb-1">
       {tabs.map(([to, name]) => (
-        <NavLink key={to} to={to} className={({ isActive }) => `whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold ${isActive ? 'border-farm-700 text-farm-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{name}</NavLink>
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) => `inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm transition-colors duration-200 ${
+            isActive ? 'bg-primary font-semibold text-on-primary shadow-raised' : 'border border-line bg-surface text-ink hover:bg-track'
+          }`}
+        >
+          {name}
+        </NavLink>
       ))}
     </nav>
   );

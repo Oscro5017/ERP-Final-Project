@@ -1,0 +1,202 @@
+/*
+ * Design tokens — สไตล์ C2 (เขียวไล่เฉด + ครีม, bento, glass เฉพาะการ์ดอากาศ)
+ * ที่มา: docs/UI_GUIDE.md  ·  mockup: docs/ui-mockups/
+ *
+ * วิธีใช้: ใน src/index.css ให้ import ไฟล์นี้ "หลัง" @import "tailwindcss";
+ *   @import "tailwindcss";
+ *   @import "./styles/tokens.css";
+ * ธีมมืด: ใส่ data-theme="dark" ที่ <html>
+ */
+
+:root {
+  /* พื้นหลังและพื้นผิว */
+  --bg: #F3F0E7;
+  --bg-grad:
+    radial-gradient(130% 55% at 100% 0%, #DCE8D5 0%, rgba(220,232,213,0) 65%),
+    radial-gradient(110% 50% at 0% 100%, #EDE2C8 0%, rgba(237,226,200,0) 60%),
+    linear-gradient(180deg, #F5F2EA 0%, #EFEBE0 100%);
+  --surface: #FFFDF7;
+  --border: #E3DED0;
+  --veil: rgba(243,240,231,0.6);          /* ม่านเบลอทับกราฟที่ถูกซ่อน */
+
+  /* ตัวอักษร */
+  --ink: #1F2B23;
+  --muted: #5B6459;
+
+  /* เขียวหลัก */
+  --primary: #2F5A44;                     /* ปุ่มหลัก, ชิปที่เลือก, วันที่ที่เลือก */
+  --on-primary: #FFFDF7;
+  --accent: #3F7356;                      /* ตัวเลขเด่น, พร้อมเก็บเกี่ยว, รายรับ */
+  --on-accent: #FFFDF7;
+
+  /* เฉดเขียว (สถานะโต๊ะ / กราฟ) */
+  --green-1: #DCE6D6;                     /* อนุบาล, tint อ่อน */
+  --green-2: #9DBBA5;                     /* สร้างพุ่ม, แท่งกราฟรอง */
+  --track: #ECE8DC;                       /* ว่าง, ราง progress */
+
+  /* ทราย / เตือน */
+  --sand: #EFE6D2;
+  --sand-ink: #5A4520;
+  --sand-bar: #D9C79A;                    /* รายจ่ายในกราฟ */
+  --warn-bg: #EEE6D3;
+  --warn-ink: #4E3D1A;
+  --low: #9A4A2E;                         /* ยอดใกล้หมด */
+  --dot: #B5533C;                         /* จุดแจ้งเตือน */
+  --ring: #C9A24A;                        /* กรอบของที่เลือก (โต๊ะปลูก) */
+
+  /* การ์ดอากาศ (hero + glass) */
+  --hero-bg: #2F5A44;
+  --hero-c1: #E2D3A2;
+  --hero-c2: #6F9E80;
+  --hero-ink: #FFFFFF;                    /* ตัวหนังสือบนการ์ดอากาศ */
+  --glass-bg: rgba(255,255,255,0.16);
+  --glass-border: rgba(255,255,255,0.32);
+  --chip-bg: #F3EBD2;
+  --chip-ink: #4E3D1A;
+
+  /* การ์ดคำแนะนำ (เข้ม) */
+  --insight-bg: #2A4134;
+  --insight-ink: #F6F3EA;
+  --insight-muted: #BFCBBF;
+  --pill: #D3E3BE;                        /* ปุ่ม/ป้ายบนพื้นเข้ม */
+  --pill-ink: #1F2B23;
+  --ghost-border: #4A6152;
+
+  /* เมนู */
+  --nav-bg: #24382C;
+  --nav-grad: linear-gradient(180deg, #2B4335 0%, #1F3127 100%);
+  --nav-icon: #C4CFC5;
+  --nav-ink: #F6F3EA;                     /* ชื่อแอป/ชื่อผู้ใช้บนแผงเมนู */
+  --nav-active: #F3F0E7;
+  --nav-active-ink: #24382C;
+
+  /* เงา: ลอย / ลอยเล็ก / จม / แผงเมนู */
+  --shadow: 0 1px 2px rgba(40,52,38,0.06), 0 10px 26px -10px rgba(40,52,38,0.22);
+  --shadow-sm: 0 1px 2px rgba(40,52,38,0.08), 0 4px 10px -4px rgba(40,52,38,0.16);
+  --sunken: inset 0 2px 5px rgba(40,52,38,0.10), inset 0 0 0 1px rgba(40,52,38,0.03);
+  --nav-shadow: 0 20px 40px -16px rgba(24,40,30,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+
+  /* มุมโค้ง */
+  --r-tile: 12px;
+  --r-input: 16px;
+  --r-card: 24px;
+  --r-hero: 28px;
+  --r-pill: 999px;
+
+  /* ฟอนต์ */
+  --font-display: 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
+  --font-body: 'IBM Plex Sans Thai', system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg: #111712;
+  --bg-grad:
+    radial-gradient(130% 55% at 100% 0%, #1E3125 0%, rgba(30,49,37,0) 65%),
+    radial-gradient(110% 50% at 0% 100%, #24211A 0%, rgba(36,33,26,0) 60%),
+    linear-gradient(180deg, #131A15 0%, #0F1410 100%);
+  --surface: #1A221C;
+  --border: #29332B;
+  --veil: rgba(17,23,18,0.6);
+
+  --ink: #E6EBE3;
+  --muted: #A2ADA3;
+
+  --primary: #CFE3B4;
+  --on-primary: #111712;
+  --accent: #86BB98;
+  --on-accent: #111712;
+
+  --green-1: #2C3B30;
+  --green-2: #4F7A5E;
+  --track: #252C26;
+
+  --sand: #2E2A1F;
+  --sand-ink: #E3CF9E;
+  --sand-bar: #8C7C4A;
+  --warn-bg: #2B271C;
+  --warn-ink: #E3CF9E;
+  --low: #E89A7E;
+  --dot: #D9725B;
+  --ring: #E6C46A;
+
+  --hero-bg: #1C3326;
+  --hero-c1: #8C7C4A;
+  --hero-c2: #3E7454;
+  --hero-ink: #F2F5EF;
+  --glass-bg: rgba(255,255,255,0.07);
+  --glass-border: rgba(255,255,255,0.16);
+  --chip-bg: #3A3322;
+  --chip-ink: #EAD9A8;
+
+  --insight-bg: #213529;
+  --insight-ink: #EEF2EA;
+  --insight-muted: #A9B8AC;
+  --pill: #CFE3B4;
+  --pill-ink: #111712;
+  --ghost-border: #3E5545;
+
+  --nav-bg: #0B100C;
+  --nav-grad: linear-gradient(180deg, #121A14 0%, #090D0A 100%);
+  --nav-icon: #A9B5AB;
+  --nav-ink: #EEF2EA;
+  --nav-active: #CFE3B4;
+  --nav-active-ink: #111712;
+
+  --shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -10px rgba(0,0,0,0.65);
+  --shadow-sm: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 10px -4px rgba(0,0,0,0.6);
+  --sunken: inset 0 2px 6px rgba(0,0,0,0.5);
+  --nav-shadow: 0 20px 40px -16px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+/* ให้ Tailwind v4 สร้าง utility จาก token: bg-surface, text-muted, shadow-card, rounded-card ฯลฯ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--border);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-green-1: var(--green-1);
+  --color-green-2: var(--green-2);
+  --color-track: var(--track);
+  --color-sand: var(--sand);
+  --color-sand-ink: var(--sand-ink);
+  --color-sand-bar: var(--sand-bar);
+  --color-warn: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-low: var(--low);
+  --color-insight: var(--insight-bg);
+  --color-insight-ink: var(--insight-ink);
+  --color-insight-muted: var(--insight-muted);
+  --color-pill: var(--pill);
+  --color-pill-ink: var(--pill-ink);
+  --color-nav: var(--nav-bg);
+  --color-nav-icon: var(--nav-icon);
+  --color-nav-ink: var(--nav-ink);
+  --color-hero: var(--hero-bg);
+  --color-hero-ink: var(--hero-ink);
+  --color-chip: var(--chip-bg);
+  --color-chip-ink: var(--chip-ink);
+  --color-nav-active: var(--nav-active);
+  --color-nav-active-ink: var(--nav-active-ink);
+
+  --shadow-card: var(--shadow);
+  --shadow-raised: var(--shadow-sm);
+  --shadow-sunken: var(--sunken);
+  --shadow-nav: var(--nav-shadow);
+
+  --radius-tile: var(--r-tile);
+  --radius-input: var(--r-input);
+  --radius-card: var(--r-card);
+  --radius-hero: var(--r-hero);
+
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+/* พื้นหลังหน้า */
+.app-bg { background: var(--bg-grad); color: var(--ink); font-family: var(--font-body); }
+.nav-panel { background: var(--nav-grad); box-shadow: var(--nav-shadow); }

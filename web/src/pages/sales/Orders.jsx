@@ -15,7 +15,7 @@ import { MASKED_NUMBER, MASKED_TEXT } from '../../utils/masking';
 import { useDialog } from '../../components/DialogProvider';
 
 const PAGE_LIMIT = 20;
-const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm';
+const inputClass = 'w-full border text-sm min-h-12 rounded-input border-line px-4 shadow-sunken outline-none focus:border-accent bg-surface text-ink';
 const emptyLine = () => ({ product_id: '', quantity: '', unit: '', delivery_date: '', unit_price: '' });
 const emptyForm = () => ({ customer_id: '', safety_days: '0', delivery_location: '', note: '', auto_planting: true, lines: [emptyLine()] });
 
@@ -196,10 +196,10 @@ function Orders() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-800">ออเดอร์ลูกค้า</h1>
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.4px] sm:text-[30px]">ออเดอร์ลูกค้า</h1>
           <p className="mt-1 text-sm text-slate-500">บันทึกสินค้า ปริมาณ และวันส่ง ระบบคำนวณวันเพาะช้าที่สุดให้</p>
         </div>
-        <button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-farm-700 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={16} /> เพิ่มออเดอร์</button>
+        <button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold rounded-full min-h-11 bg-primary text-on-primary shadow-raised hover:brightness-110"><Plus size={16} /> เพิ่มออเดอร์</button>
       </div>
 
       {message && <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{message}</p>}
@@ -211,12 +211,12 @@ function Orders() {
       </div>
 
       {isLoading ? <p className="p-8 text-center text-sm text-slate-500">กำลังโหลดออเดอร์…</p> : orders.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500"><ClipboardList className="mx-auto mb-2" />ไม่มีออเดอร์ในรายการนี้</div>
+        <div className="rounded-card border border-slate-200 bg-white p-10 text-center text-sm text-slate-500"><ClipboardList className="mx-auto mb-2" />ไม่มีออเดอร์ในรายการนี้</div>
       ) : orders.map((order) => (
-        <article key={order.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <article key={order.id} className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+          <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-semibold text-slate-800">{order.order_no} · {order.is_masked ? MASKED_TEXT : order.customer_name}</h2>
+              <h2 className="font-display text-lg font-bold">{order.order_no} · {order.is_masked ? MASKED_TEXT : order.customer_name}</h2>
               <p className="text-xs text-slate-500">
                 สั่ง {formatThaiDate(order.order_date)} · {statusLabels[order.status]}
                 {order.safety_days > 0 && ` · เผื่อ ${order.safety_days} วัน`}
@@ -227,23 +227,23 @@ function Orders() {
             </div>
             {order.status === 'open' && (
               <div className="flex flex-wrap gap-2 text-sm">
-                {isOwner && <button type="button" onClick={() => openEdit(order)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5"><Pencil size={14} /> แก้ไข</button>}
-                <button type="button" onClick={() => setDeliveryOrderId(order.id)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-3 py-1.5 text-emerald-700"><Truck size={14} /> ส่งของ</button>
-                <button type="button" onClick={() => closeOrder(order, 'delivered')} className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-600">ปิดออเดอร์</button>
-                <button type="button" onClick={() => closeOrder(order, 'cancelled')} className="rounded-lg border border-rose-200 px-3 py-1.5 text-rose-600">ยกเลิก</button>
+                {isOwner && <button type="button" onClick={() => openEdit(order)} className="inline-flex items-center gap-1 border px-5 rounded-full min-h-11 justify-center border-line bg-surface text-ink shadow-raised"><Pencil size={14} /> แก้ไข</button>}
+                <button type="button" onClick={() => setDeliveryOrderId(order.id)} className="inline-flex items-center gap-1 border border-emerald-200 px-5 text-emerald-700 rounded-full min-h-11 justify-center border-line bg-surface text-ink shadow-raised"><Truck size={14} /> ส่งของ</button>
+                <button type="button" onClick={() => closeOrder(order, 'delivered')} className="border px-5 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">ปิดออเดอร์</button>
+                <button type="button" onClick={() => closeOrder(order, 'cancelled')} className="border border-rose-200 px-5 text-rose-600 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">ยกเลิก</button>
               </div>
             )}
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600">
+              <thead className="text-[13px] text-muted">
                 <tr>{['สินค้า', 'ปริมาณ', 'ราคา', 'วันส่ง', 'มีของ', 'ต้องปลูก', 'เพาะช้าที่สุด', 'โต๊ะโดยประมาณ', 'การปลูก'].map((head) => <th key={head} className="whitespace-nowrap px-4 py-2 font-semibold">{head}</th>)}</tr>
               </thead>
               <tbody>
                 {order.lines.map((line) => {
                   const [label, color] = plantingLabels[line.planting_status];
                   return (
-                    <tr key={line.id} className="border-t border-slate-100">
+                    <tr key={line.id} className="border-t border-line">
                       <td className="px-4 py-3 font-medium text-slate-800">{order.is_masked ? (line.crop_name || 'สินค้า (ปิดบัง)') : line.product_name}</td>
                       <td className="whitespace-nowrap px-4 py-3">{line.quantity} {line.unit}{line.delivered_quantity > 0 && <span className="block text-xs text-slate-500">ส่งแล้ว {line.delivered_quantity}</span>}</td>
                       <td className="whitespace-nowrap px-4 py-3">{!line.has_price ? '-' : order.is_masked ? MASKED_NUMBER : `${formatNumber(line.unit_price)}/${line.unit}`}</td>
@@ -259,7 +259,7 @@ function Orders() {
                             <button type="button" onClick={() => setPlantingLineId(line.id)} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-farm-700"><Sprout size={14} /> สร้างรอบปลูก</button>
                           )}
                           {order.status === 'open' && line.planting_status === 'unmapped' && (
-                            <select value="" aria-label="เลือกพันธุ์ผัก" onChange={(event) => mapCrop(event.target.value, line.product_id)} className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+                            <select value="" aria-label="เลือกพันธุ์ผัก" onChange={(event) => mapCrop(event.target.value, line.product_id)} className="border text-xs min-h-12 rounded-input border-line px-4 shadow-sunken outline-none focus:border-accent bg-surface text-ink">
                               <option value="">เลือกพันธุ์ผัก</option>
                               {unmappedCrops.map((crop) => <option key={crop.id} value={crop.id}>{crop.name}</option>)}
                             </select>
@@ -279,8 +279,8 @@ function Orders() {
         <div className="flex items-center justify-between text-sm text-slate-600">
           <span>ทั้งหมด {total} ออเดอร์</span>
           <div className="flex gap-2">
-            <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_LIMIT))} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">ก่อนหน้า</button>
-            <button type="button" disabled={offset + PAGE_LIMIT >= total} onClick={() => setOffset(offset + PAGE_LIMIT)} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">ถัดไป</button>
+            <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_LIMIT))} className="border px-5 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">ก่อนหน้า</button>
+            <button type="button" disabled={offset + PAGE_LIMIT >= total} onClick={() => setOffset(offset + PAGE_LIMIT)} className="border px-5 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">ถัดไป</button>
           </div>
         </div>
       )}
@@ -326,7 +326,7 @@ function Orders() {
             <input maxLength={1000} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} className={inputClass} />
           </label>
           {formError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{formError}</p>}
-          <button disabled={isSaving} className="w-full rounded-xl bg-farm-700 px-4 py-2.5 font-semibold text-white disabled:opacity-50">{isSaving ? 'กำลังบันทึก…' : 'บันทึกออเดอร์'}</button>
+          <button disabled={isSaving} className="w-full px-5 font-semibold disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110">{isSaving ? 'กำลังบันทึก…' : 'บันทึกออเดอร์'}</button>
         </form>
       </Modal>
 

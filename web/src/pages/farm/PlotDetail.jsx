@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Pencil, Plus, Sprout, Trash2 } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import { ArrowLeft, Check, ChevronDown, FlaskConical, Lock, Pencil, Plus, Sprout, Trash2 } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
 import AutocompleteInput from '../../components/AutocompleteInput';
 import { useAutomation } from '../../components/AutomationPrompt';
 import Modal from '../../components/Modal';
 import StatusBadge from '../../components/StatusBadge';
 import ThaiDateInput from '../../components/ThaiDateInput';
-import { cropCycleStatusLabels } from '../../constants/cropCycleStatus';
+import MaskedText from '../../components/MaskedText';
+import { Card, CardTitle, Field, PageHeader, buttonClass, inputClass } from '../../components/ui';
+import { ACTIVE_CYCLE_STATUSES, cropCycleStatusLabels } from '../../constants/cropCycleStatus';
+import { formatQuantity } from '../../utils/format';
 import { api } from '../../lib/api';
 import { fetchAll } from '../../lib/lookups';
 import { itemName } from '../../utils/itemCategories';
 import { formatThaiDate, formatThaiDateTime } from '../../utils/dateUtils';
-import { MASKED_TEXT } from '../../utils/masking';
 import { useDialog } from '../../components/DialogProvider';
 
 // Stock source of a mixed item: '' keeps the mapping remembered for its name.
@@ -20,9 +22,32 @@ const stockChoice = (item) => {
   return { product_id: item.stock === 'none' ? null : Number(item.stock) };
 };
 
+// Fertilizer and spray records are activities (kind fertilize/spray) since the activities change.
+// The category text the user types becomes the title and decides the kind, as in the phone app.
+const SPRAY_WORDS = ['ยา', 'สาร', 'ฉีด', 'พ่น'];
+const inputKind = (category) => (SPRAY_WORDS.some((word) => category.includes(word)) ? 'spray' : 'fertilize');
+
+const fromActivity = (activity) => ({
+  id: activity.id,
+  applied_date: activity.done_on || activity.planned_date,
+  category: activity.title,
+  note: activity.note,
+  is_masked: activity.is_masked,
+  items: (activity.items || []).map((item) => ({ ...item, is_masked: item.is_masked ?? activity.is_masked })),
+});
+
+const activityBody = ({ applied_date, category, note, items }) => ({
+  ...(category ? { title: category } : {}),
+  done_on: applied_date,
+  note,
+  items,
+});
+
+const newestFirst = (a, b) => (b.applied_date || '').localeCompare(a.applied_date || '');
+
 function StockSelect({ value, products, onChange }) {
   return (
-    <select aria-label="ตัดสต็อกจาก" value={value || ''} onChange={(event) => onChange(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+    <select aria-label="ตัดสต็อกจาก" value={value || ''} onChange={(event) => onChange(event.target.value)} className={`${inputClass} w-full`}>
       <option value="">ตัดสต็อกตามที่เคยเลือกไว้กับชื่อนี้</option>
       <option value="none">ไม่ตัดสต็อก</option>
       {products.map((product) => <option key={product.id} value={product.id}>ตัดจาก {itemName(product)} (เหลือ {product.on_hand} {product.unit})</option>)}
@@ -90,7 +115,7 @@ function PlotDetail() {
         if (matchingPlot) {
           setHarvestQuantity(matchingPlot.harvest_quantity_kg ?? '');
           const [applications, logs] = await Promise.all([
-            api(`/crop-cycles/${matchingPlot.id}/input-applications`),
+            api(`/activities?cycle_id=${matchingPlot.id}&kind=fertilize,spray`).then((rows) => rows.map(fromActivity).sort(newestFirst)),
             api(`/crop-cycles/${matchingPlot.id}/status-log`),
           ]);
           return { applications, logs };
@@ -189,11 +214,11 @@ function PlotDetail() {
     setIsSaving(true);
     setError('');
     try {
-      const created = await api(`/crop-cycles/${plot.id}/input-applications`, {
+      const created = fromActivity(await api('/activities', {
         method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      setInputApplications((current) => [created, ...current]);
+        body: JSON.stringify({ ...activityBody(payload), kind: inputKind(payload.category), cycle_ids: [plot.id], status: 'done' }),
+      }));
+      setInputApplications((current) => [created, ...current].sort(newestFirst));
       setExpandedIds((prev) => ({ ...prev, [created.id]: true }));
       setForm({
         applied_date: new Date().toISOString().slice(0, 10),
@@ -214,7 +239,7 @@ function PlotDetail() {
     }
 
     try {
-      await api(`/input-applications/${appId}`, { method: 'DELETE' });
+      await api(`/activities/${appId}`, { method: 'DELETE' });
       setInputApplications((current) => current.filter((app) => app.id !== appId));
     } catch (deleteError) {
       await alert(`ลบรายการไม่สำเร็จ: ${deleteError.message}`);
@@ -277,18 +302,18 @@ function PlotDetail() {
     setIsSavingEdit(true);
     setEditError('');
     try {
-      const updated = await api(`/input-applications/${editingAppId}`, {
+      const updated = fromActivity(await api(`/activities/${editingAppId}`, {
         method: 'PATCH',
-        body: JSON.stringify({
+        body: JSON.stringify(activityBody({
           applied_date: editForm.applied_date,
           category: editForm.category.trim(),
           note: editForm.note.trim() || null,
           items: validItems,
-        }),
-      });
+        })),
+      }));
 
       setInputApplications((current) =>
-        current.map((app) => (app.id === editingAppId ? updated : app))
+        current.map((app) => (app.id === editingAppId ? updated : app)).sort(newestFirst)
       );
       setIsEditModalOpen(false);
     } catch (requestError) {
@@ -299,9 +324,8 @@ function PlotDetail() {
   };
 
   const renderItemRow = (item, index) => (
-    <div key={index} className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 md:grid-cols-[1.6fr_0.8fr_0.9fr_auto]">
-      <div>
-        <label className="mb-1 block text-xs font-medium text-slate-600">ชื่อวัตถุดิบ</label>
+    <div key={index} className="grid gap-3 rounded-[18px] border border-line bg-track/35 p-3 md:grid-cols-[1.6fr_0.8fr_0.9fr_auto]">
+      <Field label="ชื่อปุ๋ย/ยา">
         <AutocompleteInput
           value={item.item_name}
           onChange={(value) => updateItem(index, 'item_name', value)}
@@ -312,36 +336,35 @@ function PlotDetail() {
             if (suggestion.last_category) setForm((current) => ({ ...current, category: suggestion.last_category }));
           }}
         />
-      </div>
-      <div>
-        <label className="mb-1 block text-xs font-medium text-slate-600">ปริมาณ</label>
+      </Field>
+      <Field label="ปริมาณ">
         <input
           type="number"
           min="0"
           step="0.1"
+          inputMode="decimal"
           value={item.quantity}
           onChange={(event) => updateItem(index, 'quantity', Number(event.target.value || 0))}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-farm-500 focus:ring-2 focus:ring-farm-100"
+          className={`${inputClass} w-full`}
         />
-      </div>
-      <div>
-        <label className="mb-1 block text-xs font-medium text-slate-600">หน่วย</label>
+      </Field>
+      <Field label="หน่วย">
         <AutocompleteInput
           value={item.unit}
           onChange={(value) => updateItem(index, 'unit', value)}
           placeholder="เช่น ลิตร"
           onSuggestionSelect={(suggestion) => updateItem(index, 'unit', suggestion.last_unit || item.unit)}
         />
-      </div>
+      </Field>
       <div className="flex items-end">
         <button
           type="button"
           onClick={() => removeItemRow(index)}
           disabled={form.items.length === 1}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="ลบรายการ"
+          className="inline-flex h-12 w-12 items-center justify-center rounded-full text-muted transition-colors hover:bg-rose-50 hover:text-low disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="ลบรายการนี้"
         >
-          <Trash2 size={16} />
+          <Trash2 size={17} aria-hidden="true" />
         </button>
       </div>
       <div className="col-span-full">
@@ -350,384 +373,312 @@ function PlotDetail() {
     </div>
   );
 
-  if (isLoading) return <p className="text-sm text-slate-500">กำลังโหลดข้อมูล...</p>;
-  if (error) return <p className="text-sm text-rose-600">{error}</p>;
+  if (isLoading) return <p className="py-16 text-center text-sm text-muted">กำลังโหลดข้อมูลรอบปลูก…</p>;
   if (!plot) return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-soft">
-      <h1 className="text-xl font-semibold text-slate-800">ไม่พบข้อมูลรอบการปลูก</h1>
-      <p className="mt-2 text-sm text-slate-500">รอบการปลูกนี้อาจถูกลบไปแล้ว หรือ URL ไม่ถูกต้อง</p>
-    </div>
+    <Card className="mx-auto flex max-w-lg flex-col items-center gap-2 border-dashed p-8 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-1 text-accent"><Sprout size={22} aria-hidden="true" /></span>
+      <h1 className="m-0 font-display text-xl font-bold">{error ? 'โหลดรอบปลูกไม่สำเร็จ' : 'ไม่พบรอบปลูกนี้'}</h1>
+      <p className="m-0 text-sm text-muted">{error || 'รอบปลูกนี้อาจถูกลบไปแล้ว หรือลิงก์ไม่ถูกต้อง'}</p>
+      <Link to="/plots" className={`${buttonClass.primary} mt-2`}>กลับไปหน้าโต๊ะปลูก</Link>
+    </Card>
   );
 
-  const details = [
-    ['รหัสรอบ', plot.cycle_code],
-    ['โต๊ะ', `โต๊ะ ${plot.table.table_number}`],
-    ['ชนิดพืช', plot.crop_type.name],
-    ['แบตช์', `แบตช์ ${plot.batch.batch_number}`],
-    ['วันที่เริ่มอนุบาล', formatThaiDate(plot.nursery_start)],
-    ['สถานะ', <StatusBadge status={cropCycleStatusLabels[plot.status]} />],
+  const stages = [
+    { key: 'nursery', label: 'อนุบาล', date: plot.nursery_start },
+    { key: 'bushed', label: 'สร้างพุ่ม', date: plot.transplant_date || plot.expected_transplant_on, planned: !plot.transplant_date },
+    { key: 'ready_to_harvest', label: 'พร้อมเก็บเกี่ยว', date: plot.expected_ready_on, planned: true },
+    { key: 'harvested', label: 'เก็บเกี่ยวแล้ว', date: plot.harvest_date, planned: !plot.harvest_date },
   ];
+  const currentStage = Math.max(0, stages.findIndex((stage) => stage.key === (plot.status === 'harvesting' ? 'ready_to_harvest' : plot.status)));
+  const readyOn = plot.expected_ready_on ? new Date(`${plot.expected_ready_on}T00:00:00`) : null;
+  const daysToReady = readyOn ? Math.round((readyOn - new Date(new Date().toDateString())) / 86400000) : null;
+  const isGrowing = ACTIVE_CYCLE_STATUSES.includes(plot.status);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-800">รายละเอียดการปลูก - โต๊ะ {plot.table.table_number}</h1>
-          <p className="text-sm text-slate-500">ตรวจสอบความคืบหน้าของรอบการปลูก</p>
-        </div>
-        <div className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
-          ประวัติ {totalApplications} รายการ
-        </div>
+    <div className="flex flex-col gap-5">
+      <Link to="/plots" className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-full pr-3 text-sm font-semibold text-accent hover:underline">
+        <ArrowLeft size={16} aria-hidden="true" />โต๊ะปลูก
+      </Link>
+      <PageHeader
+        eyebrow={`รอบ ${plot.cycle_code} · ชุดปลูก ${plot.batch.batch_number}`}
+        title={`โต๊ะ ${plot.table.table_number} · ${plot.crop_type.name}`}
+      >
+        <StatusBadge status={cropCycleStatusLabels[plot.status]} />
+      </PageHeader>
+
+      {error && <p role="alert" className="m-0 rounded-[18px] bg-rose-50 px-4 py-3 text-sm text-low">{error}</p>}
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+        <Card className="rise-in flex flex-col gap-5 p-5">
+          <CardTitle>ระยะการปลูก</CardTitle>
+          <ol className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-5 p-0 sm:grid-cols-4">
+            {stages.map((stage, index) => {
+              const done = index < currentStage || (index === currentStage && plot.status === 'harvested');
+              const current = index === currentStage && plot.status !== 'harvested';
+              return (
+                <li key={stage.key} aria-current={current ? 'step' : undefined} className="flex flex-col gap-2">
+                  <span className="relative flex items-center">
+                    <span
+                      className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors duration-500 ${
+                        done ? 'bg-accent text-on-accent' : current ? 'bg-primary text-on-primary ring-4 ring-green-1' : 'border-[1.5px] border-dashed border-muted text-muted'
+                      }`}
+                    >
+                      {done ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : index + 1}
+                    </span>
+                    {index < stages.length - 1 && (
+                      <span aria-hidden="true" className="ml-2 hidden h-1 flex-1 overflow-hidden rounded-full bg-track sm:block">
+                        <span className={`block h-full rounded-full bg-accent transition-[width] duration-700 ease-out ${index < currentStage ? 'w-full' : 'w-0'}`} />
+                      </span>
+                    )}
+                  </span>
+                  <span className={`text-sm ${current ? 'font-semibold' : ''}`}>{stage.label}</span>
+                  <span className="text-[13px] text-muted">
+                    {stage.date ? `${stage.planned && !done ? 'คาดว่า ' : ''}${formatThaiDate(stage.date)}` : '—'}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <dl className="m-0 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
+            <div><dt className="text-[13px] text-muted">อนุบาล</dt><dd className="m-0 font-semibold">{plot.crop_type.nursery_days} วัน</dd></div>
+            <div><dt className="text-[13px] text-muted">โตในโต๊ะ</dt><dd className="m-0 font-semibold">{plot.crop_type.growth_days} วัน</dd></div>
+            <div><dt className="text-[13px] text-muted">จำนวนต้น</dt><dd className="m-0 font-semibold">{plot.plant_count ?? plot.seed_count ?? '—'}</dd></div>
+            <div><dt className="text-[13px] text-muted">บันทึกปุ๋ย/ยา</dt><dd className="m-0 font-semibold">{totalApplications} ครั้ง</dd></div>
+          </dl>
+        </Card>
+
+        <Card className="rise-in flex flex-col gap-3 p-5" style={{ animationDelay: '45ms' }}>
+          {plot.status === 'harvested' ? (
+            <>
+              <span className="text-sm text-muted">ผลผลิตจริง</span>
+              <span className="font-display text-[52px] font-bold leading-none text-accent">
+                {plot.harvest_quantity_kg != null ? formatQuantity(plot.harvest_quantity_kg) : '—'}
+                <span className="text-base font-medium text-muted"> กก.</span>
+              </span>
+              <form onSubmit={(event) => { event.preventDefault(); saveHarvestQuantity(); }} className="mt-auto flex items-end gap-2">
+                <Field label="แก้น้ำหนักที่เก็บได้ (กก.)" className="min-w-0 flex-1">
+                  <input type="number" min="0" step="0.1" inputMode="decimal" value={harvestQuantity} onChange={(event) => setHarvestQuantity(event.target.value)} className={`${inputClass} w-full`} />
+                </Field>
+                <button type="submit" disabled={isSavingHarvestQuantity} className={buttonClass.primary}>{isSavingHarvestQuantity ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+              </form>
+            </>
+          ) : (
+            <>
+              <span className="text-sm text-muted">{isGrowing ? 'พร้อมเก็บเกี่ยว' : 'สถานะ'}</span>
+              {daysToReady === null ? (
+                <span className="font-display text-3xl font-bold">ยังไม่ทราบวัน</span>
+              ) : (
+                <span className={`font-display text-[52px] font-bold leading-none ${daysToReady < 0 ? 'text-low' : 'text-accent'}`}>
+                  {daysToReady > 0 ? daysToReady : daysToReady === 0 ? 'วันนี้' : -daysToReady}
+                  <span className="text-base font-medium text-muted">{daysToReady > 0 ? ' วันข้างหน้า' : daysToReady < 0 ? ' วันที่เลยกำหนด' : ''}</span>
+                </span>
+              )}
+              {readyOn && <span className="text-[13px] text-muted">คาดว่าพร้อมเก็บ {formatThaiDate(plot.expected_ready_on)}</span>}
+              <p className="m-0 mt-auto text-[13px] text-muted">เมื่อเก็บเกี่ยวแล้ว เปลี่ยนสถานะที่หน้าโต๊ะปลูกเพื่อบันทึกน้ำหนักผลผลิต</p>
+            </>
+          )}
+        </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-            <h3 className="text-lg font-semibold text-slate-800">ข้อมูลการปลูก</h3>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {details.map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-sm text-slate-500">{label}</p>
-                  <div className="mt-1 font-semibold text-slate-800">{value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-            <h3 className="text-lg font-semibold text-slate-800">ช่วงเวลา</h3>
-            <div className="mt-4 grid gap-3 text-sm text-slate-600">
-              <p>เริ่มอนุบาล: {formatThaiDate(plot.nursery_start)}</p>
-              <p>ย้ายปลูก: {formatThaiDate(plot.transplant_date)}</p>
-              <p>เก็บเกี่ยว: {formatThaiDate(plot.harvest_date)}</p>
-            </div>
-          </div>
-          {plot.status === 'harvested' && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-              <label htmlFor="harvest-quantity" className="text-lg font-semibold text-slate-800">ผลผลิตจริง (กก.)</label>
-              <div className="mt-3 flex gap-2">
-                <input id="harvest-quantity" type="number" min="0" step="0.1" value={harvestQuantity} onChange={(event) => setHarvestQuantity(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="ระบุน้ำหนักที่เก็บได้" />
-                <button onClick={saveHarvestQuantity} disabled={isSavingHarvestQuantity} className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{isSavingHarvestQuantity ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <Card className="rise-in flex flex-col gap-4 p-5" style={{ animationDelay: '90ms' }}>
+          <CardTitle>บันทึกปุ๋ย/ยา</CardTitle>
+          <form onSubmit={(event) => { event.preventDefault(); submitApplication(); }} className="flex flex-col gap-3.5">
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+                <span aria-hidden="true">วันที่</span>
+                <ThaiDateInput value={form.applied_date} onChange={(value) => setForm((current) => ({ ...current, applied_date: value }))} className="w-full text-sm" label="วันที่ให้ปุ๋ย/ยา" />
               </div>
+              <Field label="ประเภท">
+                <AutocompleteInput
+                  value={form.category}
+                  onChange={(value) => setForm((current) => ({ ...current, category: value }))}
+                  placeholder="เช่น ปุ๋ย / ยา"
+                  onSuggestionSelect={(suggestion) => setForm((current) => ({ ...current, category: suggestion.last_category || current.category }))}
+                />
+              </Field>
             </div>
-          )}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-            <h3 className="text-lg font-semibold text-slate-800">ประวัติสถานะรอบปลูก</h3>
-            {statusLogs.length === 0 ? <p className="mt-3 text-sm text-slate-500">ยังไม่มีประวัติสถานะ</p> : (
-              <ol className="mt-4 space-y-4 border-l border-emerald-200 pl-4">
+
+            {form.items.map((item, index) => renderItemRow(item, index))}
+
+            <button type="button" onClick={addItemRow} className={`${buttonClass.secondary} self-start`}>
+              <Plus size={16} aria-hidden="true" />เพิ่มรายการผสม
+            </button>
+
+            <Field label="หมายเหตุ">
+              <textarea
+                value={form.note}
+                onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
+                rows="3"
+                className={`${inputClass} w-full py-3`}
+                placeholder="เช่น ใช้ตามสภาพแปลงหลังฝนตก"
+              />
+            </Field>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[13px] text-muted">
+                {form.items.filter((item) => item.item_name && item.item_name.trim()).length} รายการในครั้งนี้
+              </span>
+              <button type="submit" disabled={isSaving} className={buttonClass.primary}>
+                {isSaving ? 'กำลังบันทึก…' : 'บันทึกปุ๋ย/ยา'}
+              </button>
+            </div>
+          </form>
+        </Card>
+
+        <div className="flex flex-col gap-4">
+          <Card className="rise-in flex flex-col py-2" style={{ animationDelay: '135ms' }}>
+            <CardTitle className="px-5 py-3">ประวัติปุ๋ย/ยา <span className="font-body text-sm font-normal text-muted">{totalApplications} ครั้ง</span></CardTitle>
+            {!inputApplications.length && (
+              <p className="m-0 border-t border-line px-5 py-8 text-center text-sm text-muted">ยังไม่มีบันทึกปุ๋ย/ยาในรอบนี้</p>
+            )}
+            {inputApplications.map((application) => {
+              const isExpanded = !!expandedIds[application.id];
+              const itemCount = application.items ? application.items.length : 0;
+              const panelId = `application-${application.id}`;
+
+              return (
+                <div key={application.id} className="border-t border-line">
+                  <div className="flex items-center gap-2 px-3 py-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(application.id)}
+                      aria-expanded={isExpanded}
+                      aria-controls={panelId}
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 text-left transition-colors hover:bg-track/50"
+                    >
+                      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-tile bg-sand text-sand-ink"><FlaskConical size={18} aria-hidden="true" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+                          {formatThaiDate(application.applied_date)}
+                          <span className="rounded-[10px] bg-sand px-2 py-0.5 text-xs font-semibold text-sand-ink">{application.category || 'ทั่วไป'}</span>
+                        </span>
+                        <span className="block text-[13px] text-muted">{itemCount} รายการผสม</span>
+                      </span>
+                      <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-muted transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                    </button>
+                    {!application.is_masked && (
+                      <button type="button" onClick={() => openEditModal(application)} aria-label={`แก้ไขบันทึกวันที่ ${formatThaiDate(application.applied_date)}`} title="แก้ไข" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-track hover:text-ink">
+                        <Pencil size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button type="button" onClick={() => handleDeleteApplication(application.id)} aria-label={`ลบบันทึกวันที่ ${formatThaiDate(application.applied_date)}`} title="ลบ" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-rose-50 hover:text-low">
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div id={panelId} className={`grid transition-[grid-template-rows] duration-300 ease-out ${isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+                    <div className="overflow-hidden">
+                      <div className="flex flex-col gap-2 px-5 pb-4">
+                        {application.is_masked ? (
+                          <span className="inline-flex items-center gap-1.5 self-start rounded-lg bg-track px-2 py-1 text-xs text-muted"><Lock size={12} aria-hidden="true" />หมายเหตุถูกปิดไว้สำหรับนักพัฒนา</span>
+                        ) : application.note && (
+                          <p className="m-0 text-[13px] text-muted">หมายเหตุ: {application.note}</p>
+                        )}
+                        <ul className="m-0 flex list-none flex-col p-0">
+                          {(application.items || []).map((item) => (
+                            <li key={item.id} className="flex items-baseline justify-between gap-3 border-t border-line/70 py-2 text-sm first:border-t-0">
+                              <span className="min-w-0">{item.is_masked ? <MaskedText value={item.item_name} isMasked /> : item.item_name}</span>
+                              <span className="shrink-0 font-display font-semibold">
+                                {item.is_masked ? <MaskedText value={String(item.quantity)} isMasked /> : <>{formatQuantity(item.quantity)} <span className="font-body text-[13px] font-normal text-muted">{item.unit || ''}</span></>}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </Card>
+
+          <Card className="rise-in flex flex-col gap-3 p-5" style={{ animationDelay: '180ms' }}>
+            <CardTitle>ประวัติสถานะ</CardTitle>
+            {statusLogs.length === 0 ? <p className="m-0 text-sm text-muted">ยังไม่มีประวัติสถานะ</p> : (
+              <ol className="m-0 flex list-none flex-col gap-3 border-l-2 border-green-1 p-0 pl-4">
                 {statusLogs.map((log) => (
                   <li key={log.id} className="relative">
-                    <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-600" />
-                    <p className="text-sm font-medium text-slate-800">
-                      {log.from_status ? `${cropCycleStatusLabels[log.from_status]} → ` : ''}{cropCycleStatusLabels[log.to_status] || log.to_status}
+                    <span aria-hidden="true" className="absolute top-1.5 -left-[23px] h-3 w-3 rounded-full border-2 border-surface bg-accent" />
+                    <p className="m-0 text-sm font-semibold">
+                      {log.from_status ? `${cropCycleStatusLabels[log.from_status] || log.from_status} → ` : ''}{cropCycleStatusLabels[log.to_status] || log.to_status}
                     </p>
-                    <time className="text-xs text-slate-500">{formatThaiDateTime(log.changed_at)}</time>
+                    <time className="text-[13px] text-muted">{formatThaiDateTime(log.changed_at)}</time>
                   </li>
                 ))}
               </ol>
             )}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-          <h3 className="text-lg font-semibold text-slate-800">วัตถุดิบที่ใช้</h3>
-          <div className="mt-4 space-y-3">
-            {['เมล็ดพันธุ์', 'ปุ๋ยคอก', 'ปุ๋ยหมัก', 'สารชีวภาพ'].map((name) => (
-              <div key={name} className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
-                <div className="flex items-center gap-2">
-                  <Sprout size={16} className="text-farm-700" />
-                  <span className="font-medium text-slate-700">{name}</span>
-                </div>
-                <span className="text-sm text-slate-500">ยังไม่มีข้อมูล</span>
-              </div>
-            ))}
-          </div>
+          </Card>
         </div>
       </div>
 
-      {/* ฟอร์มเพิ่มการให้ปุ๋ย/ยา */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-slate-800">บันทึกปุ๋ย/ยา</h3>
-          <button
-            type="button"
-            onClick={addItemRow}
-            className="inline-flex items-center gap-2 rounded-xl bg-farm-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-farm-800"
-          >
-            <Plus size={16} /> เพิ่มรายการผสม
-          </button>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">วันที่</label>
-            <ThaiDateInput
-              value={form.applied_date}
-              onChange={(value) => setForm((current) => ({ ...current, applied_date: value }))}
-              className="w-full"
-              label="วันที่"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">ประเภท</label>
-            <AutocompleteInput
-              value={form.category}
-              onChange={(value) => setForm((current) => ({ ...current, category: value }))}
-              placeholder="เช่น ปุ๋ย / ยา"
-              onSuggestionSelect={(suggestion) =>
-                setForm((current) => ({ ...current, category: suggestion.last_category || current.category }))
-              }
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-3">
-          {form.items.map((item, index) => renderItemRow(item, index))}
-        </div>
-
-        <div className="mt-4">
-          <label className="mb-1 block text-xs font-medium text-slate-600">หมายเหตุ</label>
-          <textarea
-            value={form.note}
-            onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
-            rows="3"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-farm-500 focus:ring-2 focus:ring-farm-100"
-            placeholder="เช่น ใช้ตามสภาพแปลงหลังฝนตก"
-          />
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-slate-500">
-            รายการทั้งหมด {form.items.filter((item) => item.item_name && item.item_name.trim()).length} รายการ
-          </div>
-          <button
-            type="button"
-            onClick={submitApplication}
-            disabled={isSaving}
-            className="inline-flex items-center gap-2 rounded-xl bg-farm-700 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:bg-farm-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSaving ? 'กำลังบันทึก...' : 'บันทึกปุ๋ย/ยา'}
-          </button>
-        </div>
-      </div>
-
-      {/* ประวัติการให้ปุ๋ย/ยา (Accordion / Expandable) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-        <h3 className="text-lg font-semibold text-slate-800">ประวัติการให้ปุ๋ย/ยา</h3>
-        <div className="mt-4 space-y-3">
-          {!inputApplications.length && (
-            <p className="py-4 text-center text-sm text-slate-500">ยังไม่มีประวัติการให้ปุ๋ย/ยาในรอบนี้</p>
-          )}
-          {inputApplications.map((application) => {
-            const isExpanded = !!expandedIds[application.id];
-            const itemCount = application.items ? application.items.length : 0;
-
-            return (
-              <div key={application.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 transition">
-                <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-                  <div
-                    className="flex cursor-pointer items-center gap-3"
-                    onClick={() => toggleExpand(application.id)}
-                  >
-                    <button
-                      type="button"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-slate-500 shadow-xs transition hover:bg-slate-100"
-                      aria-label="ย่อ/ขยาย"
-                    >
-                      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </button>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-slate-800">{formatThaiDate(application.applied_date)}</span>
-                        <span className="rounded-md bg-farm-100 px-2 py-0.5 text-xs font-medium text-farm-800">
-                          {application.category || 'ทั่วไป'}
-                        </span>
-                        <span className="text-xs text-slate-500">({itemCount} รายการผสม)</span>
-                      </div>
-                      {application.is_masked ? (
-                        <p className="mt-0.5 text-xs font-medium text-slate-500">ข้อมูลเข้ารหัส</p>
-                      ) : application.note && (
-                        <p className="mt-0.5 text-xs text-slate-500 line-clamp-1">หมายเหตุ: {application.note}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {!application.is_masked && <button
-                      type="button"
-                      onClick={() => openEditModal(application)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-100"
-                    >
-                      <Pencil size={12} /> แก้ไข
-                    </button>}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteApplication(application.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-600 shadow-xs transition hover:bg-rose-100"
-                    >
-                      <Trash2 size={12} /> ลบ
-                    </button>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <div className="border-t border-slate-200 bg-white px-4 py-3">
-                    {application.is_masked ? (
-                      <p className="mb-3 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs text-slate-500">หมายเหตุและรายการผสม: ข้อมูลเข้ารหัส</p>
-                    ) : application.note && (
-                      <p className="mb-3 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                        <span className="font-medium text-slate-700">หมายเหตุ:</span> {application.note}
-                      </p>
-                    )}
-                    <div className="overflow-x-auto">
-                      <table className="min-w-full text-left text-sm">
-                        <thead className="border-b border-slate-100 bg-slate-50 text-xs font-medium text-slate-500">
-                          <tr>
-                            <th className="px-3 py-2">ชื่อวัตถุดิบ/ปุ๋ย/ยา</th>
-                            <th className="px-3 py-2">ปริมาณ</th>
-                            <th className="px-3 py-2">หน่วย</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {application.items && application.items.map((item) => (
-                            <tr key={item.id} className="hover:bg-slate-50/50">
-                              <td className="px-3 py-2 font-medium text-slate-800">{item.is_masked ? MASKED_TEXT : item.item_name}</td>
-                              <td className="px-3 py-2 text-slate-600">{item.is_masked ? MASKED_TEXT : item.quantity}</td>
-                              <td className="px-3 py-2 text-slate-600">{item.unit || '-'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Modal แก้ไขบันทึกการให้ปุ๋ย/ยา */}
       <Modal
         isOpen={isEditModalOpen}
-        title="แก้ไขบันทึกการให้ปุ๋ย/ยา"
+        title="แก้ไขบันทึกปุ๋ย/ยา"
         onClose={() => setIsEditModalOpen(false)}
+        wide
       >
-        <div className="max-h-[75vh] overflow-y-auto pr-1 space-y-4">
-          {editError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-600">
-              {editError}
-            </div>
-          )}
+        <form onSubmit={(event) => { event.preventDefault(); submitEditApplication(); }} className="flex flex-col gap-3.5">
+          {editError && <p role="alert" className="m-0 rounded-[14px] bg-rose-50 px-3 py-2 text-sm text-low">{editError}</p>}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">วันที่</label>
-              <ThaiDateInput
-                value={editForm.applied_date}
-                onChange={(value) => setEditForm((prev) => ({ ...prev, applied_date: value }))}
-                className="w-full"
-                label="วันที่"
-              />
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+              <span aria-hidden="true">วันที่</span>
+              <ThaiDateInput value={editForm.applied_date} onChange={(value) => setEditForm((prev) => ({ ...prev, applied_date: value }))} className="w-full text-sm" label="วันที่ให้ปุ๋ย/ยา" />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">ประเภท</label>
+            <Field label="ประเภท">
               <AutocompleteInput
                 value={editForm.category}
                 onChange={(value) => setEditForm((prev) => ({ ...prev, category: value }))}
                 placeholder="เช่น ปุ๋ย / ยา"
-                onSuggestionSelect={(suggestion) =>
-                  setEditForm((prev) => ({ ...prev, category: suggestion.last_category || prev.category }))
-                }
+                onSuggestionSelect={(suggestion) => setEditForm((prev) => ({ ...prev, category: suggestion.last_category || prev.category }))}
               />
+            </Field>
+          </div>
+
+          {editForm.items.map((item, idx) => (
+            <div key={idx} className="grid gap-3 rounded-[18px] border border-line bg-track/35 p-3 sm:grid-cols-[1.6fr_0.8fr_0.9fr_auto]">
+              <Field label="ชื่อปุ๋ย/ยา">
+                <AutocompleteInput
+                  value={item.item_name}
+                  onChange={(val) => updateEditItem(idx, 'item_name', val)}
+                  onSuggestionSelect={(suggestion) => {
+                    updateEditItem(idx, 'item_name', suggestion.item_name);
+                    if (suggestion.last_unit) updateEditItem(idx, 'unit', suggestion.last_unit);
+                    if (suggestion.last_category) setEditForm((prev) => ({ ...prev, category: suggestion.last_category }));
+                  }}
+                />
+              </Field>
+              <Field label="ปริมาณ">
+                <input type="number" min="0" step="0.1" inputMode="decimal" value={item.quantity} onChange={(e) => updateEditItem(idx, 'quantity', Number(e.target.value || 0))} className={`${inputClass} w-full`} />
+              </Field>
+              <Field label="หน่วย">
+                <AutocompleteInput value={item.unit} onChange={(val) => updateEditItem(idx, 'unit', val)} onSuggestionSelect={(suggestion) => updateEditItem(idx, 'unit', suggestion.last_unit || item.unit)} />
+              </Field>
+              <div className="flex items-end">
+                <button type="button" onClick={() => removeEditItemRow(idx)} disabled={editForm.items.length === 1} aria-label="ลบรายการนี้" className="inline-flex h-12 w-12 items-center justify-center rounded-full text-muted transition-colors hover:bg-rose-50 hover:text-low disabled:cursor-not-allowed disabled:opacity-40">
+                  <Trash2 size={17} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="col-span-full">
+                <StockSelect value={item.stock} products={stockItems} onChange={(value) => setEditForm((current) => ({ ...current, items: current.items.map((row, i) => (i === idx ? { ...row, ...stockFields(row, value) } : row)) }))} />
+              </div>
             </div>
-          </div>
+          ))}
 
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <label className="block text-xs font-medium text-slate-600">รายการผสม</label>
-              <button
-                type="button"
-                onClick={addEditItemRow}
-                className="inline-flex items-center gap-1 text-xs font-medium text-farm-700 hover:text-farm-800"
-              >
-                <Plus size={14} /> เพิ่มรายการ
-              </button>
-            </div>
+          <button type="button" onClick={addEditItemRow} className={`${buttonClass.secondary} self-start`}>
+            <Plus size={16} aria-hidden="true" />เพิ่มรายการ
+          </button>
 
-            <div className="space-y-2">
-              {editForm.items.map((item, idx) => (
-                <div key={idx} className="grid grid-cols-[1.6fr_0.8fr_0.9fr_auto] gap-2 items-center rounded-xl border border-slate-200 bg-slate-50 p-2">
-                  <AutocompleteInput
-                    value={item.item_name}
-                    onChange={(val) => updateEditItem(idx, 'item_name', val)}
-                    placeholder="ชื่อวัตถุดิบ"
-                    onSuggestionSelect={(suggestion) => {
-                      updateEditItem(idx, 'item_name', suggestion.item_name);
-                      if (suggestion.last_unit) updateEditItem(idx, 'unit', suggestion.last_unit);
-                      if (suggestion.last_category) {
-                        setEditForm((prev) => ({ ...prev, category: suggestion.last_category }));
-                      }
-                    }}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={item.quantity}
-                    onChange={(e) => updateEditItem(idx, 'quantity', Number(e.target.value || 0))}
-                    placeholder="ปริมาณ"
-                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700 outline-none transition focus:border-farm-500"
-                  />
-                  <AutocompleteInput
-                    value={item.unit}
-                    onChange={(val) => updateEditItem(idx, 'unit', val)}
-                    placeholder="หน่วย"
-                    onSuggestionSelect={(suggestion) => updateEditItem(idx, 'unit', suggestion.last_unit || item.unit)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeEditItemRow(idx)}
-                    disabled={editForm.items.length === 1}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                  <div className="col-span-full">
-                    <StockSelect value={item.stock} products={stockItems} onChange={(value) => setEditForm((current) => ({ ...current, items: current.items.map((row, i) => (i === idx ? { ...row, ...stockFields(row, value) } : row)) }))} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <Field label="หมายเหตุ">
+            <textarea value={editForm.note} onChange={(e) => setEditForm((prev) => ({ ...prev, note: e.target.value }))} rows="2" className={`${inputClass} w-full py-3`} />
+          </Field>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">หมายเหตุ</label>
-            <textarea
-              value={editForm.note}
-              onChange={(e) => setEditForm((prev) => ({ ...prev, note: e.target.value }))}
-              rows="2"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-farm-500 focus:ring-2 focus:ring-farm-100"
-              placeholder="หมายเหตุเพิ่มเติม"
-            />
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <button type="button" onClick={() => setIsEditModalOpen(false)} className={buttonClass.secondary}>ยกเลิก</button>
+            <button type="submit" disabled={isSavingEdit} className={buttonClass.primary}>{isSavingEdit ? 'กำลังบันทึก…' : 'บันทึกการแก้ไข'}</button>
           </div>
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setIsEditModalOpen(false)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-            >
-              ยกเลิก
-            </button>
-            <button
-              type="button"
-              onClick={submitEditApplication}
-              disabled={isSavingEdit}
-              className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-farm-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSavingEdit ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
-            </button>
-          </div>
-        </div>
+        </form>
       </Modal>
     </div>
   );

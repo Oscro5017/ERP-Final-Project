@@ -24,7 +24,7 @@ function NotFound() {
   return (
     <section className="py-16 text-center">
       <h1 className="text-xl font-semibold text-slate-800">ไม่พบหน้านี้</h1>
-      <Link to="/" className="mt-4 inline-flex rounded-lg bg-farm-700 px-4 py-2 text-sm font-medium text-white hover:bg-farm-800">
+      <Link to="/" className="mt-4 inline-flex px-5 text-sm font-medium rounded-full min-h-11 items-center justify-center bg-primary text-on-primary font-semibold shadow-raised hover:brightness-110">
         กลับหน้าภาพรวม
       </Link>
     </section>

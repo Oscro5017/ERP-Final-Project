@@ -8,7 +8,7 @@ import { cycleName } from '../../utils/itemCategories';
 import { formatThaiDate, formatThaiDateTime } from '../../utils/dateUtils';
 import { useDialog } from '../../components/DialogProvider';
 
-const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm';
+const inputClass = 'w-full border text-sm min-h-12 border-line shadow-sunken outline-none bg-surface text-ink rounded-input px-4 focus:border-accent';
 const statusLabels = {
   fresh: ['สด', 'bg-emerald-50 text-emerald-700'],
   expiring: ['ใกล้หมดอายุ', 'bg-amber-50 text-amber-700'],
@@ -120,37 +120,37 @@ function FreshStock() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-800">ของสด</h1>
+          <h1 className="font-display text-[26px] font-bold tracking-[-0.4px] sm:text-[30px]">ของสด</h1>
           <p className="mt-1 text-sm text-slate-500">ล็อตตามวันเก็บเกี่ยว เรียงให้ส่งล็อตที่หมดอายุก่อน</p>
         </div>
-        <button type="button" onClick={() => open('setting', { product_id: '', shelf_life_days: '', warn_days: 1 })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-farm-700 px-4 py-2.5 text-sm font-semibold text-white"><Settings2 size={16} /> ตั้งอายุการเก็บ</button>
+        <button type="button" onClick={() => open('setting', { product_id: '', shelf_life_days: '', warn_days: 1 })} className="inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold rounded-full min-h-11 bg-primary text-on-primary shadow-raised hover:brightness-110"><Settings2 size={16} /> ตั้งอายุการเก็บ</button>
       </div>
 
       {message && <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{message}</p>}
       {data && (data.expired > 0 || data.expiring > 0) && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">หมดอายุ {data.expired} ล็อต · ใกล้หมดอายุ {data.expiring} ล็อต</p>
+        <p className="px-4 py-3 text-sm text-amber-800 rounded-[18px] bg-warn">หมดอายุ {data.expired} ล็อต · ใกล้หมดอายุ {data.expiring} ล็อต</p>
       )}
       {untracked.length > 0 && (
         <p className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">ผัก {untracked.length} รายการยังไม่ได้ตั้งอายุการเก็บ จึงยังไม่ถูกติดตาม</p>
       )}
       {data?.products.filter((item) => item.uncovered_quantity > 0).map((item) => (
-        <p key={item.product_id} className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{productLabel(item.product_id, item.product_name)}: ส่งออกมากกว่าที่รับเข้า {item.uncovered_quantity} {item.unit}</p>
+        <p key={item.product_id} className="bg-rose-50 px-4 py-3 text-sm text-low rounded-[18px]">{productLabel(item.product_id, item.product_name)}: ส่งออกมากกว่าที่รับเข้า {item.uncovered_quantity} {item.unit}</p>
       ))}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-        <div className="flex items-center justify-between border-b border-slate-100 p-4 text-sm">
-          <h2 className="font-semibold text-slate-800">ล็อตผลผลิต</h2>
+      <section className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+        <div className="flex items-center justify-between border-b border-line p-4 text-sm">
+          <h2 className="font-display text-lg font-bold">ล็อตผลผลิต</h2>
           <label className="flex items-center gap-2"><input type="checkbox" checked={includeEmpty} onChange={(event) => setIncludeEmpty(event.target.checked)} /> แสดงล็อตที่หมดแล้ว</label>
         </div>
         {!data?.items.length ? <p className="p-10 text-center text-sm text-slate-500"><Leaf className="mx-auto mb-2" />{data ? 'ยังไม่มีล็อต ตั้งอายุการเก็บก่อน' : 'กำลังโหลด…'}</p> : (
           <div className="overflow-x-auto">
             <table className="min-w-full whitespace-nowrap text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600"><tr>{['ผลผลิต', 'ล็อต', 'วันเก็บ/รับ', 'หมดอายุ', 'คงเหลือ', 'สถานะ', 'จัดการ'].map((head) => <th key={head} className="px-4 py-2 font-semibold">{head}</th>)}</tr></thead>
+              <thead className="text-[13px] text-muted"><tr>{['ผลผลิต', 'ล็อต', 'วันเก็บ/รับ', 'หมดอายุ', 'คงเหลือ', 'สถานะ', 'จัดการ'].map((head) => <th key={head} className="px-4 py-2 font-semibold">{head}</th>)}</tr></thead>
               <tbody>
                 {data.items.map((lot) => {
                   const [label, color] = statusLabels[lot.status];
                   return (
-                    <tr key={`${lot.product_id}-${lot.lot_key}`} className="border-t border-slate-100">
+                    <tr key={`${lot.product_id}-${lot.lot_key}`} className="border-t border-line">
                       <td className="px-4 py-3 font-medium text-slate-800">{productLabel(lot.product_id, lot.product_name)}</td>
                       <td className="px-4 py-3">{lotLabel(lot)}</td>
                       <td className="px-4 py-3">{formatThaiDate(lot.received_on)}</td>
@@ -160,8 +160,8 @@ function FreshStock() {
                       <td className="px-4 py-3">
                         {lot.status !== 'empty' && (
                           <div className="flex gap-2">
-                            <button type="button" onClick={() => open('waste', { quantity: String(lot.remaining_quantity), reason: lot.status === 'expired' ? 'expired' : 'spoiled', note: '' }, lot)} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2 py-1 text-xs text-rose-600"><Trash2 size={13} /> ของเสีย</button>
-                            <button type="button" onClick={() => open('expiry', { expires_on: lot.expires_on, reason: '' }, lot)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs"><CalendarClock size={13} /> แก้วัน</button>
+                            <button type="button" onClick={() => open('waste', { quantity: String(lot.remaining_quantity), reason: lot.status === 'expired' ? 'expired' : 'spoiled', note: '' }, lot)} className="inline-flex items-center gap-1 border border-rose-200 px-2 text-xs text-rose-600 rounded-full min-h-9 justify-center border-line bg-surface text-ink shadow-raised"><Trash2 size={13} /> ของเสีย</button>
+                            <button type="button" onClick={() => open('expiry', { expires_on: lot.expires_on, reason: '' }, lot)} className="inline-flex items-center gap-1 border px-2 text-xs rounded-full min-h-9 justify-center border-line bg-surface text-ink shadow-raised"><CalendarClock size={13} /> แก้วัน</button>
                           </div>
                         )}
                       </td>
@@ -174,10 +174,10 @@ function FreshStock() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-        <h2 className="border-b border-slate-100 p-4 text-sm font-semibold text-slate-800">ของเสียล่าสุด</h2>
+      <section className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+        <h2 className="border-b border-line p-4 font-display text-lg font-bold">ของเสียล่าสุด</h2>
         {waste.length === 0 ? <p className="p-6 text-center text-sm text-slate-500">ยังไม่มีรายการ</p> : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-line text-sm">
             {waste.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
                 <span className={row.voided ? 'text-slate-400 line-through' : 'text-slate-700'}>
@@ -234,7 +234,7 @@ function FreshStock() {
             </>
           )}
           {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
-          <button disabled={isSaving} className="w-full rounded-xl bg-farm-700 px-4 py-2.5 font-semibold text-white disabled:opacity-50">{isSaving ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+          <button disabled={isSaving} className="w-full px-5 font-semibold disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110">{isSaving ? 'กำลังบันทึก…' : 'บันทึก'}</button>
         </form>
       </Modal>
     </div>

@@ -215,7 +215,7 @@ function TradeDocuments({ salesOnly = false }) {
         <div>
           <div className="flex items-center gap-2.5">
             <FileText size={24} className="text-farm-700" />
-            <h1 className="text-2xl font-semibold text-slate-800">{salesOnly ? 'รายการขาย' : 'รับเข้า-ส่งออก'}</h1>
+            <h1 className="font-display text-[26px] font-bold tracking-[-0.4px] sm:text-[30px]">{salesOnly ? 'รายการขาย' : 'รับเข้า-ส่งออก'}</h1>
           </div>
           <p className="mt-1 text-sm text-slate-500">{salesOnly ? 'การส่งขายและส่งตามออเดอร์ พร้อมยอดและสถานะรายรับ' : 'รับของเข้าคลังและส่งของออก'}</p>
         </div>
@@ -224,7 +224,7 @@ function TradeDocuments({ salesOnly = false }) {
           {!salesOnly && <button
             type="button"
             onClick={() => setCreateDocType('inbound')}
-            className="inline-flex items-center gap-2 rounded-xl bg-farm-700 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:bg-farm-800"
+            className="inline-flex items-center gap-2 px-5 text-sm font-semibold transition rounded-full min-h-11 justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
           >
             <Plus size={16} />
             <ArrowDownToLine size={16} />
@@ -233,7 +233,7 @@ function TradeDocuments({ salesOnly = false }) {
           <button
             type="button"
             onClick={() => setCreateDocType('outbound')}
-            className="inline-flex items-center gap-2 rounded-xl border border-farm-700 bg-white px-4 py-2.5 text-sm font-semibold text-farm-700 shadow-soft transition hover:bg-farm-50"
+            className="inline-flex items-center gap-2 border border-farm-700 bg-white px-5 text-sm font-semibold text-farm-700 shadow-card transition hover:bg-farm-50 rounded-full min-h-11 justify-center border-line bg-surface text-ink shadow-raised"
           >
             <Plus size={16} />
             <ArrowUpFromLine size={16} />
@@ -249,8 +249,8 @@ function TradeDocuments({ salesOnly = false }) {
       )}
 
       {/* Tabs + Filters */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
-        <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-4 rounded-card border border-slate-200 bg-white p-4 shadow-card">
+        <div className="flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className={`${salesOnly ? 'hidden' : 'inline-flex'} rounded-xl bg-slate-100 p-1`} role="tablist" aria-label="ประเภทเอกสาร">
             {[
               { value: '', label: 'ทั้งหมด' },
@@ -291,7 +291,7 @@ function TradeDocuments({ salesOnly = false }) {
             <select
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              className="w-full border text-sm min-h-12 border-line shadow-sunken outline-none bg-surface text-ink rounded-input px-4 focus:border-accent"
               aria-label="กรองสถานะเอกสาร"
             >
               <option value="">ทุกสถานะ</option>
@@ -303,7 +303,7 @@ function TradeDocuments({ salesOnly = false }) {
             <button
               type="button"
               onClick={clearFilters}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+              className="w-full border px-5 text-sm font-medium transition hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
             >
               ล้างตัวกรอง
             </button>
@@ -312,16 +312,16 @@ function TradeDocuments({ salesOnly = false }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div role="alert" className="bg-rose-50 px-4 py-3 text-sm text-low rounded-[18px]">
           {error}
         </div>
       )}
 
       {/* Documents Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+      <div className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="text-[13px] text-muted">
               <tr>
                 <th className="w-10 px-3 py-3" aria-label="ขยายแถว" />
                 <th className="px-4 py-3 font-semibold">เลขที่</th>
@@ -359,7 +359,7 @@ function TradeDocuments({ salesOnly = false }) {
                     <Fragment key={doc.id}>
                       <tr
                         onClick={() => toggleExpand(doc.id)}
-                        className={`cursor-pointer border-t border-slate-100 transition hover:bg-slate-50/80 ${
+                        className={`cursor-pointer border-t border-line transition hover:bg-slate-50/80 ${
                           isVoid ? 'bg-slate-50/60 text-slate-400' : ''
                         }`}
                       >
@@ -461,7 +461,7 @@ function TradeDocuments({ salesOnly = false }) {
                       </tr>
 
                       {isExpanded && (
-                        <tr className="border-t border-slate-100 bg-slate-50/70">
+                        <tr className="border-t border-line bg-slate-50/70">
                           <td colSpan={8} className="px-6 py-4">
                             <div className="space-y-4">
                               {/* Metadata & Actions */}
@@ -527,7 +527,7 @@ function TradeDocuments({ salesOnly = false }) {
                                     <button
                                       type="button"
                                       onClick={() => openEditModal(doc)}
-                                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                      className="border px-3 text-xs font-medium hover:bg-slate-50 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
                                     >
                                       แก้ไขอ้างอิง/หมายเหตุ
                                     </button>
@@ -561,7 +561,7 @@ function TradeDocuments({ salesOnly = false }) {
                                       return (
                                         <tr
                                           key={line.id || line.line_no}
-                                          className={`border-t border-slate-100 ${isVoid ? 'text-slate-400 line-through' : 'text-slate-700'}`}
+                                          className={`border-t border-line ${isVoid ? 'text-slate-400 line-through' : 'text-slate-700'}`}
                                         >
                                           <td className="px-3 py-2">{line.line_no}</td>
                                           <td className="px-3 py-2">
@@ -614,7 +614,7 @@ function TradeDocuments({ salesOnly = false }) {
 
         {/* Pagination */}
         {total > PAGE_LIMIT && (
-          <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-slate-600">
             <span>
               แสดง {offset + 1} - {Math.min(offset + documents.length, total)} จาก {total} รายการ
             </span>
@@ -623,7 +623,7 @@ function TradeDocuments({ salesOnly = false }) {
                 type="button"
                 disabled={offset === 0 || isLoading}
                 onClick={() => handlePageChange(Math.max(0, offset - PAGE_LIMIT))}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
+                className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ก่อนหน้า
               </button>
@@ -631,7 +631,7 @@ function TradeDocuments({ salesOnly = false }) {
                 type="button"
                 disabled={offset + PAGE_LIMIT >= total || isLoading}
                 onClick={() => handlePageChange(offset + PAGE_LIMIT)}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
+                className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ถัดไป
               </button>
@@ -660,7 +660,7 @@ function TradeDocuments({ salesOnly = false }) {
               maxLength={120}
               value={editForm.reference_no}
               onChange={(event) => setEditForm((prev) => ({ ...prev, reference_no: event.target.value }))}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full border text-sm min-h-12 border-line shadow-sunken outline-none bg-surface text-ink rounded-input px-4 focus:border-accent"
             />
           </div>
           <div>
@@ -671,7 +671,7 @@ function TradeDocuments({ salesOnly = false }) {
               value={editForm.note}
               onChange={(event) => setEditForm((prev) => ({ ...prev, note: event.target.value }))}
               placeholder={editTarget?.is_masked ? 'กรอกหมายเหตุใหม่เพื่อแทนที่ค่าเดิม (ไม่กรอกจะคงค่าเดิม)' : ''}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full border text-sm min-h-12 border-line shadow-sunken outline-none bg-surface text-ink rounded-input px-4 focus:border-accent py-3"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -679,14 +679,14 @@ function TradeDocuments({ salesOnly = false }) {
               type="button"
               onClick={() => setEditTarget(null)}
               disabled={isUpdating}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
             >
               ปิด
             </button>
             <button
               type="submit"
               disabled={isUpdating}
-              className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white hover:bg-farm-800 disabled:opacity-50"
+              className="px-5 text-sm font-semibold disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
             >
               {isUpdating ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
             </button>
@@ -712,7 +712,7 @@ function TradeDocuments({ salesOnly = false }) {
               value={voidReason}
               onChange={(event) => setVoidReason(event.target.value)}
               placeholder="ระบุเหตุผลการยกเลิกเอกสาร (ไม่บังคับ)"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full border text-sm min-h-12 border-line shadow-sunken outline-none bg-surface text-ink rounded-input px-4 focus:border-accent py-3"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -720,14 +720,14 @@ function TradeDocuments({ salesOnly = false }) {
               type="button"
               onClick={() => setVoidTarget(null)}
               disabled={isVoiding}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
             >
               กลับ
             </button>
             <button
               type="submit"
               disabled={isVoiding}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-5 text-sm font-semibold disabled:opacity-50 rounded-full min-h-11 justify-center bg-low text-surface shadow-raised hover:brightness-110"
             >
               <Ban size={15} />
               {isVoiding ? 'กำลังยกเลิก...' : 'ยืนยันการยกเลิก'}

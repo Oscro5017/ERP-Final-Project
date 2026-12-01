@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Ban,
-  Calendar,
-  Pencil,
-  Plus,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-} from 'lucide-react';
+import { Ban, Calendar, Lock, Pencil, Plus } from 'lucide-react';
+import { Card, Field, LegendDot, PageHeader, ShareBar, buttonClass, inputClass } from '../../components/ui';
 import Modal from '../../components/Modal';
+import ThaiDateInput from '../../components/ThaiDateInput';
 import Toast from '../../components/Toast';
 import { api, getRole } from '../../lib/api';
 import { formatThaiDate, getLocalDateString } from '../../utils/dateUtils';
@@ -62,13 +56,50 @@ function createEmptyForm() {
 }
 
 function MaskedIndicator({ label = MASKED_NUMBER }) {
+  return <span title="ปิดไว้สำหรับนักพัฒนา">{label}</span>;
+}
+
+// Period chips: each sets the date range; 'custom' is shown when the range matches none of them.
+const PERIODS = [['month', 'เดือนนี้'], ['quarter', '3 เดือน'], ['year', 'ปีนี้']];
+
+function periodRange(key, now = new Date()) {
+  const today = getLocalDateString(now);
+  if (key === 'quarter') return { from: getLocalDateString(new Date(now.getFullYear(), now.getMonth() - 2, 1)), to: today };
+  if (key === 'year') return { from: getLocalDateString(new Date(now.getFullYear(), 0, 1)), to: today };
+  return { from: getLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)), to: today };
+}
+
+const thaiMonthShort = new Intl.DateTimeFormat('th-TH', { month: 'short' });
+
+// Expense categories in the share bar: greens and sands from the tokens, biggest first.
+const COST_COLORS = ['var(--accent)', 'var(--green-2)', 'var(--sand-bar)', 'var(--green-1)', 'var(--sand)', 'var(--track)', 'var(--muted)'];
+
+/** Six months of income/expense as paired bars (UI_GUIDE 8: income accent, expense sand-bar). */
+function MonthlyBars({ months }) {
+  const peak = Math.max(1, ...months.flatMap((month) => [month.income, month.expense]));
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-500"
-      title="ข้อมูลถูกปกปิดสำหรับสิทธิ์ผู้ใช้งานนี้"
-    >
-      {label}
-    </span>
+    <div className="flex flex-col gap-2">
+      <div role="img" aria-label={months.map((m) => `${m.label} รายรับ ${formatMoney(m.income)} รายจ่าย ${formatMoney(m.expense)}`).join(', ')} className="grid h-44 items-end gap-3" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
+        {months.map((month) => (
+          <div key={month.key} className="flex h-full items-end justify-center gap-1">
+            <span className="w-full max-w-5 rounded-t-md bg-accent transition-[height] duration-700 ease-out" style={{ height: `${(month.income / peak) * 100}%`, minHeight: month.income ? 3 : 0 }} title={`รายรับ ${formatMoney(month.income)}`} />
+            <span className="w-full max-w-5 rounded-t-md bg-sand-bar transition-[height] duration-700 ease-out" style={{ height: `${(month.expense / peak) * 100}%`, minHeight: month.expense ? 3 : 0 }} title={`รายจ่าย ${formatMoney(month.expense)}`} />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-3 border-t border-line pt-2 text-center text-xs text-muted" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
+        {months.map((month) => <span key={month.key}>{month.label}</span>)}
+      </div>
+    </div>
+  );
+}
+
+/** Blur over a chart built from money the viewer may not see (UI_GUIDE 7). */
+function MaskVeil() {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[var(--veil)] text-sm font-semibold text-muted backdrop-blur-[10px]">
+      <Lock size={16} aria-hidden="true" />ปิดไว้สำหรับนักพัฒนา
+    </div>
   );
 }
 
@@ -118,6 +149,58 @@ function Finance() {
       window.clearTimeout(toastTimerRef.current);
     }
   }, []);
+
+  const [chartData, setChartData] = useState({ months: [], costs: [], masked: false });
+  const activePeriod = PERIODS.find(([key]) => {
+    const range = periodRange(key);
+    return range.from === fromDate && range.to === toDate;
+  })?.[0] || 'custom';
+
+  const pickPeriod = (key) => {
+    const range = periodRange(key);
+    setOffset(0);
+    setFromDate(range.from);
+    setToDate(range.to);
+  };
+
+  useEffect(() => {
+    if (!fromDate || !toDate || fromDate > toDate) return undefined;
+    let active = true;
+    const end = new Date(`${toDate}T00:00:00`);
+    const sixMonthsFrom = getLocalDateString(new Date(end.getFullYear(), end.getMonth() - 5, 1));
+    Promise.all([
+      api(`/finance/summary?from=${sixMonthsFrom}&to=${toDate}&group_by=month`),
+      api(`/finance/summary?from=${fromDate}&to=${toDate}&group_by=category`),
+    ]).then(([byMonth, byCategory]) => {
+      if (!active) return;
+      const monthRows = new Map((byMonth.items || []).map((row) => [row.key, row]));
+      let masked = false;
+      const months = Array.from({ length: 6 }, (_, index) => {
+        const date = new Date(end.getFullYear(), end.getMonth() - 5 + index, 1);
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        const row = monthRows.get(key);
+        const income = readAmount(row?.income);
+        const expense = readAmount(row?.expense);
+        masked ||= income.isMasked || expense.isMasked;
+        return { key, label: thaiMonthShort.format(date), income: Number(income.value || 0), expense: Number(expense.value || 0) };
+      });
+      const costRows = (byCategory.items || [])
+        .map((row) => ({ key: row.key, amount: readAmount(row.expense) }))
+        .filter((row) => row.amount.isMasked || Number(row.amount.value) > 0);
+      masked ||= costRows.some((row) => row.amount.isMasked);
+      const totalCost = costRows.reduce((sum, row) => sum + Number(row.amount.value || 0), 0);
+      const costs = costRows
+        .sort((a, b) => Number(b.amount.value || 0) - Number(a.amount.value || 0))
+        .map((row, index) => ({
+          label: CATEGORY_LABELS[row.key] || row.key,
+          value: Number(row.amount.value || 0) || 1,
+          color: COST_COLORS[index % COST_COLORS.length],
+          percent: totalCost ? Math.round((Number(row.amount.value || 0) / totalCost) * 100) : 0,
+        }));
+      setChartData({ months, costs, masked });
+    }).catch(() => active && setChartData({ months: [], costs: [], masked: false }));
+    return () => { active = false; };
+  }, [fromDate, toDate, total]);
 
   const loadFinanceData = useCallback(async () => {
     if (!fromDate || !toDate) return;
@@ -302,190 +385,148 @@ function Finance() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-800">การเงิน</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            จัดการรายรับ รายจ่าย และดูสรุปกำไร/ขาดทุน
-          </p>
+    <div className="flex flex-col gap-5">
+      <PageHeader eyebrow="รายรับ รายจ่าย และกำไร" title="การเงิน">
+        <div role="group" aria-label="ช่วงเวลา" className="flex flex-wrap gap-2">
+          {PERIODS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={activePeriod === key}
+              onClick={() => pickPeriod(key)}
+              className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm transition-colors duration-200 ${activePeriod === key ? 'bg-primary font-semibold text-on-primary shadow-raised' : 'border border-line bg-surface hover:bg-track'}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-farm-700 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:bg-farm-800"
-        >
-          <Plus size={16} />
+        <button type="button" onClick={openCreateModal} className={buttonClass.primary}>
+          <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
           เพิ่มรายการ
         </button>
-      </div>
+      </PageHeader>
 
-      {/* Filters & Date Range */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar size={14} className="text-slate-400" />
-              ตั้งแต่วันที่
-            </span>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={handleDateChange(setFromDate)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar size={14} className="text-slate-400" />
-              ถึงวันที่
-            </span>
-            <input
-              type="date"
-              value={toDate}
-              onChange={handleDateChange(setToDate)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-            <span>ประเภท</span>
-            <select
-              value={directionFilter}
-              onChange={handleFilterChange(setDirectionFilter)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
-            >
-              <option value="">ทั้งหมด</option>
-              <option value="income">รายรับ</option>
-              <option value="expense">รายจ่าย</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-            <span>หมวดหมู่</span>
-            <select
-              value={categoryFilter}
-              onChange={handleFilterChange(setCategoryFilter)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
-            >
-              <option value="">ทั้งหมด</option>
-              {CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {CATEGORY_LABELS[category]}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-            <span>สถานะ</span>
-            <select
-              value={statusFilter}
-              onChange={handleFilterChange(setStatusFilter)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
-            >
-              <option value="">ทั้งหมด</option>
-              <option value="posted">ปกติ</option>
-              <option value="void">ยกเลิก</option>
-            </select>
-          </label>
-        </div>
-      </section>
+      {!isOwner && (
+        <p className="m-0 flex items-center gap-2 rounded-[18px] bg-warn px-4 py-3 text-sm text-warn-ink">
+          <Lock size={16} aria-hidden="true" />
+          กำลังดูในสิทธิ์นักพัฒนา จำนวนเงินทุกชนิดและกราฟที่คำนวณจากเงินถูกปิดไว้
+        </p>
+      )}
 
       {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-        >
+        <div role="alert" className="rounded-[18px] bg-rose-50 px-4 py-3 text-sm text-low">
           {error}
         </div>
       )}
 
-      {/* Summary Cards */}
-      <section className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-green-200 bg-white p-5 shadow-soft">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500">รายรับ</p>
-              <div className="mt-2 text-2xl font-semibold text-green-700">
-                {incomeMetric.isMasked ? (
-                  <MaskedIndicator />
-                ) : (
-                  formatMoney(incomeMetric.value)
-                )}
-              </div>
-            </div>
-            <div className="rounded-xl bg-green-50 p-3 text-green-600">
-              <TrendingUp size={20} />
-            </div>
-          </div>
-          <p className="mt-3 text-xs text-slate-500">
-            รวมจากรายการสถานะปกติในช่วงวันที่ที่เลือก
-          </p>
-        </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[
+          ['รายรับ', incomeMetric, 'text-accent', 'รวมรายการปกติในช่วงที่เลือก'],
+          ['รายจ่าย', expenseMetric, '', 'รวมค่าแรงจากกิจกรรมที่กรอกค่าใช้จ่าย'],
+          ['กำไร', profitMetric, profitMetric.value < 0 ? 'text-low' : 'text-accent', profitMetric.value < 0 ? 'ขาดทุนในช่วงนี้' : 'รายรับหักรายจ่าย'],
+        ].map(([label, metric, tone, note], index) => (
+          <Card key={label} className="rise-in flex flex-col gap-1.5 p-5" style={{ animationDelay: `${index * 45}ms` }}>
+            <span className="text-sm text-muted">{label}</span>
+            <span className={`font-display text-[28px] leading-tight font-bold sm:text-[32px] ${metric.isMasked ? '' : tone}`}>
+              {metric.isMasked ? <MaskedIndicator /> : formatMoney(metric.value)}
+            </span>
+            <span className="text-[13px] text-muted">{note}</span>
+          </Card>
+        ))}
+        <Card className="rise-in flex flex-col gap-1.5 p-5" style={{ animationDelay: '135ms' }}>
+          <span className="text-sm text-muted">จำนวนรายการ</span>
+          <span className="font-display text-[28px] leading-tight font-bold sm:text-[32px]">{summaryRow ? summaryRow.entry_count : 0}</span>
+          <span className="text-[13px] text-muted">{formatThaiDate(fromDate)} – {formatThaiDate(toDate)}</span>
+        </Card>
+      </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500">รายจ่าย</p>
-              <div className="mt-2 text-2xl font-semibold text-rose-600">
-                {expenseMetric.isMasked ? (
-                  <MaskedIndicator />
-                ) : (
-                  formatMoney(expenseMetric.value)
-                )}
-              </div>
-            </div>
-            <div className="rounded-xl bg-rose-50 p-3 text-rose-600">
-              <TrendingDown size={20} />
-            </div>
-          </div>
-          <p className="mt-3 text-xs text-slate-500">
-            รวมรายจ่ายทั้งหมดในช่วงวันที่ที่เลือก
-          </p>
-        </div>
+      {(summary?.truncated || summary?.skipped_decrypt_failed > 0) && (
+        <p className="m-0 rounded-[18px] bg-warn px-4 py-2.5 text-[13px] text-warn-ink">
+          {summary.truncated && 'สรุปยอดถูกจำกัดจำนวนแถวสูงสุดของระบบ '}
+          {summary.skipped_decrypt_failed > 0 && `มี ${summary.skipped_decrypt_failed} รายการที่ถอดรหัสยอดเงินไม่ได้`}
+        </p>
+      )}
 
-        <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-soft">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500">กำไร</p>
-              <div className="mt-2 text-2xl font-semibold text-emerald-700">
-                {profitMetric.isMasked ? (
-                  <MaskedIndicator />
-                ) : (
-                  formatMoney(profitMetric.value)
-                )}
-              </div>
-            </div>
-            <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
-              <Wallet size={20} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Card className="rise-in relative flex flex-col gap-4 overflow-hidden p-5" style={{ animationDelay: '180ms' }}>
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="m-0 font-display text-lg font-bold">รายรับ – รายจ่าย 6 เดือน</h2>
+            <div className="flex gap-4 text-[13px] text-muted">
+              <LegendDot color="var(--accent)">รายรับ</LegendDot>
+              <LegendDot color="var(--sand-bar)">รายจ่าย</LegendDot>
             </div>
           </div>
-          <p className="mt-3 text-xs text-slate-500">
-            {summaryRow ? `คำนวณจาก ${summaryRow.entry_count} รายการ` : 'ไม่มีรายการในช่วงเวลานี้'}
-          </p>
+          <MonthlyBars months={chartData.months} />
+          {(chartData.masked || !isOwner) && <MaskVeil />}
+        </Card>
+
+        <Card className="rise-in relative flex flex-col gap-4 overflow-hidden p-5" style={{ animationDelay: '225ms' }}>
+          <h2 className="m-0 font-display text-lg font-bold">รายจ่ายแยกหมวด</h2>
+          {chartData.costs.length === 0 ? (
+            <p className="m-0 text-sm text-muted">ไม่มีรายจ่ายในช่วงที่เลือก</p>
+          ) : (
+            <>
+              <ShareBar parts={chartData.costs} label="สัดส่วนรายจ่าย" className="h-4" />
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {chartData.costs.map((part) => (
+                  <li key={part.label} className="flex items-center justify-between gap-3 text-sm">
+                    <LegendDot color={part.color}>{part.label}</LegendDot>
+                    <span className="font-semibold">{part.percent}%</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <span className="mt-auto text-[13px] text-muted">ค่าแรงดึงมาจากกิจกรรมที่กรอกค่าใช้จ่ายไว้</span>
+          {(chartData.masked || !isOwner) && <MaskVeil />}
+        </Card>
+      </div>
+
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+          <div className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+            <span aria-hidden="true">ตั้งแต่วันที่</span>
+            <ThaiDateInput value={fromDate} onChange={(value) => handleDateChange(setFromDate)({ target: { value } })} label="ตั้งแต่วันที่" className="text-sm" />
+          </div>
+          <div className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+            <span aria-hidden="true">ถึงวันที่</span>
+            <ThaiDateInput value={toDate} onChange={(value) => handleDateChange(setToDate)({ target: { value } })} label="ถึงวันที่" className="text-sm" />
+          </div>
+          <Field label="รายรับ/รายจ่าย">
+            <select value={directionFilter} onChange={handleFilterChange(setDirectionFilter)} className={inputClass}>
+              <option value="">ทั้งหมด</option>
+              <option value="income">รายรับ</option>
+              <option value="expense">รายจ่าย</option>
+            </select>
+          </Field>
+          <Field label="หมวดหมู่">
+            <select value={categoryFilter} onChange={handleFilterChange(setCategoryFilter)} className={inputClass}>
+              <option value="">ทั้งหมด</option>
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category}>{CATEGORY_LABELS[category]}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="สถานะ">
+            <select value={statusFilter} onChange={handleFilterChange(setStatusFilter)} className={inputClass}>
+              <option value="">ทั้งหมด</option>
+              <option value="posted">ปกติ</option>
+              <option value="void">ยกเลิก</option>
+            </select>
+          </Field>
         </div>
       </section>
 
-      {(summary?.truncated || summary?.skipped_decrypt_failed > 0) && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
-          {summary.truncated && 'สรุปยอดถูกจำกัดจำนวนแถวสูงสุดของระบบ '}
-          {summary.skipped_decrypt_failed > 0 &&
-            `มี ${summary.skipped_decrypt_failed} รายการที่ไม่สามารถถอดรหัสยอดเงินได้`}
-        </div>
-      )}
-
       {/* Entries Table */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <h2 className="text-base font-semibold text-slate-800">รายการรายรับ-รายจ่าย</h2>
+      <section className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 className="font-display text-lg font-bold">รายการรายรับ-รายจ่าย</h2>
           <span className="text-xs text-slate-500">ทั้งหมด {total} รายการ</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600">
+            <thead className="text-[13px] text-muted">
               <tr>
                 <th className="px-4 py-3 font-semibold">วันที่</th>
                 <th className="px-4 py-3 font-semibold">ประเภท</th>
@@ -525,7 +566,7 @@ function Finance() {
                   return (
                     <tr
                       key={entry.id}
-                      className={`border-t border-slate-100 ${
+                      className={`border-t border-line ${
                         isVoid ? 'bg-slate-50/70 text-slate-400' : 'hover:bg-slate-50'
                       }`}
                     >
@@ -607,7 +648,7 @@ function Finance() {
                             <button
                               type="button"
                               onClick={() => openEditModal(entry)}
-                              className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100"
+                              className="border border-slate-200 text-slate-600 transition hover:bg-slate-100 rounded-full inline-flex h-11 w-11 items-center justify-center"
                               title="แก้ไขรายการ"
                               aria-label="แก้ไขรายการ"
                             >
@@ -616,7 +657,7 @@ function Finance() {
                             <button
                               type="button"
                               onClick={() => openVoidModal(entry)}
-                              className="rounded-lg border border-slate-200 p-2 text-rose-600 transition hover:bg-rose-50"
+                              className="border border-slate-200 text-rose-600 transition hover:bg-rose-50 rounded-full inline-flex h-11 w-11 items-center justify-center"
                               title="ยกเลิกรายการ"
                               aria-label="ยกเลิกรายการ"
                             >
@@ -637,7 +678,7 @@ function Finance() {
         </div>
 
         {total > PAGE_LIMIT && (
-          <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
+          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-slate-600">
             <span>
               หน้า {currentPage} จาก {totalPages}
             </span>
@@ -646,7 +687,7 @@ function Finance() {
                 type="button"
                 disabled={offset === 0}
                 onClick={() => setOffset((current) => Math.max(0, current - PAGE_LIMIT))}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="border px-3 text-xs font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ก่อนหน้า
               </button>
@@ -654,7 +695,7 @@ function Finance() {
                 type="button"
                 disabled={offset + PAGE_LIMIT >= total}
                 onClick={() => setOffset((current) => current + PAGE_LIMIT)}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="border px-3 text-xs font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ถัดไป
               </button>
@@ -685,7 +726,7 @@ function Finance() {
                 onChange={(event) =>
                   setFormData((current) => ({ ...current, direction: event.target.value }))
                 }
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-farm-700 disabled:bg-slate-100 disabled:text-slate-500"
+                className="border text-sm outline-none disabled:bg-slate-100 disabled:text-slate-500 min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink"
               >
                 <option value="income">รายรับ</option>
                 <option value="expense">รายจ่าย</option>
@@ -699,7 +740,7 @@ function Finance() {
                 onChange={(event) =>
                   setFormData((current) => ({ ...current, category: event.target.value }))
                 }
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-farm-700"
+                className="border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink"
               >
                 {CATEGORIES.map((category) => (
                   <option key={category} value={category}>
@@ -723,7 +764,7 @@ function Finance() {
                   setFormData((current) => ({ ...current, amount: event.target.value }))
                 }
                 placeholder="0.00"
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-farm-700"
+                className="border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink"
               />
             </label>
 
@@ -739,7 +780,7 @@ function Finance() {
                 onChange={(event) =>
                   setFormData((current) => ({ ...current, entry_date: event.target.value }))
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-farm-700"
+                className="border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink"
               />
             </label>
           </div>
@@ -754,7 +795,7 @@ function Finance() {
                 setFormData((current) => ({ ...current, description: event.target.value }))
               }
               placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"
-              className="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-farm-700"
+              className="border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink py-3"
             />
           </label>
 
@@ -763,14 +804,14 @@ function Finance() {
               type="button"
               onClick={closeFormModal}
               disabled={isSaving}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white hover:bg-farm-800 disabled:opacity-60"
+              className="px-5 text-sm font-semibold disabled:opacity-60 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
             >
               {isSaving ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>
@@ -814,7 +855,7 @@ function Finance() {
               value={voidReason}
               onChange={(event) => setVoidReason(event.target.value)}
               placeholder="ระบุเหตุผลการยกเลิก (ถ้ามี)"
-              className="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-farm-700"
+              className="border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink"
             />
           </label>
 
@@ -823,14 +864,14 @@ function Finance() {
               type="button"
               onClick={closeVoidModal}
               disabled={isVoiding}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
             >
               ปิด
             </button>
             <button
               type="submit"
               disabled={isVoiding}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-5 text-sm font-semibold disabled:opacity-60 rounded-full min-h-11 justify-center bg-low text-surface shadow-raised hover:brightness-110"
             >
               <Ban size={15} />
               {isVoiding ? 'กำลังยกเลิก...' : 'ยืนยันยกเลิกรายการ'}

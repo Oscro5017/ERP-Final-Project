@@ -27,7 +27,10 @@ const MOVEMENT_TYPE_OPTIONS = Object.entries(MOVEMENT_TYPE_LABELS);
 const SOURCE_TYPE_LABELS = {
   stock_document: 'เอกสาร',
   crop_cycle_harvest: 'เก็บเกี่ยว',
+  harvest_entry: 'เก็บเกี่ยว',
   input_application: 'ใช้ปุ๋ย/ยา',
+  activity: 'กิจกรรม',
+  task: 'งาน',
   stock_waste: 'ของเสีย',
 };
 
@@ -191,16 +194,16 @@ function Stock() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-farm-100 text-farm-700">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-tile bg-farm-100 text-farm-700">
             <Package size={22} />
           </div>
           <div>
-            <h1 className="text-2xl font-semibold text-slate-800">ประวัติคลัง</h1>
+            <h1 className="font-display text-[26px] font-bold tracking-[-0.4px] sm:text-[30px]">ประวัติคลัง</h1>
             <p className="text-sm text-slate-500">ดูการเคลื่อนไหวและยอดย้อนหลัง ณ วันที่</p>
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-soft">
+        <div className="inline-flex items-center gap-1 rounded-card border border-slate-200 bg-white p-1 shadow-card">
           <button
             type="button"
             onClick={() => setActiveTab('balances')}
@@ -229,10 +232,10 @@ function Stock() {
       </div>
 
       {activeTab === 'balances' && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+          <div className="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-lg font-semibold text-slate-800">ยอดคงเหลือ</h2>
+              <h2 className="text-lg font-display font-bold">ยอดคงเหลือ</h2>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-farm-50 px-3 py-1 text-xs font-medium text-farm-800">
                 <Calendar size={14} />
                 ณ วันที่ {formatThaiDate(displayedAsOf)}
@@ -245,7 +248,7 @@ function Stock() {
 
           <form
             onSubmit={handleBalanceFilterSubmit}
-            className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-4 md:grid-cols-[1fr_220px_auto_auto] md:items-end"
+            className="grid gap-3 border-b border-line bg-slate-50/70 p-4 md:grid-cols-[1fr_220px_auto_auto] md:items-end"
           >
             <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
               <span className="inline-flex items-center gap-1">
@@ -258,7 +261,7 @@ function Stock() {
                   setBalanceProductId(event.target.value);
                   setBalancesOffset(0);
                 }}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
+                className="border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
               >
                 <option value="">ทุกรายการ</option>
                 {productOptions.map((item) => (
@@ -290,7 +293,7 @@ function Stock() {
             <button
               type="submit"
               disabled={balancesLoading}
-              className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-farm-800 disabled:opacity-50"
+              className="px-5 text-sm font-semibold transition disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
             >
               ค้นหา
             </button>
@@ -299,14 +302,14 @@ function Stock() {
               type="button"
               onClick={handleClearBalanceFilters}
               disabled={balancesLoading}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+              className="border bg-white px-5 text-sm font-medium transition hover:bg-slate-100 disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
             >
               ล้างตัวกรอง
             </button>
           </form>
 
           {balancesError ? (
-            <div className="m-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+            <div className="m-5 bg-rose-50 p-4 text-sm text-low rounded-[18px]" role="alert">
               {balancesError}
             </div>
           ) : balancesLoading ? (
@@ -320,8 +323,8 @@ function Stock() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-600">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="text-[13px] text-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-semibold">รายการ</th>
                       <th scope="col" className="px-4 py-3 font-semibold">หน่วย</th>
@@ -329,7 +332,7 @@ function Stock() {
                       <th scope="col" className="px-4 py-3 font-semibold">สถานะ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {balances.map((item) => {
                       const isNegative = Boolean(item.negative || Number(item.quantity) < 0);
                       const isZero = !isNegative && Number(item.quantity) === 0;
@@ -345,7 +348,7 @@ function Stock() {
                               <span className="font-medium text-slate-800">{item.product_name}</span>
                             )}
                             {item.decrypt_failed && (
-                              <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-600">
+                              <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-600">
                                 ถอดรหัสไม่สำเร็จ
                               </span>
                             )}
@@ -381,7 +384,7 @@ function Stock() {
               </div>
 
               {balancesTotal > BALANCES_LIMIT && (
-                <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 border-t border-line px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                   <span>
                     แสดง {balancesPageStart}–{balancesPageEnd} จาก {balancesTotal} รายการ
                   </span>
@@ -390,7 +393,7 @@ function Stock() {
                       type="button"
                       disabled={balancesOffset === 0 || balancesLoading}
                       onClick={() => setBalancesOffset((prev) => Math.max(0, prev - BALANCES_LIMIT))}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
                     >
                       ก่อนหน้า
                     </button>
@@ -398,7 +401,7 @@ function Stock() {
                       type="button"
                       disabled={balancesOffset + BALANCES_LIMIT >= balancesTotal || balancesLoading}
                       onClick={() => setBalancesOffset((prev) => prev + BALANCES_LIMIT)}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
                     >
                       ถัดไป
                     </button>
@@ -411,11 +414,11 @@ function Stock() {
       )}
 
       {activeTab === 'movements' && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+          <div className="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <ArrowUpDown size={18} className="text-farm-700" />
-              <h2 className="text-lg font-semibold text-slate-800">ประวัติการเคลื่อนไหว</h2>
+              <h2 className="text-lg font-display font-bold">ประวัติการเคลื่อนไหว</h2>
             </div>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
               ทั้งหมด {formatQuantity(movementsTotal)} รายการ
@@ -424,7 +427,7 @@ function Stock() {
 
           <form
             onSubmit={handleMovementFilterSubmit}
-            className="space-y-3 border-b border-slate-100 bg-slate-50/70 p-4"
+            className="space-y-3 border-b border-line bg-slate-50/70 p-4"
           >
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto_auto] xl:items-end">
               <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
@@ -470,7 +473,7 @@ function Stock() {
                     setMovementType(event.target.value);
                     setMovementsOffset(0);
                   }}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
+                  className="border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
                 >
                   <option value="">ทุกประเภท</option>
                   {MOVEMENT_TYPE_OPTIONS.map(([value, label]) => (
@@ -490,7 +493,7 @@ function Stock() {
                     setMovementProductId(event.target.value);
                     setMovementsOffset(0);
                   }}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
+                  className="border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
                 >
                   <option value="">ทุกรายการ</option>
                   {productOptions.map((item) => (
@@ -506,7 +509,7 @@ function Stock() {
               <button
                 type="submit"
                 disabled={movementsLoading || invalidDateRange}
-                className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-farm-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="px-5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
               >
                 กรองข้อมูล
               </button>
@@ -515,7 +518,7 @@ function Stock() {
                 type="button"
                 onClick={handleClearMovementFilters}
                 disabled={movementsLoading}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                className="border bg-white px-5 text-sm font-medium transition hover:bg-slate-100 disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ล้างตัวกรอง
               </button>
@@ -544,7 +547,7 @@ function Stock() {
           </form>
 
           {movementsError ? (
-            <div className="m-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+            <div className="m-5 bg-rose-50 p-4 text-sm text-low rounded-[18px]" role="alert">
               {movementsError}
             </div>
           ) : movementsLoading ? (
@@ -558,8 +561,8 @@ function Stock() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-600">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="text-[13px] text-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-semibold">วันที่</th>
                       <th scope="col" className="px-4 py-3 text-right font-semibold">จำนวน</th>
@@ -568,7 +571,7 @@ function Stock() {
                       <th scope="col" className="px-4 py-3 font-semibold">หมายเหตุ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {movements.map((item) => {
                       const delta = Number(item.quantity_delta ?? 0);
                       const isPositive = delta > 0;
@@ -620,7 +623,7 @@ function Stock() {
                                 {typeLabel}
                               </span>
                               {isVoided && (
-                                <span className="inline-flex rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-500 no-underline">
+                                <span className="inline-flex rounded-full bg-slate-200/80 px-2 py-0.5 text-xs font-medium text-slate-500 no-underline">
                                   ยกเลิกแล้ว
                                 </span>
                               )}
@@ -648,7 +651,7 @@ function Stock() {
                               <span className="text-slate-400">-</span>
                             )}
                             {item.decrypt_failed && (
-                              <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-600">
+                              <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-600">
                                 ถอดรหัสไม่สำเร็จ
                               </span>
                             )}
@@ -661,7 +664,7 @@ function Stock() {
               </div>
 
               {movementsTotal > MOVEMENTS_LIMIT && (
-                <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 border-t border-line px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                   <span>
                     แสดง {movementsPageStart}–{movementsPageEnd} จาก {movementsTotal} รายการ
                   </span>
@@ -670,7 +673,7 @@ function Stock() {
                       type="button"
                       disabled={movementsOffset === 0 || movementsLoading}
                       onClick={() => setMovementsOffset((prev) => Math.max(0, prev - MOVEMENTS_LIMIT))}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
                     >
                       ก่อนหน้า
                     </button>
@@ -678,7 +681,7 @@ function Stock() {
                       type="button"
                       disabled={movementsOffset + MOVEMENTS_LIMIT >= movementsTotal || movementsLoading}
                       onClick={() => setMovementsOffset((prev) => prev + MOVEMENTS_LIMIT)}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
                     >
                       ถัดไป
                     </button>

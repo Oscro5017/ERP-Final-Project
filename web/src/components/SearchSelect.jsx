@@ -63,10 +63,10 @@ function SearchSelect({ label, value, onChange, options, placeholder = 'เล�
           onBlur={() => setIsOpen(false)}
           onChange={(event) => { setIsOpen(true); setQuery(event.target.value); setActive(0); }}
           onKeyDown={onKeyDown}
-          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm outline-none focus:border-farm-700"
+          className="w-full border pl-3 pr-9 text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
         />
         {selected ? (
-          <button type="button" aria-label={`ล้าง${label}`} onMouseDown={(event) => event.preventDefault()} onClick={() => { setIsOpen(false); onChange(''); }} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"><X size={14} /></button>
+          <button type="button" aria-label={`ล้าง${label}`} onMouseDown={(event) => event.preventDefault()} onClick={() => { setIsOpen(false); onChange(''); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 rounded-full inline-flex h-11 w-11 items-center justify-center"><X size={14} /></button>
         ) : <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />}
       </div>
       {isOpen && (

@@ -38,7 +38,7 @@ export function DialogProvider({ children }) {
             <p className="whitespace-pre-line text-slate-700">{dialog.message}</p>
             <div className="flex justify-end gap-2">
               {isConfirm && (
-                <button type="button" onClick={() => close(false)} className="rounded-xl border border-slate-200 px-4 py-2 font-medium text-slate-600 hover:bg-slate-50">
+                <button type="button" onClick={() => close(false)} className="border px-5 font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">
                   ยกเลิก
                 </button>
               )}
@@ -46,7 +46,7 @@ export function DialogProvider({ children }) {
                 type="button"
                 autoFocus
                 onClick={() => close(isConfirm ? true : undefined)}
-                className={`rounded-xl px-4 py-2 font-semibold text-white ${isConfirm && dialog.danger !== false ? 'bg-rose-600 hover:bg-rose-700' : 'bg-farm-700 hover:bg-farm-800'}`}
+                className={`inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold shadow-raised hover:brightness-110 ${isConfirm && dialog.danger !== false ? 'bg-low text-surface' : 'bg-primary text-on-primary'}`}
               >
                 {isConfirm ? dialog.confirmLabel || 'ยืนยัน' : 'ตกลง'}
               </button>

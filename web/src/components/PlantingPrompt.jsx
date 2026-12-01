@@ -87,7 +87,7 @@ function PlantingPrompt({ lineId, onClose, onCreated }) {
               </div>
             </div>
             {plan.is_late && startDate === plan.nursery_start && (
-              <p className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800">
+              <p className="flex gap-2 p-3 text-amber-800 rounded-[18px] bg-warn">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" /> ถ้าเพาะวันนี้ อาจเก็บเกี่ยวไม่ทันวันส่ง
               </p>
             )}
@@ -110,7 +110,7 @@ function PlantingPrompt({ lineId, onClose, onCreated }) {
                     type="button"
                     aria-pressed={tableIds.includes(table.id)}
                     onClick={() => toggleTable(table.id)}
-                    className={`min-w-10 rounded-lg border px-2.5 py-1.5 text-sm ${tableIds.includes(table.id) ? 'border-farm-700 bg-farm-700 text-white' : 'border-slate-200 bg-white text-slate-600'}`}
+                    className={`min-w-10 border px-2.5 text-sm rounded-full min-h-11 inline-flex items-center justify-center shadow-raised ${tableIds.includes(table.id) ? 'border-primary bg-primary font-semibold text-on-primary' : 'border-line bg-surface text-ink'}`}
                   >
                     {table.table_number}
                   </button>
@@ -123,8 +123,8 @@ function PlantingPrompt({ lineId, onClose, onCreated }) {
         {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={onClose} disabled={isSaving} className="rounded-xl border border-slate-200 px-4 py-2 text-sm">ไว้ทีหลัง</button>
-        <button type="button" onClick={() => create(tableIds, startDate)} disabled={!plan?.can_create || !tableIds.length || !startDate || isSaving} className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="button" onClick={onClose} disabled={isSaving} className="border px-5 text-sm rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">ไว้ทีหลัง</button>
+        <button type="button" onClick={() => create(tableIds, startDate)} disabled={!plan?.can_create || !tableIds.length || !startDate || isSaving} className="px-5 text-sm font-semibold disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110">
           {isSaving ? 'กำลังสร้าง…' : 'สร้างรอบปลูก'}
         </button>
       </div>

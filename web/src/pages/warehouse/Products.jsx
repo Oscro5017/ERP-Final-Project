@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Search, Plus, Pencil, Trash2, Package, Scale } from 'lucide-react';
+import { Lock, Search, Plus, Pencil, Trash2, Package, Scale, Sprout } from 'lucide-react';
 import { api, getRole } from '../../lib/api';
+import { fetchAll } from '../../lib/lookups';
+import { Card, ChipGroup, PageHeader, buttonClass, inputClass } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Toast from '../../components/Toast';
 import { CATEGORIES, CATEGORY_LABELS, itemName } from '../../utils/itemCategories';
@@ -26,16 +28,42 @@ const emptyAdjustForm = {
 
 function getStockStatus(item) {
   if (item.is_negative) {
-    return { label: 'ติดลบ', className: 'bg-red-100 text-red-700' };
+    return { label: 'ติดลบ', className: 'bg-rose-100 text-low' };
   }
   if (item.is_low) {
-    return { label: 'ใกล้หมด', className: 'bg-rose-100 text-rose-700' };
+    return { label: 'ใกล้หมด', className: 'bg-warn text-warn-ink' };
   }
-  return { label: 'ปกติ', className: 'bg-green-100 text-green-700' };
+  return { label: 'ปกติ', className: 'bg-green-1 text-ink' };
+}
+
+/** Totals over every item (not just the page shown), for the KPI row. */
+function useStockTotals(reloadKey) {
+  const [totals, setTotals] = useState(null);
+  useEffect(() => {
+    let active = true;
+    fetchAll('/products')
+      .then((items) => {
+        if (!active) return;
+        const live = items.filter((item) => item.is_active !== false);
+        setTotals({
+          count: live.length,
+          produceKg: live
+            .filter((item) => item.category === 'vegetable' && ['kg', 'กก.', 'กิโลกรัม'].includes(item.unit))
+            .reduce((sum, item) => sum + Number(item.on_hand || 0), 0),
+          low: live.filter((item) => item.is_low && !item.is_negative).length,
+          negative: live.filter((item) => item.is_negative).length,
+        });
+      })
+      .catch(() => active && setTotals(null));
+    return () => { active = false; };
+  }, [reloadKey]);
+  return totals;
 }
 
 function Products() {
   const { confirm } = useDialog();
+  const [totalsKey, setTotalsKey] = useState(0);
+  const totals = useStockTotals(totalsKey);
   const role = getRole();
   const isOwner = role === 'owner';
 
@@ -81,6 +109,7 @@ function Products() {
 
   const loadProducts = useCallback(async (currentSearch = search, currentCategory = categoryFilter, currentOffset = offset) => {
     setIsLoading(true);
+    setTotalsKey((key) => key + 1);
     setErrorMessage('');
     try {
       const params = new URLSearchParams({
@@ -301,82 +330,79 @@ function Products() {
   const canGoNext = offset + PAGE_LIMIT < total;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-farm-50 text-farm-700 border border-slate-200 shadow-soft">
-            <Package size={22} />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-800">รายการของ</h1>
-            <p className="text-sm text-slate-500">เลือกประเภทด้านบน ดูยอดคงเหลือและปรับยอดได้ในตาราง</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-farm-700 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:bg-farm-800"
-        >
-          <Plus size={16} />
+    <div className="flex flex-col gap-5">
+      <PageHeader title="รายการของ" description="ดูยอดคงเหลือ ปรับยอดตามที่นับได้ และเพิ่มรายการใหม่">
+        <button type="button" onClick={openCreateModal} className={buttonClass.primary}>
+          <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
           เพิ่มรายการ
         </button>
-      </div>
+      </PageHeader>
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="ประเภท">
-        {['', ...CATEGORIES].map((category) => (
-          <button
-            key={category}
-            type="button"
-            aria-pressed={categoryFilter === category}
-            onClick={() => handleCategoryChange({ target: { value: category } })}
-            className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium ${categoryFilter === category ? 'border-farm-700 bg-farm-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
-          >
-            {category ? CATEGORY_LABELS[category] : 'ทั้งหมด'}
-          </button>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[
+          ['รายการทั้งหมด', totals?.count, ''],
+          ['ผลผลิตในคลัง', totals?.produceKg, ' กก.'],
+          ['ใกล้หมด', totals?.low, ' รายการ', totals?.low ? 'text-warn-ink' : ''],
+          ['ยอดติดลบ', totals?.negative, ' รายการ', totals?.negative ? 'text-low' : ''],
+        ].map(([label, value, unit, tone = ''], index) => (
+          <Card key={label} className="rise-in flex flex-col gap-1.5 p-5" style={{ animationDelay: `${index * 45}ms` }}>
+            <span className="text-sm text-muted">{label}</span>
+            <span className={`font-display text-[34px] leading-tight font-bold ${tone}`}>
+              {value === undefined ? '—' : formatQuantity(value)}
+              <span className="text-base font-medium text-muted">{unit}</span>
+            </span>
+          </Card>
         ))}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-farm-700">
-          <Search size={16} className="shrink-0 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={handleSearchChange}
-            placeholder="ค้นหาชื่อ"
-            aria-label="ค้นหาชื่อ"
-            className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
-          />
-        </div>
-      </div>
-
       {errorMessage && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div role="alert" className="rounded-[18px] bg-rose-50 px-4 py-3 text-sm text-low">
           {errorMessage}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 text-sm text-slate-500">
-          <span>ทั้งหมด {formatQuantity(total)} รายการ</span>
+      <Card className="rise-in overflow-hidden" style={{ animationDelay: '180ms' }}>
+        <div className="flex flex-col gap-3 px-5 pt-5 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="m-0 font-display text-lg font-bold">
+              รายการ <span className="font-body text-sm font-normal text-muted">{formatQuantity(total)} รายการ</span>
+            </h2>
+            <label className={`${inputClass} flex w-full items-center gap-2 sm:w-72`}>
+              <Search size={16} className="shrink-0 text-muted" aria-hidden="true" />
+              <input
+                type="text"
+                value={search}
+                onChange={handleSearchChange}
+                placeholder="ค้นหาชื่อ"
+                aria-label="ค้นหาชื่อ"
+                className="min-w-0 flex-1 bg-transparent outline-none"
+              />
+            </label>
+          </div>
+          <ChipGroup
+            label="ประเภท"
+            value={categoryFilter}
+            onChange={(category) => handleCategoryChange({ target: { value: category } })}
+            options={[['', 'ทั้งหมด'], ...CATEGORIES.map((category) => [category, CATEGORY_LABELS[category]])]}
+          />
           {!isOwner && (
-            <span className="text-xs text-slate-400">
-              ชื่อถูกเข้ารหัสตามสิทธิ์ผู้ใช้งาน
-            </span>
+            <p className="m-0 inline-flex items-center gap-1.5 text-[13px] text-muted">
+              <Lock size={13} aria-hidden="true" />ชื่อรายการถูกปิดไว้สำหรับนักพัฒนา ยอดคงเหลือยังดูได้
+            </p>
           )}
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="text-[13px] text-muted">
               <tr>
-                <th className="px-4 py-3 font-semibold">ชื่อ</th>
-                <th className="px-4 py-3 font-semibold">ประเภท</th>
-                <th className="px-4 py-3 font-semibold">หน่วย</th>
-                <th className="px-4 py-3 font-semibold text-right">คงเหลือ</th>
-                <th className="px-4 py-3 font-semibold text-right">จุดสั่งซื้อ</th>
-                <th className="px-4 py-3 font-semibold">สถานะ</th>
-                <th className="px-4 py-3 font-semibold text-right">จัดการ</th>
+                <th className="border-t border-line px-5 py-2.5 font-medium">ชื่อ</th>
+                <th className="border-t border-line px-4 py-2.5 font-medium">ประเภท</th>
+                <th className="border-t border-line px-4 py-2.5 font-medium">หน่วย</th>
+                <th className="border-t border-line px-4 py-2.5 text-right font-medium">คงเหลือ</th>
+                <th className="border-t border-line px-4 py-2.5 text-right font-medium">จุดสั่งซื้อ</th>
+                <th className="border-t border-line px-4 py-2.5 font-medium">สถานะ</th>
+                <th className="border-t border-line px-5 py-2.5 text-right font-medium"><span className="sr-only">จัดการ</span></th>
               </tr>
             </thead>
             <tbody>
@@ -396,18 +422,19 @@ function Products() {
                 products.map((item) => {
                   const status = getStockStatus(item);
                   return (
-                    <tr key={item.id} className="border-t border-slate-100 hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={
-                              item.is_masked
-                                ? 'text-slate-500'
-                                : 'font-medium text-slate-800'
-                            }
-                          >
-                            {itemName(item)}
+                    <tr key={item.id} className="border-t border-line transition-colors hover:bg-track/40">
+                      <td className="px-5 py-2.5">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span aria-hidden="true" className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-tile ${item.category === 'vegetable' ? 'bg-green-1 text-accent' : 'bg-sand text-sand-ink'}`}>
+                            {item.category === 'vegetable' ? <Sprout size={18} /> : <Package size={18} />}
                           </span>
+                          {item.is_masked ? (
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-track px-2 py-0.5 font-mono text-xs text-muted" title="ชื่อถูกปิดไว้สำหรับนักพัฒนา">
+                              <Lock size={12} aria-hidden="true" />{itemName(item)}
+                            </span>
+                          ) : (
+                            <span className="font-semibold">{item.name}</span>
+                          )}
                           {item.decrypt_failed && (
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
                               ถอดรหัสไม่สำเร็จ
@@ -424,14 +451,14 @@ function Products() {
                         {CATEGORY_LABELS[item.category] || item.category}
                       </td>
                       <td className="px-4 py-3 text-slate-700">{item.unit}</td>
-                      <td className="px-4 py-3 text-right font-medium text-slate-800">
+                      <td className={`px-4 py-3 text-right font-display text-base font-bold ${item.is_negative ? 'text-low' : ''}`}>
                         {formatQuantity(item.on_hand)}
                       </td>
                       <td className="px-4 py-3 text-right text-slate-600">
                         {formatQuantity(item.reorder_point)}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}>
+                        <span className={`inline-flex rounded-[10px] px-2.5 py-0.5 text-xs font-semibold ${status.className}`}>
                           {status.label}
                         </span>
                       </td>
@@ -440,7 +467,7 @@ function Products() {
                           <button
                             type="button"
                             onClick={() => openAdjustModal(item)}
-                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-farm-700 transition hover:bg-farm-50"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-accent transition-colors hover:bg-green-1"
                             title="ปรับยอดสต็อก"
                             aria-label="ปรับยอดสต็อก"
                           >
@@ -450,7 +477,7 @@ function Products() {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-track hover:text-ink"
                             title="แก้ไขรายการ"
                             aria-label="แก้ไขรายการ"
                           >
@@ -459,7 +486,7 @@ function Products() {
                           <button
                             type="button"
                             onClick={() => handleDeleteProduct(item)}
-                            className="rounded-lg p-2 text-rose-500 transition hover:bg-rose-50"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-rose-50 hover:text-low"
                             title="ลบรายการ"
                             aria-label="ลบรายการ"
                           >
@@ -485,7 +512,7 @@ function Products() {
                 type="button"
                 disabled={!canGoPrev}
                 onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+                className="border px-3 text-xs font-medium transition hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ก่อนหน้า
               </button>
@@ -493,14 +520,14 @@ function Products() {
                 type="button"
                 disabled={!canGoNext}
                 onClick={() => setOffset((prev) => prev + PAGE_LIMIT)}
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+                className="border px-3 text-xs font-medium transition hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ถัดไป
               </button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       <Modal
         isOpen={isProductModalOpen}
@@ -509,7 +536,7 @@ function Products() {
       >
         <form onSubmit={handleProductSubmit} className="space-y-4">
           {productFormError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <div className="bg-rose-50 px-3 py-2 text-sm text-low rounded-[18px]">
               {productFormError}
             </div>
           )}
@@ -519,7 +546,7 @@ function Products() {
             <select
               value={productForm.category}
               onChange={(event) => setProductForm((prev) => ({ ...prev, category: event.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+              className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -537,7 +564,7 @@ function Products() {
                   type="text"
                   value={editingProduct.name}
                   disabled
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-400"
+                  className="w-full border bg-slate-50 font-mono text-sm min-h-12 border-line shadow-sunken outline-none text-muted rounded-input px-4 focus:border-accent"
                 />
                 <p className="text-xs text-slate-400">
                   ข้อมูลชื่อถูกเข้ารหัส จึงไม่สามารถแก้ไขชื่อในสิทธิ์นี้ได้
@@ -551,7 +578,7 @@ function Products() {
                 value={productForm.name}
                 onChange={(event) => setProductForm((prev) => ({ ...prev, name: event.target.value }))}
                 placeholder="เช่น ผักสลัดกรีนโอ๊ค หรือ ปุ๋ยอินทรีย์"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+                className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
               />
             )}
           </div>
@@ -566,7 +593,7 @@ function Products() {
                 value={productForm.unit}
                 onChange={(event) => setProductForm((prev) => ({ ...prev, unit: event.target.value }))}
                 placeholder="เช่น กก., ถุง, ขวด"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+                className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
               />
             </div>
 
@@ -579,7 +606,7 @@ function Products() {
                 value={productForm.reorder_point}
                 onChange={(event) => setProductForm((prev) => ({ ...prev, reorder_point: event.target.value }))}
                 placeholder="ไม่ระบุ"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+                className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
               />
             </div>
           </div>
@@ -598,14 +625,14 @@ function Products() {
             <button
               type="button"
               onClick={closeProductModal}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+              className="border px-5 text-sm font-medium transition hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isSavingProduct}
-              className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-farm-800 disabled:opacity-60"
+              className="px-5 text-sm font-semibold transition disabled:opacity-60 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
             >
               {isSavingProduct ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>
@@ -642,7 +669,7 @@ function Products() {
             </div>
 
             {adjustFormError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <div className="bg-rose-50 px-3 py-2 text-sm text-low rounded-[18px]">
                 {adjustFormError}
               </div>
             )}
@@ -657,7 +684,7 @@ function Products() {
                   required
                   value={adjustForm.counted_quantity}
                   onChange={(event) => setAdjustForm((prev) => ({ ...prev, counted_quantity: event.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+                  className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
                 />
               </div>
               <div>
@@ -668,7 +695,7 @@ function Products() {
                   value={adjustForm.unit}
                   onChange={(event) => setAdjustForm((prev) => ({ ...prev, unit: event.target.value }))}
                   placeholder={adjustingProduct.unit}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+                  className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
                 />
               </div>
             </div>
@@ -688,7 +715,7 @@ function Products() {
                 type="datetime-local"
                 value={adjustForm.occurred_at}
                 onChange={(event) => setAdjustForm((prev) => ({ ...prev, occurred_at: event.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+                className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
               />
             </div>
 
@@ -700,7 +727,7 @@ function Products() {
                 value={adjustForm.note}
                 onChange={(event) => setAdjustForm((prev) => ({ ...prev, note: event.target.value }))}
                 placeholder="ระบุเหตุผลการปรับยอดสต็อก"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-farm-700"
+                className="w-full border text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent py-3"
               />
             </div>
 
@@ -708,14 +735,14 @@ function Products() {
               <button
                 type="button"
                 onClick={closeAdjustModal}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                className="border px-5 text-sm font-medium transition hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
               >
                 ยกเลิก
               </button>
               <button
                 type="submit"
                 disabled={isSavingAdjust}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-farm-800 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-5 text-sm font-semibold transition disabled:opacity-60 rounded-full min-h-11 justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
               >
                 <Scale size={15} />
                 {isSavingAdjust ? 'กำลังบันทึก...' : 'ยืนยันปรับยอด'}

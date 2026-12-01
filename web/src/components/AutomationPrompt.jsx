@@ -70,11 +70,11 @@ export function AutomationProvider({ children }) {
         {question && (
           <div className="space-y-3 text-sm">
             {question.detail && <p className="rounded-xl bg-slate-50 p-3 text-slate-700">{question.detail}</p>}
-            <button type="button" onClick={() => answer('auto')} className="flex w-full items-start gap-3 rounded-xl border border-farm-700 bg-farm-50 p-3 text-left hover:bg-farm-100">
+            <button type="button" onClick={() => answer('auto')} className="flex w-full items-start gap-3 border border-farm-700 bg-farm-50 text-left hover:bg-farm-100 rounded-full inline-flex h-11 w-11 items-center justify-center">
               <Bot size={20} className="mt-0.5 shrink-0 text-farm-700" />
               <span><span className="block font-semibold text-farm-800">ให้ระบบจัดการ</span><span className="text-slate-600">{info.auto}</span></span>
             </button>
-            <button type="button" onClick={() => answer('manual')} className="flex w-full items-start gap-3 rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50">
+            <button type="button" onClick={() => answer('manual')} className="flex w-full items-start gap-3 border border-slate-200 text-left hover:bg-slate-50 rounded-full inline-flex h-11 w-11 items-center justify-center">
               <PencilLine size={20} className="mt-0.5 shrink-0 text-slate-500" />
               <span><span className="block font-semibold text-slate-800">จัดการเอง</span><span className="text-slate-600">{info.manual}</span></span>
             </button>

@@ -1,8 +1,6 @@
 import {
-  ArcElement,
   CategoryScale,
   Chart as ChartJS,
-  DoughnutController,
   LineElement,
   LineController,
   LinearScale,
@@ -10,4 +8,4 @@ import {
   Tooltip,
 } from 'chart.js';
 
-ChartJS.register(ArcElement, CategoryScale, DoughnutController, LineController, LineElement, LinearScale, PointElement, Tooltip);
+ChartJS.register(CategoryScale, LineController, LineElement, LinearScale, PointElement, Tooltip);
