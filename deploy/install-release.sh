@@ -34,8 +34,15 @@ cd "$APP_DIR"
 
 if [ -d backend ] && [ "${SKIP_BACKUP:-0}" != "1" ]; then
     echo "== Backing up the database"
-    (cd backend && "$PY" -m scripts.db_backup create --pre-update) \
-        || die "backup failed; nothing was changed. Set SKIP_BACKUP=1 only if there is no database yet."
+    # The installed (old) code takes this backup; code from before --pre-update existed exits 2 on it.
+    backup() { (cd backend && "$PY" -m scripts.db_backup "$@"); }
+    if backup create --pre-update 2>/dev/null; then
+        :
+    elif [ $? -eq 2 ] && backup create; then
+        :
+    else
+        die "backup failed; nothing was changed. Set SKIP_BACKUP=1 only if there is no database yet."
+    fi
 fi
 
 echo "== Stopping $SERVICE"
