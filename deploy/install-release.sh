@@ -49,7 +49,8 @@ echo "== Stopping $SERVICE"
 sudo systemctl stop "$SERVICE" || true
 
 swap_in() {
-    rm -rf backend.prev web/dist.prev deploy.prev
+    rm -rf backend.prev web/dist.prev deploy.prev RELEASE.prev
+    [ -f RELEASE ] && cp RELEASE RELEASE.prev
     [ -d backend ] && mv backend backend.prev
     [ -d web/dist ] && mv web/dist web/dist.prev
     [ -d deploy ] && mv deploy deploy.prev
@@ -67,6 +68,7 @@ roll_back() {
         mv backend.prev backend
         [ -d web/dist.prev ] && mv web/dist.prev web/dist
         [ -d deploy.prev ] && mv deploy.prev deploy
+        [ -f RELEASE.prev ] && mv RELEASE.prev RELEASE
         sudo systemctl start "$SERVICE" || true
         echo "Previous code restarted. If the new code already migrated the database, restore the" >&2
         echo "erp-pre-update-* backup made above: (cd backend && $PY -m scripts.db_backup list)" >&2

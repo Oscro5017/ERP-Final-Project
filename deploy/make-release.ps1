@@ -8,6 +8,9 @@
 param([switch]$SkipBuild)
 
 $ErrorActionPreference = 'Stop'
+# Windows' own bsdtar: from Git Bash, plain `tar` is GNU tar, which reads `D:\...` as a remote host.
+$tar = Join-Path $env:SystemRoot 'System32	ar.exe'
+if (-not (Test-Path $tar)) { throw "$tar not found (Windows 10 1803 or later ships it)." }
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 
@@ -30,7 +33,8 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 
 git archive --format=tar -o "$stage.tar" HEAD backend deploy README.md .env.example
 if ($LASTEXITCODE -ne 0) { throw "git archive failed." }
-tar -xf "$stage.tar" -C $stage
+& $tar -xf "$stage.tar" -C $stage
+if ($LASTEXITCODE -ne 0) { throw "Extracting the git archive failed." }
 Remove-Item "$stage.tar"
 New-Item -ItemType Directory -Force (Join-Path $stage web) | Out-Null
 Copy-Item -Recurse web/dist (Join-Path $stage web/dist)
@@ -38,6 +42,7 @@ Copy-Item -Recurse web/dist (Join-Path $stage web/dist)
 
 New-Item -ItemType Directory -Force releases | Out-Null
 $out = Join-Path $root "releases/organic-farm-$commit.tar.gz"
-tar -czf $out -C $stage .
+& $tar -czf $out -C $stage .
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $out)) { throw "Writing $out failed." }
 Remove-Item -Recurse -Force $stage
 Write-Host "Release written to $out"
