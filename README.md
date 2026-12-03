@@ -151,6 +151,38 @@ backup stop if `BACKUP_DIR` is unset; backup files may contain plaintext data,
 so keep the directory private and outside the Git repository. Production API
 docs are disabled unless `ENABLE_DOCS=true` is explicitly set.
 
+### Database backups
+
+With `BACKUP_DIR` set, the service copies the live database into it every night
+at `BACKUP_HOUR:BACKUP_MINUTE` (default 02:30, farm time zone). The copy is made
+with SQLite's online backup API while the service runs, checked with
+`integrity_check`, and saved as `erp-auto-YYYYMMDD-HHMMSS.db` with owner-only
+permissions. Retention keeps the newest copy of each of the latest
+`BACKUP_KEEP_DAILY` days (default 7) and `BACKUP_KEEP_WEEKLY` ISO weeks
+(default 8); migration and pre-restore copies are never pruned. If the Pi is off
+at backup time, the job runs when it starts again within
+`SCHEDULER_MISFIRE_GRACE_SECONDS`. Results and failures go to the service log.
+
+Encrypted fields stay encrypted in a backup, so a backup is useless without the
+same `ENCRYPTION_KEY`: keep the key in a separate safe place. `BACKUP_DIR` on the
+same disk only protects against mistakes and corruption, not a dead disk; copy
+it to another device regularly.
+
+Run from `backend/`:
+
+```bash
+../.venv/bin/python -m scripts.db_backup create            # back up now
+../.venv/bin/python -m scripts.db_backup list
+../.venv/bin/python -m scripts.db_backup verify FILE       # integrity + key check
+sudo systemctl stop erp
+../.venv/bin/python -m scripts.db_backup restore FILE --yes
+sudo systemctl start erp
+```
+
+Restore refuses a backup that fails `integrity_check` or whose encryption canary
+does not match the configured key. Before replacing the database it saves the
+current one (including WAL content) as `erp-pre-restore-*.db` in `BACKUP_DIR`.
+
 ### Maintenance scripts
 
 Run these from `backend/`; they read `.env` from the repository root.

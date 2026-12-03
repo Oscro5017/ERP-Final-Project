@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     initial_owner_password: str | None = None
     initial_developer_password: str | None = None
     backup_dir: str | None = None
+    # Nightly copy of the live database into BACKUP_DIR; keeps the newest copy of each recent day and week.
+    backup_hour: int = Field(default=2, ge=0, le=23)
+    backup_minute: int = Field(default=30, ge=0, le=59)
+    backup_keep_daily: int = Field(default=7, ge=1, le=60)
+    backup_keep_weekly: int = Field(default=8, ge=0, le=104)
     cors_origins: str = "http://localhost:8000"
     trusted_proxy_ips: str = ""
     log_level: str = "INFO"
