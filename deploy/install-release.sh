@@ -34,7 +34,7 @@ cd "$APP_DIR"
 
 if [ -d backend ] && [ "${SKIP_BACKUP:-0}" != "1" ]; then
     echo "== Backing up the database"
-    (cd backend && "$PY" -m scripts.db_backup create) \
+    (cd backend && "$PY" -m scripts.db_backup create --pre-update) \
         || die "backup failed; nothing was changed. Set SKIP_BACKUP=1 only if there is no database yet."
 fi
 
@@ -61,8 +61,8 @@ roll_back() {
         [ -d web/dist.prev ] && mv web/dist.prev web/dist
         [ -d deploy.prev ] && mv deploy.prev deploy
         sudo systemctl start "$SERVICE" || true
-        echo "Previous code restarted. If the new code already migrated the database, restore the backup" >&2
-        echo "made above: (cd backend && $PY -m scripts.db_backup list)" >&2
+        echo "Previous code restarted. If the new code already migrated the database, restore the" >&2
+        echo "erp-pre-update-* backup made above: (cd backend && $PY -m scripts.db_backup list)" >&2
     else
         echo "No previous code to roll back to; the service stays stopped." >&2
     fi

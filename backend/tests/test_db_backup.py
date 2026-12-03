@@ -220,3 +220,20 @@ def test_backup_job_logs_instead_of_raising(monkeypatch, caplog):
     monkeypatch.setattr(main, "run_scheduled_backup", boom)
     assert main.run_database_backup_job() is None
     assert "Nightly database backup failed" in caplog.text
+
+
+def test_pre_update_backups_and_nightly_ones_never_prune_each_other(tmp_path, key):
+    from app.services.db_backup import PRE_UPDATE_TAG, create_pre_update_backup, list_backups
+
+    database = make_database(tmp_path / "live" / "erp.db", key)
+    backups = tmp_path / "backups"
+    nightly = create_backup(database, backups, 1, 0, now=datetime(2026, 12, 4, 2, 30)).path
+    for minute in range(4):
+        create_pre_update_backup(database, backups, keep=2, now=datetime(2026, 12, 4, 10, minute))
+    later_nightly = create_backup(database, backups, 1, 0, now=datetime(2026, 12, 4, 23, 0))
+
+    assert nightly.exists() is False  # replaced by the later nightly copy of the same day, as retention says
+    assert later_nightly.path.exists()
+    pre_update = list_backups(backups, "erp", PRE_UPDATE_TAG)
+    assert [item.taken_at.minute for item in pre_update] == [3, 2]
+    assert [item.path for item in list_auto_backups(backups, "erp")] == [later_nightly.path]

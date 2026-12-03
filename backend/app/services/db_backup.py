@@ -31,10 +31,14 @@ from .encryption_canary import encryption_canary_status
 logger = logging.getLogger("erp.backup")
 
 AUTO_TAG = "auto"
+# Taken by deploy/install-release.sh before new code (and its migrations) starts. Kept apart from
+# the nightly copies so that an update never pushes a nightly copy out of retention, or the reverse.
+PRE_UPDATE_TAG = "pre-update"
 PRE_RESTORE_TAG = "pre-restore"
 PARTIAL_SUFFIX = ".partial"
 _STAMP_FORMAT = "%Y%m%d-%H%M%S"
-_AUTO_NAME = re.compile(r"^(?P<stem>.+)-auto-(?P<stamp>\d{8}-\d{6})\.db$")
+_TAGGED_NAME = re.compile(r"^(?P<stem>.+)-(?P<tag>auto|pre-update)-(?P<stamp>\d{8}-\d{6})\.db$")
+DEFAULT_KEEP_PRE_UPDATE = 5
 # Keep this much free space beyond the size of the copy itself.
 _FREE_SPACE_MARGIN_BYTES = 64 * 1024 * 1024
 
@@ -135,19 +139,23 @@ def _snapshot(source: Path, backup_dir: Path, tag: str, now: datetime) -> Path:
     return final
 
 
-def list_auto_backups(backup_dir: Path, stem: str | None = None) -> list[BackupFile]:
-    """Nightly backups in backup_dir, newest first. Migration and pre-restore copies are not listed."""
+def list_backups(backup_dir: Path, stem: str | None = None, tag: str = AUTO_TAG) -> list[BackupFile]:
+    """Nightly ("auto") or pre-update backups in backup_dir, newest first. Migration and pre-restore copies are never listed."""
     if not backup_dir.is_dir():
         return []
     found = []
     for path in backup_dir.iterdir():
-        match = _AUTO_NAME.match(path.name)
-        if not match or not path.is_file():
+        match = _TAGGED_NAME.match(path.name)
+        if not match or not path.is_file() or match["tag"] != tag:
             continue
         if stem is not None and match["stem"] != stem:
             continue
         found.append(BackupFile(path, datetime.strptime(match["stamp"], _STAMP_FORMAT)))
     return sorted(found, key=lambda item: item.taken_at, reverse=True)
+
+
+def list_auto_backups(backup_dir: Path, stem: str | None = None) -> list[BackupFile]:
+    return list_backups(backup_dir, stem, AUTO_TAG)
 
 
 def backups_to_keep(backups: list[BackupFile], keep_daily: int, keep_weekly: int) -> set[Path]:
@@ -196,6 +204,25 @@ def create_backup(
         raise BackupError("BACKUP_DIR must not be the folder that holds the live database.")
     path = _snapshot(database, backup_dir, AUTO_TAG, now or datetime.now())
     removed = prune_backups(backup_dir, database.stem, keep_daily, keep_weekly)
+    return BackupResult(path=path, size_bytes=path.stat().st_size, removed=removed)
+
+
+def create_pre_update_backup(
+    database: Path,
+    backup_dir: Path,
+    keep: int = DEFAULT_KEEP_PRE_UPDATE,
+    now: datetime | None = None,
+) -> BackupResult:
+    """Backup before installing new code; keeps the newest `keep` pre-update copies and never touches nightly ones."""
+    database = Path(database).resolve()
+    backup_dir = Path(backup_dir).expanduser().resolve()
+    if backup_dir == database.parent:
+        raise BackupError("BACKUP_DIR must not be the folder that holds the live database.")
+    path = _snapshot(database, backup_dir, PRE_UPDATE_TAG, now or datetime.now())
+    removed = []
+    for item in list_backups(backup_dir, database.stem, PRE_UPDATE_TAG)[max(keep, 1):]:
+        item.path.unlink(missing_ok=True)
+        removed.append(item.path)
     return BackupResult(path=path, size_bytes=path.stat().st_size, removed=removed)
 
 

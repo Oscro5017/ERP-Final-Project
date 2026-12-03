@@ -114,11 +114,11 @@ On the Pi:
 bash /home/pi/erp-app/deploy/install-release.sh ~/organic-farm-<commit>.tar.gz
 ```
 
-The script backs up the database, stops the service, swaps in the new code (the previous one is
+The script backs up the database as `erp-pre-update-*.db` (the newest 5 are kept, apart from the nightly copies), stops the service, swaps in the new code (the previous one is
 kept as `backend.prev`, `web/dist.prev`, `deploy.prev`), installs requirements if they changed,
 runs preflight, starts the service and waits for `/health`. If preflight or the health check fails,
 it puts the previous code back and starts it. If the new code had already migrated the database,
-restore the backup it made (section 6).
+restore that `erp-pre-update-*.db` backup (section 6).
 
 If the script says the unit file changed, compare and copy it yourself:
 `diff deploy/organic-farm.service /etc/systemd/system/organic-farm.service`.
