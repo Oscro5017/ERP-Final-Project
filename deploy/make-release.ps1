@@ -9,7 +9,7 @@ param([switch]$SkipBuild)
 
 $ErrorActionPreference = 'Stop'
 # Windows' own bsdtar: from Git Bash, plain `tar` is GNU tar, which reads `D:\...` as a remote host.
-$tar = Join-Path $env:SystemRoot 'System32	ar.exe'
+$tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 if (-not (Test-Path $tar)) { throw "$tar not found (Windows 10 1803 or later ships it)." }
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
