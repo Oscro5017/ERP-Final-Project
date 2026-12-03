@@ -315,6 +315,14 @@ def create_app(settings=None) -> FastAPI:
     api.include_router(tasks.router)
     api.include_router(weather.router)
     api.include_router(sensors.router)
+
+    @api.get("/health", tags=["system"])
+    def health():
+        """Unauthenticated liveness check for deploy scripts and the tunnel: the process answers and the database opens."""
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
+        return {"status": "ok"}
+
     frontend = Path(app_settings.frontend_dir)
     if not (frontend / "index.html").is_file():
         # The API still works before the web app is built; only the pages are missing.

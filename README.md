@@ -113,6 +113,11 @@ push is only a count of reminders; the details stay on the Pi.
 
 ## Raspberry Pi deployment
 
+The full runbook (first install, Cloudflare Tunnel, updates, backups, restore) is
+[docs/deploy/RASPBERRY_PI.md](docs/deploy/RASPBERRY_PI.md); the systemd unit, tunnel
+template and release scripts are in `deploy/`. Run `python -m scripts.preflight`
+from `backend/` to check a production `.env` before starting.
+
 The built web app is no longer committed, so build it before starting the
 service, either on the Pi (`cd web && npm ci && npm run build`) or on another
 machine and copy `web/dist/` to the Pi.
@@ -127,11 +132,14 @@ cp .env.example .env
 # For Cloudflare Tunnel, set TRUSTED_PROXY_IPS to the direct tunnel peer only
 # (for example 127.0.0.1/32 only when cloudflared connects over loopback).
 # LOG_LEVEL defaults to INFO; LOG_DIR defaults to logs/ for rotating app logs.
-.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1
+.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
 
 Use one Uvicorn worker because each worker starts its own weather scheduler,
-and do not use `--reload` on the Pi. Scheduled weather jobs retry once with a
+and do not use `--reload` on the Pi. Keep `--no-proxy-headers`: otherwise Uvicorn
+replaces the peer address with cloudflared's `X-Forwarded-For`, and the login
+throttle below can no longer recognise the tunnel. `GET /health` answers without
+login once the app and its database are up. Scheduled weather jobs retry once with a
 short backoff. A follow-up catch-up runs 30 minutes later and fills missing
 weather history within the latest 14 days; dates still unavailable are retried
 on the next daily catch-up. Scheduler outcomes and failures are written to the
@@ -174,9 +182,9 @@ Run from `backend/`:
 ../.venv/bin/python -m scripts.db_backup create            # back up now
 ../.venv/bin/python -m scripts.db_backup list
 ../.venv/bin/python -m scripts.db_backup verify FILE       # integrity + key check
-sudo systemctl stop erp
+sudo systemctl stop organic-farm
 ../.venv/bin/python -m scripts.db_backup restore FILE --yes
-sudo systemctl start erp
+sudo systemctl start organic-farm
 ```
 
 Restore refuses a backup that fails `integrity_check` or whose encryption canary

@@ -15,6 +15,7 @@ const apiPrefixes = [
   '/tasks',
   '/weather',
   '/sensors',
+  '/health',
   '/products',
   '/suppliers',
   '/trade',

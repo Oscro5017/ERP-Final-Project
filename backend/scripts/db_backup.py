@@ -70,7 +70,7 @@ def run(argv: list[str], settings: Settings, output: TextIO) -> int:
         elif args.command == "restore":
             if not args.yes:
                 print(
-                    "Stop the service first (sudo systemctl stop erp), then rerun with --yes.\n"
+                    "Stop the service first (sudo systemctl stop organic-farm), then rerun with --yes.\n"
                     f"This replaces {database} with {Path(args.file).name}; the current database is saved to {backup_dir} first.",
                     file=output,
                 )
@@ -78,7 +78,7 @@ def run(argv: list[str], settings: Settings, output: TextIO) -> int:
             saved = restore_backup(Path(args.file), database, backup_dir)
             if saved:
                 print(f"Previous database saved as {saved.name}.", file=output)
-            print("Restored. Start the service again (sudo systemctl start erp).", file=output)
+            print("Restored. Start the service again (sudo systemctl start organic-farm).", file=output)
     except BackupError as exc:
         print(f"Error: {exc}", file=output)
         return 1
