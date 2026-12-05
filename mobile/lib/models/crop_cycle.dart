@@ -30,7 +30,7 @@ class CropCycle {
   });
 
   String get name => cycleCode;
-  bool get isActive => status != 'harvested' && status != 'empty';
+  bool get isActive => status != 'harvested';
 
   factory CropCycle.fromJson(Map<String, dynamic> json) {
     final table = Map<String, dynamic>.from(json['table'] as Map? ?? const {});
@@ -57,20 +57,20 @@ class CropCycle {
   }
 
   CropCycle copyWith({String? status, double? harvestQuantityKg}) => CropCycle(
-        id: id,
-        cycleCode: cycleCode,
-        tableId: tableId,
-        tableNumber: tableNumber,
-        batchId: batchId,
-        batchNumber: batchNumber,
-        cropTypeId: cropTypeId,
-        cropTypeName: cropTypeName,
-        status: status ?? this.status,
-        nurseryStart: nurseryStart,
-        transplantDate: transplantDate,
-        harvestDate: harvestDate,
-        harvestQuantityKg: harvestQuantityKg ?? this.harvestQuantityKg,
-      );
+    id: id,
+    cycleCode: cycleCode,
+    tableId: tableId,
+    tableNumber: tableNumber,
+    batchId: batchId,
+    batchNumber: batchNumber,
+    cropTypeId: cropTypeId,
+    cropTypeName: cropTypeName,
+    status: status ?? this.status,
+    nurseryStart: nurseryStart,
+    transplantDate: transplantDate,
+    harvestDate: harvestDate,
+    harvestQuantityKg: harvestQuantityKg ?? this.harvestQuantityKg,
+  );
 
   static int _readInt(dynamic value) {
     if (value is num) return value.toInt();

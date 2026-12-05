@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase config for push; kept out of git, copy it in by hand
+/android/app/google-services.json
+/android/.kotlin/

@@ -1,4 +1,4 @@
-package com.example.erp_oganic_farm
+package erp.organicfarm
 
 import io.flutter.embedding.android.FlutterActivity
 
