@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, Check, ChevronLeft, ChevronRight, Droplets, FlaskConical, PackageOpen, Pencil, Plus, Scissors,
-  Search, Shovel, Sparkles, Sprout, Trash2, Wrench,
+  AlertTriangle, Check, ChevronLeft, ChevronRight, Pencil, Plus, Search, Sprout, Trash2,
 } from 'lucide-react';
 import { api, getRole } from '../../lib/api';
 import { getLocalDateString, getRelativeDayLabel } from '../../utils/dateUtils';
+import { ISO_DAY, addDays, parseDay, weekStart } from '../../utils/calendarDays';
+import { activityKindOf as kindOf, activityToneClass as toneClass } from '../../constants/activityKinds';
 import PlantingPrompt from '../../components/PlantingPrompt';
 import ThaiDateInput from '../../components/ThaiDateInput';
 import Modal from '../../components/Modal';
@@ -15,46 +17,23 @@ import { useDialog } from '../../components/DialogProvider';
 
 const emptyForm = (date = getLocalDateString()) => ({ title: '', due_date: date, cycle_id: '' });
 
-// Kind tag and icon. Fertilizer/spray use sand (inputs), stock alerts use warn, the rest sage (UI_GUIDE 6).
-const KINDS = {
-  nursery: { label: 'เพาะเมล็ด', icon: Sprout },
-  transplant: { label: 'ย้ายปลูก', icon: Shovel },
-  harvest: { label: 'เก็บเกี่ยว', icon: Scissors },
-  fertilize: { label: 'ให้ปุ๋ย', icon: FlaskConical, tone: 'input' },
-  spray: { label: 'พ่นยา', icon: Droplets, tone: 'input' },
-  cleanup: { label: 'ทำความสะอาด', icon: Sparkles },
-  stock_alert: { label: 'ของใกล้หมด', icon: PackageOpen, tone: 'alert' },
-  order_planting: { label: 'ปลูกตามออเดอร์', icon: Sprout },
-  general: { label: 'งานทั่วไป', icon: Wrench },
-};
-const kindOf = (task) => KINDS[task.kind] || KINDS.general;
-const toneClass = {
-  input: 'bg-sand text-sand-ink',
-  alert: 'bg-warn text-warn-ink',
-  default: 'bg-green-1 text-accent',
-};
-
 const weekdayShort = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 const monthLong = new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' });
 const dayLong = new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
 
-const parseDay = (iso) => new Date(`${iso}T00:00:00`);
-const addDays = (iso, days) => {
-  const date = parseDay(iso);
-  date.setDate(date.getDate() + days);
-  return getLocalDateString(date);
-};
-/** Monday of the week that contains iso. */
-const weekStart = (iso) => addDays(iso, -((parseDay(iso).getDay() + 6) % 7));
-
 function Activities() {
   const { confirm } = useDialog();
+  const [searchParams] = useSearchParams();
   const today = getLocalDateString();
   const [tasks, setTasks] = useState([]);
   const [cycles, setCycles] = useState([]);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [selectedDay, setSelectedDay] = useState(today);
+  // ?date=YYYY-MM-DD opens that day's week (links from the farm calendar).
+  const [selectedDay, setSelectedDay] = useState(() => {
+    const requested = searchParams.get('date');
+    return requested && ISO_DAY.test(requested) ? requested : today;
+  });
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);

@@ -12,6 +12,7 @@ const Weather = lazy(() => import('./pages/farm/Weather'));
 const FarmPlots = lazy(() => import('./pages/farm/FarmPlots'));
 const PlotDetail = lazy(() => import('./pages/farm/PlotDetail'));
 const Activities = lazy(() => import('./pages/farm/Activities'));
+const FarmCalendar = lazy(() => import('./pages/farm/FarmCalendar'));
 const Warehouse = lazy(() => import('./pages/warehouse/Warehouse'));
 const Sales = lazy(() => import('./pages/sales/Sales'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -55,6 +56,7 @@ function App() {
         <Route path="/plots" element={<FarmPlots />} />
         <Route path="/plots/:id" element={<PlotDetail />} />
         <Route path="/activities" element={<Activities />} />
+        <Route path="/calendar" element={<FarmCalendar />} />
         <Route path="/harvest" element={<Navigate to="/plots?status=harvested" replace />} />
         <Route path="/warehouse/*" element={<Warehouse />} />
         <Route path="/sales/*" element={<Sales />} />

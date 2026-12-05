@@ -26,6 +26,7 @@ const navigationGroups = [
   { id: 'farm', name: 'ฟาร์ม', icon: Sprout, children: [
     { name: 'รอบปลูก', to: '/plots' },
     { name: 'กิจกรรม', to: '/activities' },
+    { name: 'ปฏิทิน', to: '/calendar' },
     { name: 'ผลผลิต', to: '/plots?status=harvested' },
   ] },
   { id: 'weather', name: 'สภาพอากาศ', icon: CloudSun, children: [

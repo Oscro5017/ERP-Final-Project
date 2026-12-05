@@ -8,6 +8,7 @@ import { api, getRole } from '../../lib/api';
 import { formatThaiDate, getLocalDateString } from '../../utils/dateUtils';
 import { formatMoney } from '../../utils/format';
 import { MASKED_NUMBER, MASKED_TEXT, readAmount } from '../../utils/masking';
+import { FINANCE_CATEGORY_LABELS } from '../../constants/financeCategories';
 
 const PAGE_LIMIT = 50;
 
@@ -21,15 +22,7 @@ const CATEGORIES = [
   'other',
 ];
 
-const CATEGORY_LABELS = {
-  sale: 'ขาย',
-  purchase: 'ซื้อวัตถุดิบ',
-  labor: 'ค่าแรง',
-  utilities: 'สาธารณูปโภค',
-  equipment: 'อุปกรณ์',
-  transport: 'ค่าขนส่ง',
-  other: 'อื่นๆ',
-};
+const CATEGORY_LABELS = FINANCE_CATEGORY_LABELS;
 
 const DIRECTION_LABELS = {
   income: 'รายรับ',
