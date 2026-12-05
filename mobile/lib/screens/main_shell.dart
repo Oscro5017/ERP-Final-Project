@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
+import 'calendar_screen.dart';
 import 'dashboard_screen.dart';
 import 'crop_cycles_screen.dart';
 import 'input_applications_screen.dart';
@@ -33,16 +34,17 @@ class _MainShellState extends State<MainShell> {
     _Tab('หน้าแรก', 'ภาพรวมฟาร์ม', Icons.home_outlined),
     _Tab('ฟาร์ม', 'รอบการผลิต', Icons.grass_outlined),
     _Tab('กิจกรรม', 'งานที่ต้องทำ', Icons.event_note_outlined),
+    _Tab('ปฏิทิน', 'ปฏิทินฟาร์ม', Icons.calendar_month_outlined),
     _Tab('เพิ่มเติม', 'เพิ่มเติม', Icons.more_horiz),
   ];
 
-  static const _screens = [DashboardScreen(), CropCyclesScreen(), TasksScreen(), MoreScreen()];
+  static const _screens = [DashboardScreen(), CropCyclesScreen(), TasksScreen(), CalendarScreen(), MoreScreen()];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Home, Farm and Activities draw their own headers (see docs/ui-mockups).
-      appBar: _currentIndex <= 2 ? null : AppBar(title: Text(_tabs[_currentIndex].title)),
+      // Home, Farm, Activities and Calendar draw their own headers (see docs/ui-mockups).
+      appBar: _currentIndex <= 3 ? null : AppBar(title: Text(_tabs[_currentIndex].title)),
       // Fade-through between tabs: the old tab fades out while the new one fades and settles in.
       body: AnimatedSwitcher(
         duration: Motion.of(context, Motion.medium),

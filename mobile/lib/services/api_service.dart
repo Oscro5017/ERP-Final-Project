@@ -10,6 +10,7 @@ import '../models/input_application.dart';
 import '../models/task_item.dart';
 import '../models/weather.dart';
 import '../models/customer.dart';
+import '../models/finance_entry.dart';
 
 class ApiService {
   static String baseUrl = 'http://10.0.2.2:8000'; // Default for Android emulator
@@ -313,6 +314,51 @@ class ApiService {
       throw const FormatException('รูปแบบข้อมูลตอบกลับไม่ถูกต้อง');
     }
     return Map<String, dynamic>.from(data);
+  }
+
+  // Farm calendar: everything recorded between two days (YYYY-MM-DD, inclusive).
+  static Future<List<TaskItem>> getTasksBetween(String from, String to) async {
+    final uri = Uri.parse('$baseUrl/tasks').replace(queryParameters: {'from': from, 'to': to});
+    final response = await http.get(uri, headers: await _headers()).timeout(_timeout);
+    if (response.statusCode != 200) throw _taskRequestError('Load activities', response);
+    final data = jsonDecode(response.body);
+    if (data is! List) throw const FormatException('Activities response must be a list');
+    return data.map((item) => TaskItem.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+  }
+
+  static Future<List<WeatherInfo>> getWeatherHistoryBetween(String from, String to) async {
+    final uri = Uri.parse('$baseUrl/weather/history').replace(queryParameters: {'from': from, 'to': to});
+    final response = await http.get(uri, headers: await _headers()).timeout(_timeout);
+    if (response.statusCode != 200) {
+      throw Exception('โหลดประวัติสภาพอากาศไม่สำเร็จ (HTTP ' + response.statusCode.toString() + ')');
+    }
+    final data = jsonDecode(response.body);
+    if (data is! List) throw const FormatException('ข้อมูลประวัติสภาพอากาศต้องเป็นรายการ');
+    return data.map((item) => WeatherInfo.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+  }
+
+  /// Posted income and expense entries, every page.
+  static Future<List<FinanceEntry>> getFinanceEntriesBetween(String from, String to) async {
+    const page = 200;
+    final entries = <FinanceEntry>[];
+    while (true) {
+      final uri = Uri.parse('$baseUrl/finance/entries').replace(queryParameters: {
+        'from': from,
+        'to': to,
+        'status': 'posted',
+        'limit': '$page',
+        'offset': '${entries.length}',
+      });
+      final response = await http.get(uri, headers: await _headers()).timeout(_timeout);
+      if (response.statusCode != 200) throw _requestError('Load finance entries', response);
+      final data = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+      final items = (data['items'] as List? ?? const [])
+          .map((item) => FinanceEntry.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
+      entries.addAll(items);
+      final total = (data['total'] as num?)?.toInt() ?? entries.length;
+      if (items.isEmpty || entries.length >= total) return entries;
+    }
   }
 
   // Customers (Role-aware: Owner full, Developer masked)
