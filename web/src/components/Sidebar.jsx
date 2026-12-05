@@ -5,6 +5,7 @@ import { getRole } from '../lib/api';
 import { useThemeMode } from '../lib/theme';
 import {
   Boxes,
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -26,7 +27,6 @@ const navigationGroups = [
   { id: 'farm', name: 'ฟาร์ม', icon: Sprout, children: [
     { name: 'รอบปลูก', to: '/plots' },
     { name: 'กิจกรรม', to: '/activities' },
-    { name: 'ปฏิทิน', to: '/calendar' },
     { name: 'ผลผลิต', to: '/plots?status=harvested' },
   ] },
   { id: 'weather', name: 'สภาพอากาศ', icon: CloudSun, children: [
@@ -122,6 +122,15 @@ function Sidebar({ collapsed, mobileOpen, onToggle, onNavigate, onLogout }) {
         >
           <House size={18} aria-hidden="true" />
           {!isCollapsed && <span>ภาพรวม</span>}
+        </NavLink>
+        <NavLink
+          to="/calendar"
+          title={isCollapsed ? 'ปฏิทิน' : undefined}
+          onClick={onNavigate}
+          className={({ isActive }) => `${rowBase} ${isCollapsed ? 'justify-center' : 'gap-2.5 px-3.5'} ${isActive ? 'bg-nav-active font-semibold text-nav-active-ink shadow-raised' : 'hover:bg-nav-ink/8 hover:text-nav-ink'}`}
+        >
+          <CalendarDays size={18} aria-hidden="true" />
+          {!isCollapsed && <span>ปฏิทิน</span>}
         </NavLink>
 
         {navigationGroups.map((group) => {

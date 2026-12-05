@@ -191,7 +191,6 @@ function FarmCalendar() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="ฟาร์ม"
         title="ปฏิทินฟาร์ม"
         description="ย้อนดูว่าแต่ละวันทำอะไรไป อากาศเป็นอย่างไร และเงินเข้าออกเท่าไร"
       >
