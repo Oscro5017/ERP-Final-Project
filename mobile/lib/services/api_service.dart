@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/app_user.dart';
 import '../models/crop_cycle.dart';
 import '../models/farm_option.dart';
@@ -27,43 +29,34 @@ class ApiService {
   static Future<Map<String, String>> _headers() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('jwt_token');
-    return {
-      'Content-Type': 'application/json',
-      if (token != null) 'Authorization': 'Bearer $token',
-    };
+    return {'Content-Type': 'application/json', if (token != null) 'Authorization': 'Bearer $token'};
   }
 
   // Auth
   static Future<AppUser> login(String username, String password) async {
+    final http.Response response;
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'username': username, 'password': password}),
-      ).timeout(_timeout);
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final user = AppUser.fromJson(data);
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('jwt_token', user.token);
-        await prefs.setString('username', user.username);
-        await prefs.setString('role', user.role);
-        return user;
-      }
-    } catch (_) {}
-
-    // Fallback local mock simulation if backend is unreachable or test credentials used
-    if ((username == 'owner' && password == 'owner123') || (username == 'developer' && password == 'developer123')) {
-      final role = username;
-      final mockToken = 'mock_jwt_token_$role';
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('jwt_token', mockToken);
-      await prefs.setString('username', username);
-      await prefs.setString('role', role);
-      return AppUser(username: username, role: role, token: mockToken);
+      response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/login'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'username': username, 'password': password}),
+          )
+          .timeout(_timeout);
+    } catch (_) {
+      throw Exception('ติดต่อเซิร์ฟเวอร์ไม่ได้ ($baseUrl) ตรวจที่อยู่เซิร์ฟเวอร์ในหน้าตั้งค่า');
     }
-    throw Exception('Login failed: Invalid credentials or backend unreachable');
+    if (response.statusCode != 200) {
+      throw Exception(
+        response.statusCode == 401 ? 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' : 'เข้าสู่ระบบไม่สำเร็จ (HTTP ${response.statusCode})',
+      );
+    }
+    final user = AppUser.fromJson(jsonDecode(response.body));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('jwt_token', user.token);
+    await prefs.setString('username', user.username);
+    await prefs.setString('role', user.role);
+    return user;
   }
 
   static Exception _requestError(String action, http.Response response) {
@@ -76,6 +69,28 @@ class ApiService {
     } catch (_) {}
     final message = action + ' failed (HTTP ' + response.statusCode.toString() + ')';
     return Exception(detail == null || detail.isEmpty ? message : message + ': ' + detail);
+  }
+
+  /// True when logged in to the real server, not the offline test login.
+  static Future<bool> hasServerSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('jwt_token');
+    return token != null && !token.startsWith('mock_jwt_token_');
+  }
+
+  // Push notifications
+  static Future<void> registerPushDevice(String token) async {
+    final response = await http
+        .post(Uri.parse('$baseUrl/push-devices'), headers: await _headers(), body: jsonEncode({'token': token}))
+        .timeout(_timeout);
+    if (response.statusCode != 204) throw _requestError('Register push device', response);
+  }
+
+  static Future<void> removePushDevice(String token) async {
+    final response = await http
+        .post(Uri.parse('$baseUrl/push-devices/remove'), headers: await _headers(), body: jsonEncode({'token': token}))
+        .timeout(_timeout);
+    if (response.statusCode != 204) throw _requestError('Remove push device', response);
   }
 
   // Reference data
@@ -124,9 +139,7 @@ class ApiService {
     if (response.statusCode != 200) throw _requestError('Load crop cycles', response);
     final data = jsonDecode(response.body);
     if (data is! List) throw const FormatException('Crop cycles response must be a list');
-    return data
-        .map((row) => CropCycle.fromJson(Map<String, dynamic>.from(row as Map)))
-        .toList();
+    return data.map((row) => CropCycle.fromJson(Map<String, dynamic>.from(row as Map))).toList();
   }
 
   static Future<CropCycle> createCropCycle(Map<String, dynamic> body) async {
@@ -148,58 +161,67 @@ class ApiService {
   }
 
   static Future<void> deleteCropCycle(int id) async {
-    final response = await http
-        .delete(Uri.parse('$baseUrl/crop-cycles/$id'), headers: await _headers())
-        .timeout(_timeout);
+    final response = await http.delete(Uri.parse('$baseUrl/crop-cycles/$id'), headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 204) throw _requestError('Delete crop cycle', response);
   }
 
-  // Input applications
+  // Fertiliser and spray use: activities on the server since Phase 3.
+  static String _inputKind(String category) {
+    const sprayWords = ['ยา', 'สาร', 'ฉีด', 'พ่น'];
+    return sprayWords.any(category.contains) ? 'spray' : 'fertilize';
+  }
+
+  static Map<String, dynamic> _activityBody(Map<String, dynamic> body, {int? cycleId}) {
+    final category = (body['category'] ?? '').toString().trim();
+    return {
+      if (cycleId != null) 'kind': _inputKind(category),
+      if (cycleId != null) 'cycle_ids': [cycleId],
+      if (category.isNotEmpty) 'title': category,
+      if (body['applied_date'] != null) 'done_on': body['applied_date'],
+      if (body.containsKey('note')) 'note': body['note'],
+      if (body['items'] != null) 'items': body['items'],
+    };
+  }
+
   static Future<List<InputApplication>> getInputApplications(int cycleId) async {
-    final response = await http
-        .get(Uri.parse('$baseUrl/crop-cycles/$cycleId/input-applications'), headers: await _headers())
-        .timeout(_timeout);
+    final uri = Uri.parse('$baseUrl/activities').replace(queryParameters: {'cycle_id': '$cycleId', 'kind': 'fertilize,spray'});
+    final response = await http.get(uri, headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 200) throw _requestError('Load input applications', response);
     final data = jsonDecode(response.body);
     if (data is! List) throw const FormatException('Input applications response must be a list');
-    return data
-        .map((row) => InputApplication.fromJson(Map<String, dynamic>.from(row as Map)))
-        .toList();
+    final rows = data.map((row) => InputApplication.fromActivity(Map<String, dynamic>.from(row as Map), cycleId)).toList();
+    rows.sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
+    return rows;
   }
 
   static Future<InputApplication> createInputApplication(int cycleId, Map<String, dynamic> body) async {
     final response = await http
         .post(
-          Uri.parse('$baseUrl/crop-cycles/$cycleId/input-applications'),
+          Uri.parse('$baseUrl/activities'),
           headers: await _headers(),
-          body: jsonEncode(body),
+          body: jsonEncode({..._activityBody(body, cycleId: cycleId), 'status': 'done'}),
         )
         .timeout(_timeout);
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw _requestError('Create input application', response);
-    }
-    return InputApplication.fromJson(Map<String, dynamic>.from(jsonDecode(response.body) as Map));
+    if (response.statusCode != 201) throw _requestError('Create input application', response);
+    return InputApplication.fromActivity(Map<String, dynamic>.from(jsonDecode(response.body) as Map), cycleId);
   }
 
   static Future<InputApplication> updateInputApplication(int id, Map<String, dynamic> body) async {
     final response = await http
-        .patch(Uri.parse('$baseUrl/input-applications/$id'), headers: await _headers(), body: jsonEncode(body))
+        .patch(Uri.parse('$baseUrl/activities/$id'), headers: await _headers(), body: jsonEncode(_activityBody(body)))
         .timeout(_timeout);
     if (response.statusCode != 200) throw _requestError('Update input application', response);
-    return InputApplication.fromJson(Map<String, dynamic>.from(jsonDecode(response.body) as Map));
+    final data = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+    return InputApplication.fromActivity(data, InputApplication.firstCycleId(data));
   }
 
   static Future<void> deleteInputApplication(int id) async {
-    final response = await http
-        .delete(Uri.parse('$baseUrl/input-applications/$id'), headers: await _headers())
-        .timeout(_timeout);
+    final response = await http.delete(Uri.parse('$baseUrl/activities/$id'), headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 204) throw _requestError('Delete input application', response);
   }
 
   static Future<List<String>> getInputCatalogSuggestions(String query) async {
-    final uri = Uri.parse('$baseUrl/input-catalog/suggestions').replace(
-      queryParameters: {'q': query, 'limit': '10'},
-    );
+    final uri = Uri.parse('$baseUrl/input-catalog/suggestions').replace(queryParameters: {'q': query, 'limit': '10'});
     final response = await http.get(uri, headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 200) throw _requestError('Load input catalog', response);
     final data = jsonDecode(response.body);
@@ -211,6 +233,7 @@ class ApiService {
         .where((name) => name.isNotEmpty)
         .toList();
   }
+
   // Tasks
   static Exception _taskRequestError(String action, http.Response response) {
     String? detail;
@@ -225,24 +248,20 @@ class ApiService {
   }
 
   static Future<List<TaskItem>> getTasks() async {
-    final response = await http
-        .get(Uri.parse('$baseUrl/tasks'), headers: await _headers())
-        .timeout(_timeout);
+    final response = await http.get(Uri.parse('$baseUrl/tasks'), headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 200) throw _taskRequestError('Load activities', response);
     final data = jsonDecode(response.body);
     if (data is! List) throw const FormatException('Activities response must be a list');
+    const recordsShownElsewhere = {'nursery', 'fertilize', 'spray'};
     return data
         .map((item) => TaskItem.fromJson(Map<String, dynamic>.from(item as Map)))
+        .where((task) => !recordsShownElsewhere.contains(task.kind))
         .toList();
   }
 
   static Future<TaskItem> createTask(Map<String, dynamic> body) async {
     final response = await http
-        .post(
-          Uri.parse('$baseUrl/tasks'),
-          headers: await _headers(),
-          body: jsonEncode(body),
-        )
+        .post(Uri.parse('$baseUrl/tasks'), headers: await _headers(), body: jsonEncode(body))
         .timeout(_timeout);
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw _taskRequestError('Create activity', response);
@@ -252,68 +271,65 @@ class ApiService {
 
   static Future<TaskItem> updateTask(int id, Map<String, dynamic> body) async {
     final response = await http
-        .patch(
-          Uri.parse('$baseUrl/tasks/$id'),
-          headers: await _headers(),
-          body: jsonEncode(body),
-        )
+        .patch(Uri.parse('$baseUrl/tasks/$id'), headers: await _headers(), body: jsonEncode(body))
         .timeout(_timeout);
     if (response.statusCode != 200) throw _taskRequestError('Update activity', response);
     return TaskItem.fromJson(Map<String, dynamic>.from(jsonDecode(response.body) as Map));
   }
 
   static Future<void> deleteTask(int id) async {
-    final response = await http
-        .delete(Uri.parse('$baseUrl/tasks/$id'), headers: await _headers())
-        .timeout(_timeout);
+    final response = await http.delete(Uri.parse('$baseUrl/tasks/$id'), headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 204) throw _taskRequestError('Delete activity', response);
   }
+
   // Weather
   static Future<List<WeatherInfo>> getWeatherForecast() async {
-    final response = await http
-        .get(Uri.parse('$baseUrl/weather/forecast?days=7'), headers: await _headers())
-        .timeout(_timeout);
+    final response = await http.get(Uri.parse('$baseUrl/weather/forecast?days=7'), headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 200) {
       throw Exception('โหลดพยากรณ์อากาศไม่สำเร็จ (HTTP ' + response.statusCode.toString() + ')');
     }
     final data = jsonDecode(response.body);
     if (data is! List) throw const FormatException('ข้อมูลพยากรณ์อากาศต้องเป็นรายการ');
-    return data
-        .map((item) => WeatherInfo.fromJson(Map<String, dynamic>.from(item as Map)))
-        .toList();
+    return data.map((item) => WeatherInfo.fromJson(Map<String, dynamic>.from(item as Map))).toList();
   }
 
   static Future<List<WeatherInfo>> getWeatherHistory() async {
-    final response = await http
-        .get(Uri.parse('$baseUrl/weather/history'), headers: await _headers())
-        .timeout(_timeout);
+    final response = await http.get(Uri.parse('$baseUrl/weather/history'), headers: await _headers()).timeout(_timeout);
     if (response.statusCode != 200) {
       throw Exception('โหลดประวัติสภาพอากาศไม่สำเร็จ (HTTP ' + response.statusCode.toString() + ')');
     }
     final data = jsonDecode(response.body);
     if (data is! List) throw const FormatException('ข้อมูลประวัติสภาพอากาศต้องเป็นรายการ');
-    return data
-        .map((item) => WeatherInfo.fromJson(Map<String, dynamic>.from(item as Map)))
-        .toList();
+    return data.map((item) => WeatherInfo.fromJson(Map<String, dynamic>.from(item as Map))).toList();
   }
+
+  static Future<Map<String, dynamic>> syncYesterdayWeather() async {
+    final response = await http.post(Uri.parse('$baseUrl/weather/sync-yesterday'), headers: await _headers()).timeout(_timeout);
+    if (response.statusCode != 200) {
+      throw _requestError('ซิงก์ข้อมูลอากาศเมื่อวาน', response);
+    }
+    final data = jsonDecode(response.body);
+    if (data is! Map) {
+      throw const FormatException('รูปแบบข้อมูลตอบกลับไม่ถูกต้อง');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
   // Customers (Role-aware: Owner full, Developer masked)
-  static Future<List<Customer>> getCustomers(bool isDeveloper) async {
-    try {
-      final res = await http.get(Uri.parse('$baseUrl/customers'), headers: await _headers()).timeout(_timeout);
-      if (res.statusCode == 200) {
-        final List data = jsonDecode(res.body);
-        return data.map((e) => Customer.fromJson(e, isDeveloper)).toList();
-      }
-    } catch (_) {}
-    // Fallback mock data
-    final mockJsonList = [
-      {'id': 1, 'name': 'Green Fresh Mart Co., Ltd.', 'contact': '081-234-5678 / contact@greenfresh.co.th', 'revenue': 125000.0},
-      {'id': 2, 'name': 'Organic Salad Bar Bangkok', 'contact': '089-987-6543 / order@organicsalad.com', 'revenue': 84500.0},
-      {'id': 3, 'name': 'HydroFarm Healthy Cafe', 'contact': '082-555-1212 / hello@hydrocafe.net', 'revenue': 42000.0},
-    ];
-    return mockJsonList.map((e) => Customer.fromJson(e, isDeveloper)).toList();
+  /// Posted income per customer between [from] and [to] (at most 366 days).
+  static Future<RevenueSummary> getCustomerRevenue(DateTime from, DateTime to) async {
+    String day(DateTime d) => d.toIso8601String().substring(0, 10);
+    final uri = Uri.parse('$baseUrl/finance/customers/revenue').replace(queryParameters: {'from': day(from), 'to': day(to)});
+    final res = await http.get(uri, headers: await _headers()).timeout(_timeout);
+    if (res.statusCode != 200) throw Exception('โหลดรายได้ไม่สำเร็จ (HTTP ${res.statusCode})');
+    return RevenueSummary.fromJson(Map<String, dynamic>.from(jsonDecode(res.body) as Map));
+  }
+
+  static Future<List<Customer>> getCustomers() async {
+    final res = await http.get(Uri.parse('$baseUrl/customers'), headers: await _headers()).timeout(_timeout);
+    if (res.statusCode != 200) throw Exception('โหลดรายชื่อลูกค้าไม่สำเร็จ (HTTP ${res.statusCode})');
+    final data = jsonDecode(res.body);
+    if (data is! List) throw const FormatException('Customers response must be a list');
+    return data.map((e) => Customer.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
 }
-
-
-

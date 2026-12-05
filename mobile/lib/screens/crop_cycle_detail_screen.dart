@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+
 import '../models/crop_cycle.dart';
 import '../models/input_application.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../theme/motion.dart';
+import '../widgets/app_ui.dart';
+import '../widgets/input_application_card.dart';
 import 'input_application_form_sheet.dart';
+
+const _statuses = ['nursery', 'bushed', 'ready_to_harvest', 'harvesting', 'harvested'];
 
 class CropCycleDetailScreen extends StatefulWidget {
   final CropCycle cycle;
@@ -24,9 +31,7 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
   void initState() {
     super.initState();
     _cycle = widget.cycle;
-    _harvestQuantityController = TextEditingController(
-      text: _cycle.harvestQuantityKg?.toString() ?? '',
-    );
+    _harvestQuantityController = TextEditingController(text: _cycle.harvestQuantityKg?.toString() ?? '');
     _loadInputs();
   }
 
@@ -42,7 +47,7 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
       final inputs = await ApiService.getInputApplications(_cycle.id);
       if (mounted) {
         setState(() {
-          _inputs = inputs;
+          _inputs = inputs..sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
           _inputError = null;
           _isLoading = false;
         });
@@ -72,18 +77,19 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
     );
   }
 
+  void _snack(String message) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _updateStatus(String status) async {
     if (status == _cycle.status || _isSaving) return;
     setState(() => _isSaving = true);
     try {
       final updated = await ApiService.updateCropCycle(_cycle.id, {'status': status});
       if (mounted) setState(() => _cycle = updated);
+      _snack('เปลี่ยนเป็น "${cycleStatusLabel(status)}" แล้ว');
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('เปลี่ยนสถานะไม่สำเร็จ: ' + error.toString())),
-        );
-      }
+      _snack('เปลี่ยนสถานะไม่สำเร็จ: $error');
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -94,199 +100,361 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
     final raw = _harvestQuantityController.text.trim();
     final quantity = raw.isEmpty ? null : double.tryParse(raw);
     if (raw.isNotEmpty && (quantity == null || quantity < 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('กรอกน้ำหนักเก็บเกี่ยวเป็นตัวเลขตั้งแต่ 0 ขึ้นไป')),
-      );
+      _snack('กรอกน้ำหนักเก็บเกี่ยวเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
       return;
     }
-
+    FocusScope.of(context).unfocus();
     setState(() => _isSaving = true);
     try {
-      final updated = await ApiService.updateCropCycle(
-        _cycle.id,
-        {'harvest_quantity_kg': quantity},
-      );
-      if (mounted) {
-        setState(() => _cycle = updated);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('บันทึกน้ำหนักเก็บเกี่ยวแล้ว')),
-        );
-      }
+      final updated = await ApiService.updateCropCycle(_cycle.id, {'harvest_quantity_kg': quantity});
+      if (mounted) setState(() => _cycle = updated);
+      _snack('บันทึกน้ำหนักเก็บเกี่ยวแล้ว');
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('บันทึกไม่สำเร็จ: ' + error.toString())),
-        );
-      }
+      _snack('บันทึกไม่สำเร็จ: $error');
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
   }
 
-  String _statusLabel(String status) {
-    switch (status) {
-      case 'nursery':
-        return 'อนุบาล';
-      case 'bushed':
-        return 'ย้ายปลูกแล้ว';
-      case 'ready_to_harvest':
-        return 'พร้อมเก็บเกี่ยว';
-      case 'harvested':
-        return 'เก็บเกี่ยวแล้ว';
-      case 'empty':
-        return 'ว่าง';
-      default:
-        return status;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const statuses = ['nursery', 'bushed', 'ready_to_harvest', 'harvested', 'empty'];
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final statusIndex = _statuses.indexOf(_cycle.status);
+    final showHarvest = statusIndex >= 2 || _cycle.harvestQuantityKg != null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_cycle.cycleCode),
-        backgroundColor: Colors.green.shade700,
-        foregroundColor: Colors.white,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+    return AppBackground(
+      child: Scaffold(
+        appBar: AppBar(title: Text('รอบ ${_cycle.cycleCode}')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          children: [
+            Appear(child: _SummaryCard(cycle: _cycle)),
+            const SizedBox(height: 12),
+            AppCard(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('รายละเอียดรอบปลูก', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                  const Divider(height: 24),
-                  Text('ชนิดพืช: ' + _cycle.cropTypeName),
-                  const SizedBox(height: 6),
-                  Text('โต๊ะ: ' + _cycle.tableNumber.toString()),
-                  const SizedBox(height: 6),
-                  Text('แบตช์: ' + _cycle.batchNumber.toString()),
-                  const SizedBox(height: 6),
-                  Text('เริ่มอนุบาล: ' + _cycle.nurseryStart),
-                  if (_cycle.transplantDate != null) ...[
-                    const SizedBox(height: 6),
-                    Text('วันที่ย้ายปลูก: ' + _cycle.transplantDate!),
-                  ],
-                  if (_cycle.harvestDate != null) ...[
-                    const SizedBox(height: 6),
-                    Text('วันที่เก็บเกี่ยว: ' + _cycle.harvestDate!),
-                  ],
-                  const SizedBox(height: 6),
-                  Text('สถานะ: ' + _statusLabel(_cycle.status)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text('เปลี่ยนสถานะรอบปลูก', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: statuses
-                .map((status) => ChoiceChip(
-                      label: Text(_statusLabel(status)),
-                      selected: _cycle.status == status,
-                      onSelected: _isSaving ? null : (_) => _updateStatus(status),
-                    ))
-                .toList(),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('ผลผลิตที่เก็บได้', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _harvestQuantityController,
-                    enabled: !_isSaving,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'น้ำหนัก (กก.)',
-                      border: OutlineInputBorder(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text('ขั้นการปลูก', style: text.titleMedium)),
+                        if (_isSaving) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _isSaving ? null : _saveHarvestQuantity,
-                    child: const Text('บันทึกน้ำหนัก'),
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('แตะขั้นเพื่อเปลี่ยนสถานะ', style: text.bodySmall),
+                  ),
+                  const SizedBox(height: 12),
+                  _StageStepper(current: statusIndex, enabled: !_isSaving, onPick: (i) => _updateStatus(_statuses[i])),
+                ],
+              ),
+            ),
+            if (showHarvest) ...[
+              const SizedBox(height: 12),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('ผลผลิตที่เก็บได้', style: text.titleMedium),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _harvestQuantityController,
+                            enabled: !_isSaving,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            style: const TextStyle(fontFamily: AppFonts.display, fontSize: 20, fontWeight: FontWeight.w600),
+                            decoration: const InputDecoration(labelText: 'น้ำหนัก', suffixText: 'กก.'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        FilledButton(
+                          onPressed: _isSaving ? null : _saveHarvestQuantity,
+                          style: FilledButton.styleFrom(minimumSize: const Size(88, 52)),
+                          child: const Text('บันทึก'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(child: Text('บันทึกปุ๋ย/ยา', style: text.titleLarge?.copyWith(fontSize: 18))),
+                FilledButton.icon(
+                  onPressed: _showAddInputForm,
+                  icon: const Icon(Icons.add, size: 20),
+                  label: const Text('บันทึก'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_inputError != null)
+              ErrorCard(message: _inputError!, onRetry: _loadInputs)
+            else if (_inputs.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: t.surface,
+                  borderRadius: AppRadius.card,
+                  border: Border.all(color: t.border),
+                ),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: t.sand,
+                      child: Icon(Icons.science_outlined, color: t.sandInk),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('ยังไม่มีบันทึกปุ๋ย/ยาในรอบนี้', style: text.titleMedium),
+                  ],
+                ),
+              )
+            else
+              for (final application in _inputs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InputApplicationCard(application: application),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.cycle});
+
+  final CropCycle cycle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final start = DateTime.tryParse(cycle.nurseryStart);
+    final day = start == null ? null : DateTime.now().difference(start).inDays + 1;
+    final active = cycle.isActive;
+
+    return AppCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(cycle.cropTypeName.isEmpty ? 'รอบการผลิต' : cycle.cropTypeName, style: text.headlineSmall),
+                    Text('โต๊ะ ${cycle.tableNumber} · แบตช์ ${cycle.batchNumber}', style: text.bodySmall),
+                  ],
+                ),
+              ),
+              StatusBadge(status: cycle.status),
+            ],
+          ),
+          if (active && day != null && day > 0) ...[
+            const SizedBox(height: 12),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'วันที่ ',
+                    style: TextStyle(fontSize: 14, color: t.muted),
+                  ),
+                  TextSpan(
+                    text: '$day',
+                    style: TextStyle(
+                      fontFamily: AppFonts.display,
+                      fontSize: 40,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1,
+                      color: t.accent,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' ของรอบ',
+                    style: TextStyle(fontSize: 14, color: t.muted),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 24),
+          ],
+          const SizedBox(height: 14),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  'บันทึกปุ๋ย/ยา',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ),
-              IconButton(
-                tooltip: 'เพิ่มบันทึก',
-                onPressed: _showAddInputForm,
-                icon: const Icon(Icons.add_circle, color: Colors.green),
-              ),
+              _DateTile(label: 'เริ่มเพาะ', iso: cycle.nurseryStart),
+              const SizedBox(width: 8),
+              _DateTile(label: 'ย้ายปลูก', iso: cycle.transplantDate),
+              const SizedBox(width: 8),
+              _DateTile(label: 'เก็บเกี่ยว', iso: cycle.harvestDate),
             ],
           ),
-          if (_isLoading)
-            const Center(child: CircularProgressIndicator())
-          else if (_inputError != null)
-            Card(
-              child: ListTile(
-                title: Text(_inputError!),
-                trailing: IconButton(onPressed: _loadInputs, icon: const Icon(Icons.refresh)),
-              ),
-            )
-          else if (_inputs.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('ยังไม่มีบันทึกปุ๋ย/ยาในรอบนี้'),
-              ),
-            )
-          else
-            ..._inputs.map(_applicationCard),
+          if (cycle.harvestQuantityKg != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              'ผลผลิต ${cycle.harvestQuantityKg} กก.',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.accent),
+            ),
+          ],
         ],
       ),
     );
   }
+}
 
-  Widget _applicationCard(InputApplication application) => Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(application.category.isEmpty ? 'ปัจจัยการผลิต' : application.category,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text('วันที่ ' + application.appliedDate),
-              if (application.note != null && application.note!.isNotEmpty) Text(application.note!),
-              const Divider(),
-              for (final item in application.items)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.science, color: Colors.green),
-                  title: Text(item.isMasked ? 'ข้อมูลถูกปกปิด' : item.itemName),
-                  trailing: Text(item.isMasked ? '••••' : item.quantity + (item.unit.isEmpty ? '' : ' ' + item.unit)),
-                ),
-            ],
-          ),
+class _DateTile extends StatelessWidget {
+  const _DateTile({required this.label, required this.iso});
+
+  final String label;
+  final String? iso;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final has = iso != null && iso!.isNotEmpty;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(color: has ? t.green1 : t.track, borderRadius: AppRadius.tile),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(fontSize: 12, color: has ? t.primary : t.muted)),
+            Text(
+              has ? shortThaiDate(iso!) : '–',
+              style: TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: has ? t.primary : t.muted,
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// Five stage steps; done steps filled, current one ringed, tap to move.
+class _StageStepper extends StatelessWidget {
+  const _StageStepper({required this.current, required this.enabled, required this.onPick});
+
+  final int current;
+  final bool enabled;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < _statuses.length; i++)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: i == current,
+              label: 'ขั้น ${cycleStatusLabel(_statuses[i])}${i == current ? ' (ปัจจุบัน)' : ''}',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: AppRadius.tile,
+                onTap: enabled && i != current ? () => onPick(i) : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 32,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: AnimatedContainer(
+                                duration: Motion.of(context, Motion.medium),
+                                curve: Motion.ease,
+                                height: 3,
+                                color: i == 0 ? Colors.transparent : (i <= current ? t.accent : t.track),
+                              ),
+                            ),
+                            AnimatedContainer(
+                              duration: Motion.of(context, Motion.medium),
+                              curve: Motion.ease,
+                              width: i == current ? 30 : 24,
+                              height: i == current ? 30 : 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i < current ? t.accent : (i == current ? t.surface : t.track),
+                                border: i == current ? Border.all(color: t.accent, width: 3) : null,
+                              ),
+                              child: AnimatedSwitcher(
+                                duration: Motion.of(context, Motion.quick),
+                                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                                child: i < current
+                                    ? Icon(Icons.check, key: const ValueKey('done'), size: 15, color: t.onAccent)
+                                    : (i == current
+                                          ? Center(
+                                              key: const ValueKey('now'),
+                                              child: Container(
+                                                width: 10,
+                                                height: 10,
+                                                decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle),
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(key: ValueKey('todo'))),
+                              ),
+                            ),
+                            Expanded(
+                              child: AnimatedContainer(
+                                duration: Motion.of(context, Motion.medium),
+                                curve: Motion.ease,
+                                height: 3,
+                                color: i == _statuses.length - 1 ? Colors.transparent : (i < current ? t.accent : t.track),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        cycleStatusLabel(_statuses[i]),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.25,
+                          fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
+                          color: i <= current ? t.ink : t.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../widgets/app_ui.dart';
+
 class InputApplicationFormSheet extends StatefulWidget {
   final String cycleLabel;
   final Future<void> Function(Map<String, dynamic> body) onSave;
 
-  const InputApplicationFormSheet({
-    super.key,
-    required this.cycleLabel,
-    required this.onSave,
-  });
+  const InputApplicationFormSheet({super.key, required this.cycleLabel, required this.onSave});
 
   @override
   State<InputApplicationFormSheet> createState() => _InputApplicationFormSheetState();
@@ -70,11 +69,7 @@ class _InputApplicationFormSheetState extends State<InputApplicationFormSheet> {
       'category': _categoryController.text.trim(),
       'note': _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
       'items': [
-        {
-          'item_name': itemName,
-          'quantity': quantity,
-          'unit': _unitController.text.trim(),
-        },
+        {'item_name': itemName, 'quantity': quantity, 'unit': _unitController.text.trim()},
       ],
     };
     try {
@@ -92,81 +87,107 @@ class _InputApplicationFormSheetState extends State<InputApplicationFormSheet> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-          left: 16,
-          right: 16,
-          top: 16,
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 12),
+    child: SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: context.tokens.border, borderRadius: AppRadius.pill),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('บันทึกปุ๋ย/ยา', style: Theme.of(context).textTheme.titleLarge),
+            Text('รอบ ${widget.cycleLabel}', style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _nameController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'ชื่อปุ๋ย/ยา'),
+            ),
+            const SizedBox(height: 12),
+            Row(
               children: [
-                Text('บันทึกปัจจัยการผลิต • ' + widget.cycleLabel,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _nameController,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'ชื่อปุ๋ย/ยา', border: OutlineInputBorder()),
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _quantityController,
+                    enabled: !_isSaving,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'จำนวน'),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _quantityController,
-                        enabled: !_isSaving,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'จำนวน', border: OutlineInputBorder()),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _unitController,
-                        enabled: !_isSaving,
-                        decoration: const InputDecoration(labelText: 'หน่วย', border: OutlineInputBorder()),
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _unitController,
+                    enabled: !_isSaving,
+                    decoration: const InputDecoration(labelText: 'หน่วย'),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _categoryController,
-                  enabled: !_isSaving,
-                  decoration: const InputDecoration(labelText: 'ประเภท', border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _noteController,
-                  enabled: !_isSaving,
-                  decoration: const InputDecoration(labelText: 'หมายเหตุ', border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _isSaving ? null : _chooseDate,
-                  icon: const Icon(Icons.calendar_today),
-                  label: Text('วันที่ใช้ ' + _appliedDate.toIso8601String().substring(0, 10)),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
-                ],
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _isSaving ? null : _submit,
-                  child: _isSaving
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('บันทึก'),
-                ),
-                const SizedBox(height: 16),
               ],
             ),
-          ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _categoryController,
+              enabled: !_isSaving,
+              decoration: const InputDecoration(labelText: 'ประเภท'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _noteController,
+              enabled: !_isSaving,
+              decoration: const InputDecoration(labelText: 'หมายเหตุ'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _isSaving ? null : _chooseDate,
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text(
+                'วันที่ใช้ ${shortThaiDate(_appliedDate.toIso8601String().substring(0, 10))} ${_appliedDate.year + 543}',
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: TextStyle(color: context.tokens.low, fontWeight: FontWeight.w500),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+                    child: const Text('ยกเลิก'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    onPressed: _isSaving ? null : _submit,
+                    child: _isSaving
+                        ? SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.onPrimary),
+                          )
+                        : const Text('บันทึก'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
