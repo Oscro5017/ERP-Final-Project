@@ -22,6 +22,7 @@ from .routers import activities, auth, crop_cycles, customers, dashboard, financ
 from .seed import seed_database, validate_production_default_passwords
 from .services.encryption_canary import ensure_encryption_canary
 from .services.crop_production import advance_ready_cycles
+from .services.db_backup import run_scheduled_backup
 from .services.notifications import run_morning_reminders
 from .services.sales_orders import replan_open_orders_job
 from .services.weather import (
@@ -165,6 +166,26 @@ def register_order_jobs(target_scheduler, settings) -> None:
     )
 
 
+def run_database_backup_job():
+    try:
+        return run_scheduled_backup(get_settings())
+    except Exception:
+        logger.exception("Nightly database backup failed.")
+        return None
+
+
+def register_backup_jobs(target_scheduler, settings) -> None:
+    target_scheduler.add_job(
+        run_database_backup_job,
+        CronTrigger(hour=settings.backup_hour, minute=settings.backup_minute, timezone=settings.farm_timezone),
+        id="database_backup_daily",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+        misfire_grace_time=settings.scheduler_misfire_grace_seconds,
+    )
+
+
 def log_registered_weather_jobs(target_scheduler) -> None:
     for job in target_scheduler.get_jobs():
         logger.info("Registered scheduled job %s; next run at %s.", job.id, job.next_run_time)
@@ -215,6 +236,7 @@ async def lifespan(_app: FastAPI):
     try:
         register_weather_jobs(scheduler, settings)
         register_order_jobs(scheduler, settings)
+        register_backup_jobs(scheduler, settings)
         scheduler.start()
         log_registered_weather_jobs(scheduler)
     except Exception as exc:
@@ -293,6 +315,14 @@ def create_app(settings=None) -> FastAPI:
     api.include_router(tasks.router)
     api.include_router(weather.router)
     api.include_router(sensors.router)
+
+    @api.get("/health", tags=["system"])
+    def health():
+        """Unauthenticated liveness check for deploy scripts and the tunnel: the process answers and the database opens."""
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
+        return {"status": "ok"}
+
     frontend = Path(app_settings.frontend_dir)
     if not (frontend / "index.html").is_file():
         # The API still works before the web app is built; only the pages are missing.

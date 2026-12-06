@@ -113,6 +113,11 @@ push is only a count of reminders; the details stay on the Pi.
 
 ## Raspberry Pi deployment
 
+The full runbook (first install, Cloudflare Tunnel, updates, backups, restore) is
+[docs/deploy/RASPBERRY_PI.md](docs/deploy/RASPBERRY_PI.md); the systemd unit, tunnel
+template and release scripts are in `deploy/`. Run `python -m scripts.preflight`
+from `backend/` to check a production `.env` before starting.
+
 The built web app is no longer committed, so build it before starting the
 service, either on the Pi (`cd web && npm ci && npm run build`) or on another
 machine and copy `web/dist/` to the Pi.
@@ -127,11 +132,14 @@ cp .env.example .env
 # For Cloudflare Tunnel, set TRUSTED_PROXY_IPS to the direct tunnel peer only
 # (for example 127.0.0.1/32 only when cloudflared connects over loopback).
 # LOG_LEVEL defaults to INFO; LOG_DIR defaults to logs/ for rotating app logs.
-.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1
+.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
 
 Use one Uvicorn worker because each worker starts its own weather scheduler,
-and do not use `--reload` on the Pi. Scheduled weather jobs retry once with a
+and do not use `--reload` on the Pi. Keep `--no-proxy-headers`: otherwise Uvicorn
+replaces the peer address with cloudflared's `X-Forwarded-For`, and the login
+throttle below can no longer recognise the tunnel. `GET /health` answers without
+login once the app and its database are up. Scheduled weather jobs retry once with a
 short backoff. A follow-up catch-up runs 30 minutes later and fills missing
 weather history within the latest 14 days; dates still unavailable are retried
 on the next daily catch-up. Scheduler outcomes and failures are written to the
@@ -150,6 +158,38 @@ startup. The application does not log those values. Migrations that require a
 backup stop if `BACKUP_DIR` is unset; backup files may contain plaintext data,
 so keep the directory private and outside the Git repository. Production API
 docs are disabled unless `ENABLE_DOCS=true` is explicitly set.
+
+### Database backups
+
+With `BACKUP_DIR` set, the service copies the live database into it every night
+at `BACKUP_HOUR:BACKUP_MINUTE` (default 02:30, farm time zone). The copy is made
+with SQLite's online backup API while the service runs, checked with
+`integrity_check`, and saved as `erp-auto-YYYYMMDD-HHMMSS.db` with owner-only
+permissions. Retention keeps the newest copy of each of the latest
+`BACKUP_KEEP_DAILY` days (default 7) and `BACKUP_KEEP_WEEKLY` ISO weeks
+(default 8); migration and pre-restore copies are never pruned. If the Pi is off
+at backup time, the job runs when it starts again within
+`SCHEDULER_MISFIRE_GRACE_SECONDS`. Results and failures go to the service log.
+
+Encrypted fields stay encrypted in a backup, so a backup is useless without the
+same `ENCRYPTION_KEY`: keep the key in a separate safe place. `BACKUP_DIR` on the
+same disk only protects against mistakes and corruption, not a dead disk; copy
+it to another device regularly.
+
+Run from `backend/`:
+
+```bash
+../.venv/bin/python -m scripts.db_backup create            # back up now
+../.venv/bin/python -m scripts.db_backup list
+../.venv/bin/python -m scripts.db_backup verify FILE       # integrity + key check
+sudo systemctl stop organic-farm
+../.venv/bin/python -m scripts.db_backup restore FILE --yes
+sudo systemctl start organic-farm
+```
+
+Restore refuses a backup that fails `integrity_check` or whose encryption canary
+does not match the configured key. Before replacing the database it saves the
+current one (including WAL content) as `erp-pre-restore-*.db` in `BACKUP_DIR`.
 
 ### Maintenance scripts
 
