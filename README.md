@@ -1,192 +1,70 @@
-# Organic Farm ERP
+# ERP บ้านผักสดฟาร์ม (Organic Farm ERP)
 
-ERP for a small hydroponic farm: crop cycles and farm tasks, warehouse stock
-(items, fresh produce, inbound and outbound documents), customer orders and
-sales, finance, and weather. The farm owner uses it on a phone; a developer
-account sees the same data with private fields masked.
+ระบบบริหารจัดการทรัพยากร (ERP) สำหรับฟาร์มผักไฮโดรโปนิกส์ ให้เจ้าของฟาร์มจัดการการปลูก กิจกรรมฟาร์ม สต็อก การซื้อขาย และรายรับรายจ่ายได้จากมือถือและเว็บ
 
-## Project layout
+## 1. ภาพรวมโครงงาน
 
-```
-backend/          FastAPI + SQLAlchemy + SQLite
-  app/
-    routers/      HTTP endpoints, one file per area
-    services/     business rules (stock, orders, finance, planting …)
-    schemas/      request and response models, one file per area
-    models.py     database tables
-    migrations.py upgrades for databases created by older versions
-  tests/          pytest suite
-  scripts/        maintenance tools (decrypt audit, foreign-key audit, OpenAPI export)
-web/              React 19 + Vite + Tailwind
-  src/
-    pages/        one folder per menu: farm/, warehouse/, sales/, finance/
-    components/   shared UI (forms, pickers, dialogs, charts)
-    lib/, utils/  API client and helpers
-mobile/           Flutter app for the owner
-docs/
-  api/            endpoint summary and generated OpenAPI schema
-  design/         wireframes
-  vv/             course verification & validation documents
-  MASKING_POLICY.md  which fields are encrypted or masked
-```
+- รหัสทีม ENGSE601: T13
+- ระบบทำอะไร: วางแผนและติดตามรอบการปลูกบนโต๊ะปลูก บันทึกกิจกรรมฟาร์มและการใช้ปุ๋ย/ยาซึ่งตัดสต็อกและบันทึกต้นทุนให้อัตโนมัติ จัดการสินค้าและสต็อก (รวมผักสด) เอกสารซื้อขาย ใบสั่งขาย ลูกค้า ผู้จำหน่าย และรายรับรายจ่าย แจ้งเตือนงานที่ต้องทำทุกเช้า แสดงสภาพอากาศและข้อมูลเซนเซอร์ และสรุปผลใน dashboard ข้อมูลอ่อนไหว เช่น ข้อมูลลูกค้า จำนวนเงิน และสูตรปุ๋ย เข้ารหัสก่อนบันทึก
+- ผู้ใช้หลัก: เจ้าของฟาร์ม (บทบาท owner เห็นข้อมูลทั้งหมด) และผู้พัฒนา (บทบาท developer ดูแลระบบ เห็นข้อมูลอ่อนไหวแบบปิดบัง)
+- หน่วยงานหรือผู้ใช้จริงที่ร่วมโครงงาน: บ้านผักสดฟาร์ม ให้ข้อมูลความต้องการจากการสัมภาษณ์เจ้าของฟาร์ม และร่วมทำ UAT
+- สถานะตอนนี้: มีโค้ดของทุกโมดูลหลักแล้ว (ดูรายการใน [V&V Profile](docs/vv/00-vv-profile.md) ข้อ 4) กำลังปรับ SRS ฉบับ 1.0 และตรวจโค้ดเทียบกับ SRS
+- ระบบที่ deploy แล้ว: ทดลองติดตั้งบน Raspberry Pi แล้ว ยังไม่เปิดใช้งานจริงที่ฟาร์ม
 
-Runtime files stay at the repository root and are not committed: `.env`,
-the SQLite database (`erp.db`), `logs/`, and the built web app in `web/dist/`.
-Relative paths in `.env` are read from the repository root, so the backend
-finds the same files whether it is started from the root or from `backend/`.
+## 2. ทีมและหน้าที่
 
-## Run locally (development)
+| สมาชิก | GitHub | บทบาทในโครงงาน | ฟีเจอร์หรือโมดูลที่รับผิดชอบ | งาน V&V ที่รับผิดชอบ |
+|---|---|---|---|---|
+| ณัฐพงศ์ จินะปัญญา | `Oscro5017` | ออกแบบและพัฒนา frontend · backend · ฐานข้อมูล | ทุกโมดูลของเว็บ แอปมือถือ และ API | unit test · integration test · system test · ดูแลชุดทดสอบ regression |
+| ณัฐวิโรจน์ สุทธิธาลมงคล | `Nutthavirot` | ติดตั้งฮาร์ดแวร์และ deploy · เอกสารโครงงาน | การติดตั้งบน Raspberry Pi · เอกสาร SRS และ V&V | system test บนเครื่องในฟาร์ม · ประสาน UAT · ผู้บันทึกในการทบทวน |
 
-Backend, from the repository root:
+- อาจารย์ที่ปรึกษาโครงงาน: -
+
+## 3. เทคโนโลยีและการรันระบบ
+
+- ภาษา เฟรมเวิร์ก และฐานข้อมูล: Python กับ FastAPI และ SQLAlchemy · SQLite · เว็บ React 19 กับ Vite และ Tailwind · แอปมือถือ Flutter
+- บริการภายนอกที่ระบบใช้: Open-Meteo สำหรับพยากรณ์และข้อมูลสภาพอากาศย้อนหลัง · Firebase Cloud Messaging สำหรับ push ไปมือถือ Android (ไม่บังคับ)
+- สิ่งที่ต้องติดตั้งก่อน: Python 3 · Node.js และ npm · Flutter SDK (เฉพาะแอปมือถือ)
+
+ติดตั้งและรันบนเครื่องตัวเอง (Windows ใช้ `.venv\Scripts\` แทน `.venv/bin/`)
 
 ```bash
 python -m venv .venv
-.venv\Scripts\pip install -r backend/requirements.txt      # Windows
-# .venv/bin/pip install -r backend/requirements.txt        # macOS/Linux
-cp .env.example .env   # then set ENCRYPTION_KEY to a generated Fernet key
-.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --reload --reload-dir backend --port 8000
-```
-
-Web app, in a second terminal:
-
-```bash
-cd web
-npm install
-npm run dev     # http://localhost:3000, proxies API calls to port 8000
-```
-
-API docs are at http://127.0.0.1:8000/docs. Development mode seeds the sample
-accounts `owner / owner123` and `developer / developer123`. Do not use these
-credentials or development secrets in production.
-
-To let the backend serve the pages itself on port 8000, build the web app once
-with `npm run build` in `web/`. Without a build the API still runs and only the
-pages are missing.
-
-## Demo data
-
-To see every page with realistic data (crop cycles at each stage, stock and
-fresh lots, purchases and sales, orders in every state, finance, insights and
-past weather), build a separate demo database. It never touches `erp.db`:
-
-```bash
-cd backend
-../.venv/Scripts/python -m scripts.seed_demo             # creates demo.db at the repository root
-../.venv/Scripts/python -m scripts.seed_demo --replace   # rebuild it with today's dates
-```
-
-Then start the backend on it from the repository root (PowerShell):
-
-```powershell
-$env:DATABASE_URL = 'sqlite:///./demo.db'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --reload-dir backend --port 8000
-```
-
-Open a new terminal (or `Remove-Item Env:DATABASE_URL`) to go back to `erp.db`.
-The demo data is encrypted with the `ENCRYPTION_KEY` in `.env`, so keep the same
-`.env` when opening it.
-
-## Tests
-
-```bash
-cd backend
-../.venv/Scripts/python -m pytest -q      # Windows
-# ../.venv/bin/python -m pytest -q        # macOS/Linux
-
-cd ../web
-npm test                                  # Vitest: forms, units, formatting
-```
-
-When you add a backend router, also add its first path segment to
-`apiPrefixes` in `web/vite.config.js`; a backend test fails until you do.
-
-## Push notifications (optional)
-
-Every morning at 08:00 (`NOTIFY_HOUR`, `NOTIFY_MINUTE`) the backend stores
-reminders for planned activities due today or in `NOTIFY_LEAD_DAYS` days and for
-fresh lots about to expire. The app shows them at `/notifications`.
-
-To also push them to the owner's Android phone, create a Firebase project, add
-the Android app (`mobile/`), download a service-account key, store it outside git
-(for example `secrets/firebase.json`, which is ignored) and set
-`FCM_CREDENTIALS_FILE` in `.env`. The Pi then needs outbound internet only. Each
-push is only a count of reminders; the details stay on the Pi.
-
-## Raspberry Pi deployment
-
-The built web app is no longer committed, so build it before starting the
-service, either on the Pi (`cd web && npm ci && npm run build`) or on another
-machine and copy `web/dist/` to the Pi.
-
-```bash
-python3 -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
-cp .env.example .env
-# Edit .env: set APP_ENV=production, strong JWT_SECRET, ENCRYPTION_KEY,
-# BACKUP_DIR outside the repository, CORS_ORIGINS, and initial account passwords.
-# PASSWORD_HASH_ITERATIONS defaults to 120000; raise it only after measuring login time on the Pi.
-# For Cloudflare Tunnel, set TRUSTED_PROXY_IPS to the direct tunnel peer only
-# (for example 127.0.0.1/32 only when cloudflared connects over loopback).
-# LOG_LEVEL defaults to INFO; LOG_DIR defaults to logs/ for rotating app logs.
-.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1
+cp .env.example .env          # ใส่ ENCRYPTION_KEY ที่สร้างเอง ไฟล์ .env ไม่ commit
+.venv/bin/python -m uvicorn app.main:app --app-dir backend --reload --reload-dir backend --port 8000
+
+cd web                        # เปิดอีก terminal
+npm install
+npm run dev                   # เว็บที่ http://localhost:3000 · API ที่ http://localhost:8000
 ```
 
-Use one Uvicorn worker because each worker starts its own weather scheduler,
-and do not use `--reload` on the Pi. Scheduled weather jobs retry once with a
-short backoff. A follow-up catch-up runs 30 minutes later and fills missing
-weather history within the latest 14 days; dates still unavailable are retried
-on the next daily catch-up. Scheduler outcomes and failures are written to the
-service log. Weather UI requests use a 3-second upstream timeout; scheduled
-sync, snapshot and catch-up jobs use 15 seconds and retry once. Empty successful
-forecasts are cached for 30 seconds (capped at 60); non-empty results use the
-configured `WEATHER_FORECAST_CACHE_SECONDS`.
-
-Login throttling trusts `CF-Connecting-IP` only when the direct peer matches
-`TRUSTED_PROXY_IPS`; otherwise it keys attempts by the direct peer address.
-Failures receive progressive backoff from 1 second up to 60 seconds.
-
-When a production database has no owner/developer accounts, set
-`INITIAL_OWNER_PASSWORD` and `INITIAL_DEVELOPER_PASSWORD` before the first
-startup. The application does not log those values. Migrations that require a
-backup stop if `BACKUP_DIR` is unset; backup files may contain plaintext data,
-so keep the directory private and outside the Git repository. Production API
-docs are disabled unless `ENABLE_DOCS=true` is explicitly set.
-
-### Maintenance scripts
-
-Run these from `backend/`; they read `.env` from the repository root.
-
-Read-only foreign-key audit before enabling SQLite foreign keys on an existing
-database. It makes a temporary backup copy, reports only table names and
-violation counts, and never repairs rows. If it reports violations, review
-those relationships before restarting the service:
+รันชุดทดสอบ
 
 ```bash
-../.venv/bin/python -m scripts.check_sqlite_foreign_keys /home/pi/erp-app/erp.db
+cd backend && ../.venv/bin/python -m pytest -q    # unit และ integration test ของ backend ด้วย pytest
+cd web && npm test                                # unit test ของเว็บด้วย Vitest
 ```
 
-Read-only audit of encrypted fields with the key in `.env`. It prints only
-counts, row IDs, error types and token-format labels:
+รายละเอียดโครงสร้าง repo ข้อมูลตัวอย่าง การตั้งค่า push และการติดตั้งบน Raspberry Pi อยู่ที่ [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
-```bash
-../.venv/bin/python -m scripts.check_decrypt /home/pi/erp-app/erp.db
-```
+## 4. เอกสารของโครงงาน
 
-Refresh historical weather rows for an explicit date range. It overwrites only
-dates with a complete upstream response:
+| เอกสาร | ไฟล์ใน repo | ฉบับหรือสถานะ |
+|---|---|---|
+| แบบเสนอโครงงาน | [docs/srs/proposal.pdf](docs/srs/proposal.pdf) | ส่งแล้ว 29 พ.ย. 2569 |
+| SRS และ RTM | `docs/srs/SRS-T13.docx` · `.pdf` | กำลังปรับ ฉบับ 1.0 ส่ง 8 ธ.ค. 2569 · tag `srs-v1.0` |
+| เอกสารออกแบบ | `docs/design/` · API spec [docs/api/openapi.json](docs/api/openapi.json) | ยังไม่มี SDD ส่ง 15 ธ.ค. 2569 |
+| นโยบายการเข้ารหัสและปิดบังข้อมูล | [docs/MASKING_POLICY.md](docs/MASKING_POLICY.md) | ใช้งานอยู่ |
+| V&V Profile | [docs/vv/00-vv-profile.md](docs/vv/00-vv-profile.md) | แม่แบบ 1.2 · 6 ธ.ค. 2569 |
+| ใบงานครั้งที่ 1 | [docs/vv/01-case-analysis.pdf](docs/vv/01-case-analysis.pdf) | ส่งแล้ว 29 พ.ย. 2569 |
+| V&V Strategy | [docs/vv/02-vv-strategy.md](docs/vv/02-vv-strategy.md) | 1.0 · 6 ธ.ค. 2569 |
+| จุดตรวจ CP1–CP5 | `docs/vv/cp1/` … `docs/vv/cp5/` | ยังไม่ถึงกำหนด |
 
-```bash
-../.venv/bin/python -m scripts.resync_weather_history 2026-10-17 2026-11-01
-```
+## 5. การทำงานร่วมกันและการแจ้งข้อบกพร่อง
 
-Regenerate `docs/api/openapi.json` after changing endpoints:
-
-```bash
-../.venv/bin/python scripts/export_openapi.py
-```
-
-## Security notes
-
-The browser stores the JWT in localStorage for this prototype only. Customer
-names and other private fields are always encrypted in SQLite. Owners receive
-decrypted values; developers receive masked values instead. See
-`docs/MASKING_POLICY.md`.
+- branch หลัก: `main` ไม่ push ตรง
+- วิธีรวมโค้ด: ทำงานใน branch แยก เช่น `feature/activities` แล้วเปิด pull request เข้า `main` ให้สมาชิกอีกคนรีวิวก่อน merge (ส่วนเข้ารหัส ปิดบังข้อมูล และ migration รีวิว 2 คน ตาม [V&V Strategy](docs/vv/02-vv-strategy.md))
+- CI ที่รันทุก pull request: ยังไม่มี ตอนนี้รัน pytest และ Vitest ในเครื่องให้ผ่านทั้งหมดก่อน merge
+- แจ้งข้อบกพร่อง: เปิด issue ติดป้าย `type:defect` กับป้ายความรุนแรงหนึ่งป้าย `severity:critical`, `severity:major` หรือ `severity:minor`
+- รุ่นของเอกสาร: ใช้ git tag เช่น `srs-v1.0`, `srs-v1.1`
