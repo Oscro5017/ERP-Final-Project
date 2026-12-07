@@ -15,6 +15,7 @@ const apiPrefixes = [
   '/tasks',
   '/weather',
   '/sensors',
+  '/health',
   '/products',
   '/suppliers',
   '/trade',
@@ -27,6 +28,7 @@ const apiPrefixes = [
   '/insights',
   '/notifications',
   '/push-devices',
+  '/system-events',
 ];
 
 // Opening or refreshing a page in the browser asks for HTML, so pages such as /insights or /finance

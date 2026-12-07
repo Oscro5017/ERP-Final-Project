@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
+import AccountCard from '../components/AccountCard';
 import { useAutomation } from '../components/AutomationPrompt';
 import { Card, PageHeader } from '../components/ui';
 import { AUTOMATIONS } from '../utils/automation';
@@ -65,7 +66,7 @@ function Settings() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="ตั้งค่า" description="หน้าตาของแอป โต๊ะปลูกของฟาร์ม และเรื่องที่ให้ระบบจัดการหรือจัดการเอง" />
+      <PageHeader title="ตั้งค่า" description="หน้าตาของแอป โต๊ะปลูกของฟาร์ม เรื่องที่ให้ระบบจัดการหรือจัดการเอง และรหัสผ่านของบัญชีคุณ" />
       <ThemeSetting />
       <TableSettings onMessage={setMessage} />
       <Card className="rise-in py-2" style={{ animationDelay: '90ms' }}>
@@ -96,6 +97,7 @@ function Settings() {
           </div>
         ))}
       </Card>
+      <AccountCard onMessage={setMessage} />
       {message && (
         <p role="status" className="rise-in fixed right-6 bottom-6 z-[60] m-0 rounded-[18px] bg-insight px-4 py-3 text-sm font-medium text-insight-ink shadow-card">{message}</p>
       )}

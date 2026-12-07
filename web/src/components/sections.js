@@ -27,7 +27,10 @@ export const SECTIONS = [
     tabs: [['/partners/customers', 'ลูกค้า'], ['/partners/suppliers', 'ซัพพลายเออร์']],
   },
   { id: 'insights', name: 'ข้อมูลเชิงลึก', icon: Lightbulb, to: '/insights', paths: ['/insights'] },
-  { id: 'settings', name: 'ตั้งค่า', icon: Settings, to: '/settings', paths: ['/settings'] },
+  {
+    id: 'settings', name: 'ตั้งค่า', icon: Settings, to: '/settings', paths: ['/settings', '/system-log'],
+    tabs: [['/settings', 'ตั้งค่า'], ['/system-log', 'บันทึกระบบ']],
+  },
 ];
 
 /** Sidebar groups: each is drawn in its own frame so the kinds of page read apart. */

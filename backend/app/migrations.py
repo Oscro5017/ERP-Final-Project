@@ -80,6 +80,23 @@ def migrate_input_product_mapping(engine: Engine) -> None:
                 ))
 
 
+def migrate_user_accounts(engine: Engine) -> None:
+    """Add per-account active flag, token version and password-change time to existing users."""
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("users")}
+    additions = {
+        "is_active": "BOOLEAN NOT NULL DEFAULT 1",
+        "token_version": "INTEGER NOT NULL DEFAULT 0",
+        "password_changed_at": "DATETIME",
+    }
+    with engine.begin() as connection:
+        for name, column_type in additions.items():
+            if name not in columns:
+                connection.execute(text(f"ALTER TABLE users ADD COLUMN {name} {column_type}"))
+
+
 def migrate_finance_entries(engine: Engine) -> None:
     """Create the additive finance ledger table and its query indexes."""
     FinanceEntry.__table__.create(bind=engine, checkfirst=True)

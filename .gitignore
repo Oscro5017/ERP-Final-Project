@@ -33,3 +33,6 @@ presentation-output/
 # Firebase service-account keys for push notifications
 secrets/
 *firebase-adminsdk*.json
+
+# Release tarballs from deploy/make-release.ps1
+releases/
