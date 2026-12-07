@@ -45,8 +45,17 @@ export async function api(path, options = {}) {
     throw new Error(detail || 'ไม่สามารถเชื่อมต่อกับระบบได้');
   }
 
+  announceSystemEvent(response);
   if (response.status === 204) return null;
   return response.json();
+}
+
+/** Writes answer with the id of what the system changed; SystemNotices shows it as a small notice. */
+export const SYSTEM_EVENT = 'organic-farm:system-event';
+
+function announceSystemEvent(response) {
+  const id = response.headers?.get?.('X-System-Event');
+  if (id) window.dispatchEvent(new CustomEvent(SYSTEM_EVENT, { detail: { id: Number(id) } }));
 }
 
 export async function login(username, password) {

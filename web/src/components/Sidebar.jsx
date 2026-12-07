@@ -56,6 +56,7 @@ const navigationGroups = [
   ] },
   { id: 'settings', name: 'ตั้งค่า', icon: Settings, children: [
     { name: 'การทำงานอัตโนมัติ', to: '/settings' },
+    { name: 'บันทึกระบบ', to: '/system-log' },
   ] },
 ];
 

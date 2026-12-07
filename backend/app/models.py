@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 from enum import Enum
 
-from sqlalchemy import Boolean, Date, DateTime, Enum as SqlEnum, Float, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint, event, text
+from sqlalchemy import JSON, Boolean, Date, DateTime, Enum as SqlEnum, Float, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint, event, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -653,3 +653,25 @@ class Insight(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(24), default="new", nullable=False)
     legacy_recommendation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
+
+
+class SystemEvent(Base):
+    """What the system changed after one request or one scheduled job, for the in-app log.
+
+    Only table names, row ids, field names and status codes are kept, never names or money,
+    so the log is plain text and both roles can read it.
+    """
+
+    __tablename__ = "system_events"
+    __table_args__ = (Index("ix_system_events_source_id", "source", "id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    # "request" when a person asked for it, "job" when the scheduler did it on its own.
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    action: Mapped[str] = mapped_column(String(120), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="ok", nullable=False)
+    error: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    summary: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    changes: Mapped[list] = mapped_column(JSON, default=list, nullable=False)

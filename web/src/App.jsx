@@ -16,6 +16,7 @@ const FarmCalendar = lazy(() => import('./pages/farm/FarmCalendar'));
 const Warehouse = lazy(() => import('./pages/warehouse/Warehouse'));
 const Sales = lazy(() => import('./pages/sales/Sales'));
 const Settings = lazy(() => import('./pages/Settings'));
+const SystemLog = lazy(() => import('./pages/SystemLog'));
 const Finance = lazy(() => import('./pages/finance/Finance'));
 const Suppliers = lazy(() => import('./pages/warehouse/Suppliers'));
 const Insights = lazy(() => import('./pages/finance/Insights'));
@@ -61,6 +62,7 @@ function App() {
         <Route path="/warehouse/*" element={<Warehouse />} />
         <Route path="/sales/*" element={<Sales />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/system-log" element={<SystemLog />} />
         <Route path="/fresh-stock" element={<Navigate to="/warehouse/fresh" replace />} />
         <Route path="/orders" element={<Navigate to="/sales/orders" replace />} />
         <Route path="/products" element={<Navigate to="/warehouse/items" replace />} />
