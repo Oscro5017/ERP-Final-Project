@@ -15,7 +15,7 @@
 | ชื่อ-สกุล | บัญชี GitHub | ส่วนที่รับผิดชอบในระบบ |
 |---|---|---|
 | นายณัฐพงศ์ จินะปัญญา | Oscro5017 | Design & Development Frontend/Backend/Database |
-| นายณัฐวิโรจน์ สุทธิธาลมงคล | Nutthavirot | Hardware Setup & Deployment, Project Documentation |
+| นายณัฐวิโรจน์ สุทธิธารมงคล | Nutthavirot | Hardware Setup & Deployment, Project Documentation |
 
 ## 2. ระบบของเรา
 
