@@ -84,6 +84,23 @@ def _user_count(database: Path) -> int | None:
         connection.close()
 
 
+def _accounts_on_initial_password(database: Path) -> list[str] | None:
+    """Active accounts that never changed their first password; None before the account columns exist."""
+    connection = _read_only(database)
+    try:
+        if not _has_table(connection, "users"):
+            return None
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+        if not {"is_active", "password_changed_at"} <= columns:
+            return None
+        rows = connection.execute(
+            "SELECT username FROM users WHERE is_active = 1 AND password_changed_at IS NULL ORDER BY username"
+        ).fetchall()
+        return [row[0] for row in rows]
+    finally:
+        connection.close()
+
+
 def _canary(database: Path, encryption_key: str) -> str:
     """match, mismatch or missing, checked with the key from the .env under test (not the app's own)."""
     connection = _read_only(database)
@@ -207,6 +224,10 @@ def _check_database(settings: Settings) -> list[Finding]:
             findings.append(Finding(FAIL, "no accounts yet: set INITIAL_OWNER_PASSWORD and INITIAL_DEVELOPER_PASSWORD for the first start"))
     elif settings.initial_owner_password or settings.initial_developer_password:
         findings.append(Finding(WARN, "accounts exist, so INITIAL_*_PASSWORD is no longer used; remove it from .env"))
+    if users:
+        unchanged = _accounts_on_initial_password(database)
+        if unchanged:
+            findings.append(Finding(WARN, "still on their first password: " + ", ".join(unchanged) + " (change it in Settings, or python -m scripts.users reset-password)"))
     return findings
 
 

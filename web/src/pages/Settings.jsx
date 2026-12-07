@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AccountCard from '../components/AccountCard';
 import { useAutomation } from '../components/AutomationPrompt';
 import { Card, PageHeader } from '../components/ui';
 import { AUTOMATIONS } from '../utils/automation';
@@ -26,7 +27,7 @@ function Settings() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="ตั้งค่า" description="เลือกว่าเรื่องไหนให้ระบบจัดการ เรื่องไหนจัดการเอง ใช้เฉพาะบัญชีของคุณ" />
+      <PageHeader title="ตั้งค่า" description="เลือกว่าเรื่องไหนให้ระบบจัดการ เรื่องไหนจัดการเอง และจัดการรหัสผ่านของบัญชีคุณ" />
       <Card className="rise-in py-2">
         <h2 className="m-0 px-5 py-3 font-display text-lg font-bold">การทำงานอัตโนมัติ</h2>
         {Object.entries(AUTOMATIONS).map(([key, info]) => (
@@ -55,6 +56,7 @@ function Settings() {
           </div>
         ))}
       </Card>
+      <AccountCard onMessage={setMessage} />
       {message && (
         <p role="status" className="rise-in fixed right-6 bottom-6 z-[60] m-0 rounded-[18px] bg-insight px-4 py-3 text-sm font-medium text-insight-ink shadow-card">{message}</p>
       )}

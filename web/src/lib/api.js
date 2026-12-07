@@ -57,3 +57,20 @@ export async function login(username, password) {
   localStorage.setItem(tokenKey, data.access_token);
   return data;
 }
+
+/** Change your own password. Other sessions end; this one continues with the token returned. */
+export async function changePassword(currentPassword, newPassword) {
+  const data = await api('/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+  localStorage.setItem(tokenKey, data.access_token);
+  return data;
+}
+
+/** End every session of this account, this one included (for a lost phone or computer). */
+export async function logoutEverywhere() {
+  await api('/auth/logout-everywhere', { method: 'POST' });
+  clearToken();
+  window.location.assign('/');
+}

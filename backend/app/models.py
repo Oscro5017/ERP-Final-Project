@@ -39,6 +39,11 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(80), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(256))
     role: Mapped[Role] = mapped_column(SqlEnum(Role), default=Role.developer)
+    # A disabled account cannot log in, and its tokens stop working at once.
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"), nullable=False)
+    # Bumped on password change, reset, disable or "log out everywhere"; tokens carry it and must match.
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class SystemMeta(TimestampMixin, Base):

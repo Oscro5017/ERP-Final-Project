@@ -72,11 +72,13 @@ the `ENCRYPTION_KEY` reminder always shows.
 ## 2. Before opening the tunnel
 
 1. From Windows, reach the Pi over SSH only: `ssh -N -L 8000:127.0.0.1:8000 pi@pi.local`, then open `http://127.0.0.1:8000`.
-2. Log in as owner and developer and **change both passwords**.
-3. Remove `INITIAL_OWNER_PASSWORD` and `INITIAL_DEVELOPER_PASSWORD` from `.env`, then `sudo systemctl restart organic-farm`.
-4. Time a login. If it feels slow, lower `PASSWORD_HASH_ITERATIONS` (not below 100000); preflight prints the time one hash takes.
-5. `cd backend && ../.venv/bin/python -m scripts.check_decrypt ../erp.db` reports `fail=0` everywhere.
-6. `../.venv/bin/python -m scripts.db_backup create`, then `list` and `verify` on the new file.
+2. Log in as owner and developer and **change both passwords** in Settings (ตั้งค่า), card บัญชีของฉัน.
+3. Give every developer an account of their own and disable the shared one (section 8):
+   `scripts.users add <name> --role developer` for each, then `scripts.users disable developer`.
+4. Remove `INITIAL_OWNER_PASSWORD` and `INITIAL_DEVELOPER_PASSWORD` from `.env`, then `sudo systemctl restart organic-farm`.
+5. Time a login. If it feels slow, lower `PASSWORD_HASH_ITERATIONS` (not below 100000); preflight prints the time one hash takes.
+6. `cd backend && ../.venv/bin/python -m scripts.check_decrypt ../erp.db` reports `fail=0` everywhere.
+7. `../.venv/bin/python -m scripts.db_backup create`, then `list` and `verify` on the new file.
 
 ## 3. Cloudflare Tunnel
 
@@ -165,3 +167,58 @@ current database as `erp-pre-restore-*.db` in `BACKUP_DIR`.
 | Settings still sound | `cd backend && ../.venv/bin/python -m scripts.preflight` |
 | Scheduled jobs | `journalctl -u organic-farm \| grep "Registered scheduled job"` |
 | Tunnel | `systemctl status cloudflared` |
+| Accounts | `cd backend && ../.venv/bin/python -m scripts.users list` |
+
+## 8. Accounts
+
+One account per person: the farm owner as `owner`, each developer as `developer`. There is no
+sign-up page and no e-mail reset; accounts are managed here, on the Pi, by whoever can reach it
+over SSH or with its own keyboard and screen. The service can keep running.
+
+```bash
+cd /home/pi/erp-app/backend
+../.venv/bin/python -m scripts.users list
+../.venv/bin/python -m scripts.users add <name> --role developer       # asks for the password twice
+../.venv/bin/python -m scripts.users reset-password <name> --generate  # prints a new one, once
+../.venv/bin/python -m scripts.users disable <name>                    # also logs it out everywhere
+../.venv/bin/python -m scripts.users enable <name>
+../.venv/bin/python -m scripts.users logout <name>                     # lost phone or computer
+../.venv/bin/python -m scripts.users set-role <name> owner
+```
+
+- Passwords are at least 10 characters and must not contain the username. Each person changes
+  their own in Settings; that logs out their other devices.
+- A new phone or computer needs nothing but the username and password: no key lives on the device.
+- Forgotten password: someone who can reach the Pi runs `reset-password` and hands the new one over in person.
+- The last active owner cannot be disabled or turned into a developer.
+- Anyone with a shell on the Pi can reset any password and can read `ENCRYPTION_KEY` in `.env`.
+  That is expected: the app protects data from app users, not from whoever holds the Pi.
+
+## 9. Recovery kit and yearly drill
+
+Phones and computers get replaced; none of them hold anything the system needs. What cannot be
+replaced is `ENCRYPTION_KEY`: if the SSD dies and no copy of the key exists, every encrypted field
+in every backup is lost for good. Everything else can be rebuilt: `JWT_SECRET` can be regenerated
+(everyone logs in again), passwords can be reset, SSH keys can be re-added.
+
+**Recovery kit.** Print two copies on paper and keep them in two places (for example the owner's
+safe and a trusted family member). Fill it in by hand on the Pi; never type the key into chat, e-mail or a photo.
+
+| Item | Where it is written down |
+|---|---|
+| `ENCRYPTION_KEY` (the whole line from `.env`) | by hand, on the sheet |
+| Where the offsite backups are (USB drive, other computer) | on the sheet |
+| Pi user name and how to reach it (SSH address, or plug in a screen and keyboard) | on the sheet |
+| How to reset a password: section 8 of this runbook | on the sheet |
+| Who the developers are and how to contact them | on the sheet |
+
+Keep **at least two independent ways into the Pi**: each developer's own SSH key, plus the console
+(screen and keyboard, with the `pi` user's password kept in the kit). If one developer's laptop dies,
+the other adds the new key; if both are gone, the console still works.
+
+**Yearly drill** (about 20 minutes). On any computer other than the Pi:
+
+1. Copy the newest offsite backup and a checkout of this repository there.
+2. Make a `.env` with `ENCRYPTION_KEY` typed from the paper kit and `DATABASE_URL` pointing to a scratch copy.
+3. `cd backend && python -m scripts.db_backup verify <the backup>` must say the canary matches the key.
+4. Write the date of the drill on the kit. If step 3 fails, the key on paper is wrong: fix the kit now, while the Pi still works.

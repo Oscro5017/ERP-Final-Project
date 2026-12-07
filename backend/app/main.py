@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .database import Base, SessionLocal, engine
 from .logging_config import configure_logging
-from .migrations import migrate_activities, migrate_activity_records, migrate_crop_cycles, migrate_production_records, migrate_crop_type_product_mapping, migrate_customer_area_encryption, migrate_customer_contact_encryption, migrate_finance_entries, migrate_input_product_mapping, migrate_phase1c, migrate_phase1e, migrate_products_stock, migrate_rename_tasks_to_activities, migrate_stock_documents, migrate_system_meta, migrate_task_finance_fields, migrate_unified_insights
+from .migrations import migrate_activities, migrate_activity_records, migrate_crop_cycles, migrate_production_records, migrate_crop_type_product_mapping, migrate_customer_area_encryption, migrate_customer_contact_encryption, migrate_finance_entries, migrate_input_product_mapping, migrate_phase1c, migrate_phase1e, migrate_products_stock, migrate_rename_tasks_to_activities, migrate_stock_documents, migrate_system_meta, migrate_task_finance_fields, migrate_unified_insights, migrate_user_accounts
 from .routers import activities, auth, crop_cycles, customers, dashboard, finance, freshness, insights, notifications, preferences, products, reference, sales_orders, sensors, stock, suppliers, tasks, trade_documents, weather
 from .seed import seed_database, validate_production_default_passwords
 from .services.encryption_canary import ensure_encryption_canary
@@ -194,6 +194,8 @@ def log_registered_weather_jobs(target_scheduler) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = _app.state.settings
+    # Before anything selects User through the ORM, which now expects the new account columns.
+    migrate_user_accounts(engine)
     with SessionLocal() as db:
         validate_production_default_passwords(db, settings)
 

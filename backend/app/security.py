@@ -63,7 +63,8 @@ def password_hash_needs_upgrade(stored: str) -> bool:
 def create_access_token(user: User) -> str:
     settings = get_settings()
     expires = datetime.now(UTC) + timedelta(minutes=settings.jwt_expire_minutes)
-    return jwt.encode({"sub": str(user.id), "role": user.role.value, "exp": expires}, settings.jwt_secret, algorithm="HS256")
+    claims = {"sub": str(user.id), "role": user.role.value, "ver": user.token_version or 0, "exp": expires}
+    return jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
 
 
 def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:
@@ -72,11 +73,15 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
     try:
         payload = jwt.decode(credentials.credentials, get_settings().jwt_secret, algorithms=["HS256"])
         user_id = int(payload.get("sub", ""))
-    except (JWTError, ValueError):
+        # Tokens issued before token versions existed carry none; they count as version 0.
+        token_version = int(payload.get("ver", 0))
+    except (JWTError, ValueError, TypeError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    if not user.is_active or token_version != (user.token_version or 0):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session is no longer valid")
     return user
 
 
