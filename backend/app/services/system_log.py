@@ -52,6 +52,7 @@ TABLES = {
     "recommendations": "คำแนะนำ",
     "input_applications": "การใช้ปัจจัยการผลิต",
     "product_shelf_life": "อายุของสด",
+    "tables": "โต๊ะปลูก",
 }
 # Reading a reminder is not something the system did.
 _CREATE_ONLY = {"notifications"}
@@ -65,7 +66,7 @@ _STATUS_FIELD = {
     "recommendations": "status",
     "users": "is_active",
 }
-_VOID_FIELDS = ("deleted_at", "voided_at")
+_VOID_FIELDS = ("deleted_at", "voided_at", "retired_at")
 _QUIET_FIELDS = {"updated_at", "created_at"}
 
 STATUS_LABELS = {
@@ -80,6 +81,8 @@ STATUS_LABELS = {
     "users": {"true": "ใช้งานได้", "false": "ปิดใช้งาน"},
 }
 _VERBS = {"create": "สร้าง", "update": "แก้ไข", "void": "ยกเลิก", "delete": "ลบ"}
+# Where the general verb reads wrong, e.g. a table is taken out of use, not cancelled.
+_VERB_FOR = {("void", "tables"): "เลิกใช้", ("create", "tables"): "เพิ่ม"}
 
 # Scheduled jobs, by the label main.py logs them under.
 JOB_LABELS = {
@@ -106,7 +109,7 @@ _ACTION_WORDS = {
     "status": "เปลี่ยนสถานะ", "void": "ยกเลิก", "deliver": "ส่งของ", "close": "ปิด", "harvests": "บันทึกเก็บเกี่ยว",
     "planting": "สร้างรอบปลูก", "adjustments": "ปรับยอด", "inbound": "รับเข้า", "outbound": "ส่งออก",
     "waste": "บันทึกของเสีย", "change-password": "เปลี่ยนรหัสผ่าน", "logout-everywhere": "ออกจากระบบทุกเครื่อง",
-    "expiry": "แก้วันหมดอายุ", "sync-yesterday": "ดึงข้อมูล",
+    "expiry": "แก้วันหมดอายุ", "sync-yesterday": "ดึงข้อมูล", "retire": "เลิกใช้", "restore": "นำกลับมาใช้",
 }
 _METHOD_VERBS = {"POST": "บันทึก", "PUT": "ตั้งค่า", "PATCH": "แก้ไข", "DELETE": "ลบ"}
 
@@ -276,7 +279,7 @@ def summarize(changes: list[dict]) -> list[str]:
     for action in ("create", "update", "void", "delete"):
         for (kind, table), count in counts.items():
             if kind == action:
-                lines.append(f"{_VERBS[action]}{TABLES[table]} {count} รายการ")
+                lines.append(f"{_VERB_FOR.get((action, table), _VERBS[action])}{TABLES[table]} {count} รายการ")
     if len(status_lines) > 6:
         status_lines = status_lines[:5] + [f"และเปลี่ยนสถานะอีก {len(status_lines) - 5} รายการ"]
     return status_lines + lines

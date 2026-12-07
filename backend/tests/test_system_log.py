@@ -134,6 +134,7 @@ def test_merge_keeps_create_and_drops_rows_made_and_removed():
     ("request", "POST /crop-cycles/{cycle_id}/harvests", "บันทึกเก็บเกี่ยว"),
     ("request", "DELETE /crop-cycles/harvests/{entry_id}", "ลบบันทึกเก็บเกี่ยว"),
     ("request", "POST /trade/documents/{document_id}/void", "ยกเลิก (เอกสารรับเข้า-ส่งออก)"),
+    ("request", "POST /tables/{table_id}/retire", "เลิกใช้ (โต๊ะปลูก)"),
     ("job", "crop stage update", "เลื่อนระยะรอบปลูกตามวัน"),
 ])
 def test_titles(source, action, title):
@@ -187,3 +188,8 @@ def test_old_job_events_are_pruned(setup):
         pass
     with SessionLocal() as db:
         assert len(db.scalars(select(SystemEvent)).all()) == 1
+
+
+def test_tables_read_as_added_and_retired():
+    changes = [{"table": "tables", "id": 51, "action": "create"}, {"table": "tables", "id": 3, "action": "void"}]
+    assert system_log.summarize(changes) == ["เพิ่มโต๊ะปลูก 1 รายการ", "เลิกใช้โต๊ะปลูก 1 รายการ"]
