@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Batch, CropCycle, CropType, CycleStatus, Product, Table
+from ..models import DEFAULT_TABLE_CAPACITY, Batch, CropCycle, CropType, CycleStatus, Product, Table, utc_now
 from ..schemas import (
     BatchResponse, CropTypeProductMappingUpdate, CropTypeResponse, CropTypeUpdate, TableBoardResponse, TableCycleResponse,
-    TableResponse, TableUpdate,
+    TableCreate, TableResponse, TableUpdate,
 )
 from ..security import get_current_user
 from ..services.crop_cycle_stock import sync_crop_cycle_harvest_stock
@@ -20,8 +20,55 @@ router = APIRouter(tags=["reference"])
 
 
 @router.get("/tables", response_model=list[TableResponse])
-def list_tables(db: Session = Depends(get_db), _=Depends(get_current_user)):
-    return db.scalars(select(Table).order_by(Table.table_number)).all()
+def list_tables(include_retired: bool = False, db: Session = Depends(get_db), _=Depends(get_current_user)):
+    query = select(Table).order_by(Table.table_number)
+    if not include_retired:
+        query = query.where(Table.retired_at.is_(None))
+    return db.scalars(query).all()
+
+
+@router.post("/tables", response_model=TableResponse, status_code=201)
+def create_table(payload: TableCreate, db: Session = Depends(get_db), _=Depends(get_current_user)):
+    """Add a table. Numbers count retired tables too, so a new table never takes an old table's number."""
+    number = payload.table_number or (db.scalar(select(func.max(Table.table_number))) or 0) + 1
+    if db.scalar(select(Table.id).where(Table.table_number == number)):
+        raise HTTPException(status_code=409, detail=f"Table {number} already exists")
+    table = Table(table_number=number, capacity_plants=payload.capacity_plants or DEFAULT_TABLE_CAPACITY)
+    db.add(table)
+    replan_open_orders(db)  # more room for open orders
+    db.commit()
+    return table
+
+
+def _table(db: Session, table_id: int) -> Table:
+    table = db.get(Table, table_id)
+    if table is None:
+        raise HTTPException(status_code=404, detail="Table not found")
+    return table
+
+
+@router.post("/tables/{table_id}/retire", response_model=TableResponse)
+def retire_table(table_id: int, db: Session = Depends(get_db), _=Depends(get_current_user)):
+    """Take a table out of use. Refused while anything grows on it or it still waits to be cleaned."""
+    table = _table(db, table_id)
+    if table.retired_at is None:
+        space = next((space for space in table_spaces(db) if space.table.id == table.id), None)
+        if space is not None and space.cycles:
+            raise HTTPException(status_code=409, detail="Table still has a crop or waits for cleaning")
+        table.retired_at = utc_now()
+        replan_open_orders(db)  # order plans may have counted on this table's room
+        db.commit()
+    return table
+
+
+@router.post("/tables/{table_id}/restore", response_model=TableResponse)
+def restore_table(table_id: int, db: Session = Depends(get_db), _=Depends(get_current_user)):
+    table = _table(db, table_id)
+    if table.retired_at is not None:
+        table.retired_at = None
+        replan_open_orders(db)
+        db.commit()
+    return table
 
 
 @router.get("/tables/board", response_model=list[TableBoardResponse])
@@ -59,9 +106,7 @@ def table_board(db: Session = Depends(get_db), _=Depends(get_current_user)):
 
 @router.patch("/tables/{table_id}", response_model=TableResponse)
 def update_table(table_id: int, payload: TableUpdate, db: Session = Depends(get_db), _=Depends(get_current_user)):
-    table = db.get(Table, table_id)
-    if table is None:
-        raise HTTPException(status_code=404, detail="Table not found")
+    table = _table(db, table_id)
     table.capacity_plants = payload.capacity_plants
     db.commit()
     return table

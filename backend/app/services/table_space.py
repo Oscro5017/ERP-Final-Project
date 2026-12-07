@@ -79,7 +79,7 @@ def _cleaned_cycles(db: Session, cycles: list[CropCycle]) -> set[int]:
 
 
 def table_spaces(db: Session) -> list[TableSpace]:
-    tables = db.scalars(select(Table).order_by(Table.table_number)).all()
+    tables = db.scalars(select(Table).where(Table.retired_at.is_(None)).order_by(Table.table_number)).all()
     spaces = {table.id: TableSpace(table) for table in tables}
     cycles = db.scalars(select(CropCycle).where(CropCycle.deleted_at.is_(None)).order_by(CropCycle.nursery_start, CropCycle.id)).all()
     cleaned = _cleaned_cycles(db, cycles)

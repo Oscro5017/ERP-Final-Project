@@ -59,6 +59,8 @@ class Table(Base):
     capacity_plants: Mapped[int] = mapped_column(
         Integer, default=DEFAULT_TABLE_CAPACITY, server_default=str(DEFAULT_TABLE_CAPACITY), nullable=False
     )
+    # A table taken out of use is hidden from the board and planning but kept, so past cycles still point at it.
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Batch(Base):

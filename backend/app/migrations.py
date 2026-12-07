@@ -776,6 +776,8 @@ def migrate_activities(engine: Engine) -> None:
             table_columns = {column["name"] for column in inspect(connection).get_columns("tables")}
             if "capacity_plants" not in table_columns:
                 connection.execute(text("ALTER TABLE tables ADD COLUMN capacity_plants INTEGER NOT NULL DEFAULT 200"))
+            if "retired_at" not in table_columns:
+                connection.execute(text("ALTER TABLE tables ADD COLUMN retired_at DATETIME"))
 
 
 def _backfill_activity_kinds(connection) -> None:

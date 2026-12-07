@@ -259,3 +259,22 @@ def test_activity_stock_source_is_used_for_seeds(env):
     new_cycle(env, seed_count=10)
     with env.Session() as db:
         assert db.scalar(select(StockMovement.source_type).where(StockMovement.product_id == 2, StockMovement.quantity_delta < 0)) == ACTIVITY
+
+
+def test_harvest_list_across_cycles_marks_the_closing_pick_and_filters_by_date(env):
+    cycle = new_cycle(env)
+    env.post(f"/crop-cycles/{cycle['id']}/status", json={"status": "bushed", "on_date": "2026-11-11", "plant_count": 190})
+    env.post(f"/crop-cycles/{cycle['id']}/harvests", json={"harvested_on": "2026-12-10", "quantity_kg": 4})
+    env.post(f"/crop-cycles/{cycle['id']}/harvests", json={"harvested_on": "2026-12-12", "quantity_kg": 2.5, "final": True})
+
+    rows = env.get("/crop-cycles/harvests").json()
+    assert [(r["harvested_on"], r["quantity_kg"], r["final"]) for r in rows] == [
+        ("2026-12-12", 2.5, True), ("2026-12-10", 4.0, False),
+    ]
+    assert (rows[0]["table_number"], rows[0]["crop_name"], rows[0]["cycle_code"]) == (1, "คะน้า", cycle["cycle_code"])
+
+    only_first = env.get("/crop-cycles/harvests?from=2026-12-01&to=2026-12-11").json()
+    assert [(r["quantity_kg"], r["final"]) for r in only_first] == [(4.0, False)]
+
+    env.delete(f"/crop-cycles/harvests/{rows[1]['id']}")
+    assert [r["quantity_kg"] for r in env.get("/crop-cycles/harvests").json()] == [2.5]
