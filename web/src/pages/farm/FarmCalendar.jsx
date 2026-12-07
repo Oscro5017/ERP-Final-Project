@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Cloud, CloudFog, CloudLightning, CloudRain, CloudSun,
+  AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Cloud,
   Droplets, Lock, Sprout, Sun, Thermometer,
 } from 'lucide-react';
 import { api, getRole } from '../../lib/api';
 import { fetchAll } from '../../lib/lookups';
 import { getLocalDateString } from '../../utils/dateUtils';
+import { weatherMood } from '../../utils/weatherMood';
 import {
   ISO_DAY, daysBetween, monthGridDays, monthStart, parseDay, relativeDayLabel, shiftMonth,
 } from '../../utils/calendarDays';
@@ -49,15 +50,6 @@ const STATUS = {
 const statusOf = (task, today) => (task.status === 'pending' && task.due_date < today ? STATUS.missed : STATUS[task.status] || STATUS.pending);
 
 const RAIN_MM = 1; // a day with at least this much rain counts as a rain day
-
-function weatherIcon(condition = '', rainfall = 0) {
-  if (condition.includes('พายุ')) return CloudLightning;
-  if (condition.includes('ฝน') || rainfall >= RAIN_MM) return CloudRain;
-  if (condition.includes('หมอก')) return CloudFog;
-  if (condition.includes('แจ่มใส')) return Sun;
-  if (condition.includes('โปร่ง') || condition.includes('บางส่วน')) return CloudSun;
-  return Cloud;
-}
 
 const round = (value) => Math.round(Number(value));
 const sumAmounts = (entries, direction) => entries
@@ -273,7 +265,8 @@ function FarmCalendar() {
 function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
   const date = parseDay(iso);
   const weather = info?.weather || info?.forecast;
-  const WeatherIcon = weather ? weatherIcon(weather.condition, weather.rainfall) : null;
+  const mood = weather ? weatherMood(weather) : null;
+  const WeatherIcon = mood?.Icon;
   const tasks = info?.tasks || [];
   const milestones = info?.milestones || [];
   const count = tasks.length + milestones.length;
@@ -309,8 +302,8 @@ function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
           {date.getDate()}
         </span>
         {WeatherIcon && (
-          <span className={`flex items-center gap-0.5 text-xs ${isSelected ? '' : 'text-muted'} ${info?.weather ? '' : 'opacity-70'}`}>
-            <WeatherIcon size={14} aria-hidden="true" />
+          <span className={`flex items-center gap-0.5 text-xs ${mood.className} ${isSelected ? '' : 'text-muted'} ${info?.weather ? '' : 'opacity-70'}`}>
+            <WeatherIcon size={14} aria-hidden="true" className={isSelected ? '' : 'text-wx-ink'} />
             <span className="hidden @md:inline">{round(weather.temp_max)}°</span>
           </span>
         )}
@@ -414,19 +407,19 @@ function DayWeather({ iso, today, log, forecast, loading }) {
       </p>
     );
   }
-  const Icon = weatherIcon(weather.condition, weather.rainfall);
+  const { Icon, className: moodClass } = weatherMood(weather);
   return (
-    <section aria-label="สภาพอากาศ" className="flex items-center gap-4 rounded-[18px] bg-track px-4 py-3.5">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface text-accent shadow-raised">
+    <section aria-label="สภาพอากาศ" className={`flex items-center gap-4 rounded-[18px] bg-wx px-4 py-3.5 ${moodClass}`}>
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface text-wx-ink shadow-raised">
         <Icon size={28} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="font-display text-[34px] font-bold leading-none tracking-[-1px]">{round(weather.temp_max)}°</span>
-          <span className="text-sm text-muted">ต่ำสุด {round(weather.temp_min)}°</span>
+          <span className="text-sm text-wx-ink">ต่ำสุด {round(weather.temp_min)}°</span>
         </div>
         <p className="m-0 mt-1 truncate text-sm font-medium">{weather.condition}</p>
-        <p className="m-0 mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
+        <p className="m-0 mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-wx-ink">
           <span className="inline-flex items-center gap-1"><Droplets size={13} aria-hidden="true" />ฝน {Number(weather.rainfall).toLocaleString('th-TH', { maximumFractionDigits: 1 })} มม.</span>
           <span className="inline-flex items-center gap-1"><Thermometer size={13} aria-hidden="true" />ชื้น {round(weather.humidity)}%</span>
           <span>{log ? 'บันทึกย้อนหลัง' : 'พยากรณ์'}</span>

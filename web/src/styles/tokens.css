@@ -32,6 +32,7 @@
   /* เฉดเขียว (สถานะโต๊ะ / กราฟ) */
   --green-1: #DCE6D6;                     /* อนุบาล, tint อ่อน */
   --green-2: #9DBBA5;                     /* สร้างพุ่ม, แท่งกราฟรอง */
+  --on-green-2: #1F2B23;
   --track: #ECE8DC;                       /* ว่าง, ราง progress */
 
   /* ทราย / เตือน */
@@ -54,10 +55,30 @@
   --chip-bg: #F3EBD2;
   --chip-ink: #4E3D1A;
 
+  /* สีตามสภาพอากาศ (5 อารมณ์) — ใช้ผ่านคลาส .wx-sun/.wx-partly/.wx-cloud/.wx-rain/.wx-storm
+     bg/ink = ช่องไอคอน (≥4.5:1) · icon = ไอคอนบนแถบพยากรณ์ในการ์ดอากาศ
+     sky = พื้นการ์ดอากาศ: แสงเรืองมุมขวาบน + ไล่ 3 จุดจากซ้ายบน (เข้มสุด ใต้ตัวหนังสือ) ไปขวาล่าง (สว่าง ใต้แถบพยากรณ์ที่มีพื้นเข้มรองอยู่) · c1 = วงมุมขวาบน · c2 = วงมุมซ้ายล่าง */
+  --wx-sun-bg: #FBE6B4;    --wx-sun-ink: #8A4A06;    --wx-sun-icon: #FFD45C;
+  --wx-sun-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,205,100,0.38) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #154D85 0%, #1C5E9E 40%, #4F97D0 100%);
+  --wx-sun-c1: #FFC642;    --wx-sun-c2: #E07A2E;
+  --wx-partly-bg: #DCEAF6; --wx-partly-ink: #1E5884; --wx-partly-icon: #FCE3A0;
+  --wx-partly-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,230,160,0.26) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #214F78 0%, #2A618E 40%, #6F9CBF 100%);
+  --wx-partly-c1: #F2D27C; --wx-partly-c2: #5F88AE;
+  --wx-cloud-bg: #E3E7EB;  --wx-cloud-ink: #46525E;  --wx-cloud-icon: #E4E9EE;
+  --wx-cloud-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #424F5B 0%, #4D5A67 40%, #8794A0 100%);
+  --wx-cloud-c1: #A7B2BD;  --wx-cloud-c2: #6F7C89;
+  --wx-rain-bg: #D6E1EB;   --wx-rain-ink: #2C4A64;   --wx-rain-icon: #BFD8F0;
+  --wx-rain-sky: radial-gradient(85% 70% at 100% 0%, rgba(200,225,250,0.16) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #2D4660 0%, #36536E 40%, #6F8BA5 100%);
+  --wx-rain-c1: #8AA4BC;   --wx-rain-c2: #56718B;
+  --wx-storm-bg: #E3DDF2;  --wx-storm-ink: #4A3A7C;  --wx-storm-icon: #D8CCFF;
+  --wx-storm-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,215,100,0.20) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #251F47 0%, #352C5E 40%, #6A55A0 100%);
+  --wx-storm-c1: #E2BE4E;  --wx-storm-c2: #8E6FC9;
+
   /* การ์ดคำแนะนำ (เข้ม) */
   --insight-bg: #2A4134;
   --insight-ink: #F6F3EA;
   --insight-muted: #BFCBBF;
+  --insight-border: transparent;
   --pill: #D3E3BE;                        /* ปุ่ม/ป้ายบนพื้นเข้ม */
   --pill-ink: #1F2B23;
   --ghost-border: #4A6152;
@@ -89,33 +110,35 @@
 }
 
 [data-theme="dark"] {
-  --bg: #111712;
+  /* ชั้นยิ่งสูงยิ่งสว่าง: พื้นหน้าเกือบดำ < แผงเมนู (มีเส้นขอบบางในเงา) < การ์ด < ของในการ์ด */
+  --bg: #121813;
   --bg-grad:
-    radial-gradient(130% 55% at 100% 0%, #1E3125 0%, rgba(30,49,37,0) 65%),
-    radial-gradient(110% 50% at 0% 100%, #24211A 0%, rgba(36,33,26,0) 60%),
-    linear-gradient(180deg, #131A15 0%, #0F1410 100%);
-  --surface: #1A221C;
-  --border: #29332B;
-  --veil: rgba(17,23,18,0.6);
+    radial-gradient(130% 55% at 100% 0%, #1C2C21 0%, rgba(28,44,33,0) 65%),
+    radial-gradient(110% 50% at 0% 100%, #221F18 0%, rgba(34,31,24,0) 60%),
+    linear-gradient(180deg, #141B16 0%, #0F1410 100%);
+  --surface: #28332B;
+  --border: #3C483F;
+  --veil: rgba(18,24,19,0.6);
 
   --ink: #E6EBE3;
-  --muted: #A2ADA3;
+  --muted: #A7B2A8;
 
   --primary: #CFE3B4;
-  --on-primary: #111712;
-  --accent: #86BB98;
-  --on-accent: #111712;
+  --on-primary: #121813;
+  --accent: #8FD0A4;
+  --on-accent: #121813;
 
-  --green-1: #2C3B30;
-  --green-2: #4F7A5E;
-  --track: #252C26;
+  --green-1: #38603F;
+  --green-2: #6FA582;
+  --on-green-2: #10170F;
+  --track: #323D35;
 
-  --sand: #2E2A1F;
-  --sand-ink: #E3CF9E;
-  --sand-bar: #8C7C4A;
-  --warn-bg: #2B271C;
-  --warn-ink: #E3CF9E;
-  --low: #E89A7E;
+  --sand: #463A26;
+  --sand-ink: #EBD49B;
+  --sand-bar: #C29A4E;
+  --warn-bg: #51401B;
+  --warn-ink: #F2D88F;
+  --low: #F0A287;
   --dot: #D9725B;
   --ring: #E6C46A;
 
@@ -128,24 +151,41 @@
   --chip-bg: #3A3322;
   --chip-ink: #EAD9A8;
 
-  --insight-bg: #213529;
-  --insight-ink: #EEF2EA;
-  --insight-muted: #A9B8AC;
-  --pill: #CFE3B4;
-  --pill-ink: #111712;
-  --ghost-border: #3E5545;
+  --wx-sun-bg: #46350F;    --wx-sun-ink: #F4C35E;    --wx-sun-icon: #FFD45C;
+  --wx-sun-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,190,80,0.22) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #0F3355 0%, #154270 40%, #2E6A9E 100%);
+  --wx-sun-c1: #D49A2C;    --wx-sun-c2: #B0602A;
+  --wx-partly-bg: #1B3D5A; --wx-partly-ink: #8CC4EC; --wx-partly-icon: #FCE3A0;
+  --wx-partly-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,220,140,0.14) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #13314B 0%, #1A3E5C 40%, #3B6283 100%);
+  --wx-partly-c1: #A88E4C; --wx-partly-c2: #3F6482;
+  --wx-cloud-bg: #2F373F;  --wx-cloud-ink: #B9C3CD;  --wx-cloud-icon: #E4E9EE;
+  --wx-cloud-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #232B33 0%, #2B343D 40%, #4A5560 100%);
+  --wx-cloud-c1: #56626E;  --wx-cloud-c2: #3A444E;
+  --wx-rain-bg: #243C54;   --wx-rain-ink: #9DBAD6;   --wx-rain-icon: #BFD8F0;
+  --wx-rain-sky: radial-gradient(85% 70% at 100% 0%, rgba(170,205,240,0.10) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #172636 0%, #1D3145 40%, #3A5670 100%);
+  --wx-rain-c1: #46667F;   --wx-rain-c2: #2E4A62;
+  --wx-storm-bg: #322A52;  --wx-storm-ink: #C6B8F0;  --wx-storm-icon: #D8CCFF;
+  --wx-storm-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,210,90,0.12) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #1A1630 0%, #241D42 40%, #43357A 100%);
+  --wx-storm-c1: #B08F32;  --wx-storm-c2: #5B4A96;
 
-  --nav-bg: #0B100C;
-  --nav-grad: linear-gradient(180deg, #121A14 0%, #090D0A 100%);
+  --insight-bg: #1D4542;
+  --insight-ink: #EEF2EA;
+  --insight-muted: #B5CFCB;
+  --insight-border: #2F6662;
+  --pill: #CFE3B4;
+  --pill-ink: #121813;
+  --ghost-border: #3F6A66;
+
+  --nav-bg: #1C251F;
+  --nav-grad: linear-gradient(180deg, #202A23 0%, #19211B 100%);
   --nav-icon: #A9B5AB;
   --nav-ink: #EEF2EA;
   --nav-active: #CFE3B4;
-  --nav-active-ink: #111712;
+  --nav-active-ink: #121813;
 
   --shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -10px rgba(0,0,0,0.65);
   --shadow-sm: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 10px -4px rgba(0,0,0,0.6);
   --sunken: inset 0 2px 6px rgba(0,0,0,0.5);
-  --nav-shadow: 0 20px 40px -16px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05);
+  --nav-shadow: 0 20px 40px -16px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.06);
 }
 
 /* ให้ Tailwind v4 สร้าง utility จาก token: bg-surface, text-muted, shadow-card, rounded-card ฯลฯ */
@@ -161,6 +201,7 @@
   --color-on-accent: var(--on-accent);
   --color-green-1: var(--green-1);
   --color-green-2: var(--green-2);
+  --color-on-green-2: var(--on-green-2);
   --color-track: var(--track);
   --color-sand: var(--sand);
   --color-sand-ink: var(--sand-ink);
@@ -171,6 +212,10 @@
   --color-insight: var(--insight-bg);
   --color-insight-ink: var(--insight-ink);
   --color-insight-muted: var(--insight-muted);
+  --color-insight-line: var(--insight-border);
+  --color-wx: var(--wx-bg);
+  --color-wx-ink: var(--wx-ink);
+  --color-wx-icon: var(--wx-icon);
   --color-pill: var(--pill);
   --color-pill-ink: var(--pill-ink);
   --color-nav: var(--nav-bg);
@@ -200,3 +245,10 @@
 /* พื้นหลังหน้า */
 .app-bg { background: var(--bg-grad); color: var(--ink); font-family: var(--font-body); }
 .nav-panel { background: var(--nav-grad); box-shadow: var(--nav-shadow); }
+
+/* อารมณ์สภาพอากาศ: ใส่คลาสนี้ที่ตัวห่อ แล้วใช้ bg-wx / text-wx-ink / text-wx-icon ข้างใน (utils/weatherMood.js เลือกให้) */
+.wx-sun    { --wx-bg: var(--wx-sun-bg);    --wx-ink: var(--wx-sun-ink);    --wx-icon: var(--wx-sun-icon);    --wx-sky: var(--wx-sun-sky);    --wx-c1: var(--wx-sun-c1);    --wx-c2: var(--wx-sun-c2); }
+.wx-partly { --wx-bg: var(--wx-partly-bg); --wx-ink: var(--wx-partly-ink); --wx-icon: var(--wx-partly-icon); --wx-sky: var(--wx-partly-sky); --wx-c1: var(--wx-partly-c1); --wx-c2: var(--wx-partly-c2); }
+.wx-cloud  { --wx-bg: var(--wx-cloud-bg);  --wx-ink: var(--wx-cloud-ink);  --wx-icon: var(--wx-cloud-icon);  --wx-sky: var(--wx-cloud-sky);  --wx-c1: var(--wx-cloud-c1);  --wx-c2: var(--wx-cloud-c2); }
+.wx-rain   { --wx-bg: var(--wx-rain-bg);   --wx-ink: var(--wx-rain-ink);   --wx-icon: var(--wx-rain-icon);   --wx-sky: var(--wx-rain-sky);   --wx-c1: var(--wx-rain-c1);   --wx-c2: var(--wx-rain-c2); }
+.wx-storm  { --wx-bg: var(--wx-storm-bg);  --wx-ink: var(--wx-storm-ink);  --wx-icon: var(--wx-storm-icon);  --wx-sky: var(--wx-storm-sky);  --wx-c1: var(--wx-storm-c1);  --wx-c2: var(--wx-storm-c2); }

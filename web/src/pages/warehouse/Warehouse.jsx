@@ -1,20 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import SectionTabs from '../../components/SectionTabs';
+import { sectionById } from '../../components/sections';
 import FreshStock from './FreshStock';
 import Products from './Products';
 import Stock from './Stock';
 import TradeDocuments from './TradeDocuments';
 
-const tabs = [
-  ['/warehouse/items', 'รายการของ'],
-  ['/warehouse/fresh', 'ของสด'],
-  ['/warehouse/documents', 'รับเข้า-ส่งออก'],
-  ['/warehouse/history', 'ประวัติ'],
-];
+const { tabs } = sectionById('warehouse');
 
 function Warehouse() {
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <SectionTabs label="คลัง" tabs={tabs} />
       <Routes>
         <Route path="items" element={<Products />} />

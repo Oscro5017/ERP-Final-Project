@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Cloud, CloudDrizzle, CloudLightning, CloudRain, CloudSun, Droplets, RotateCw, ShieldCheck, Sun } from 'lucide-react';
+import { CloudRain, Droplets, RotateCw, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatThaiWeekdayDate } from '../utils/dateUtils';
+import { weatherMood } from '../utils/weatherMood';
 import { useTokens } from '../lib/useTokens';
 import LineChart from './charts/LineChart';
 import WeatherHero from './WeatherHero';
 import { Card, LegendDot, buttonClass } from './ui';
-
-function WeatherIcon({ code, size = 20 }) {
-  const Icon = code === 0 ? Sun
-    : code <= 3 ? CloudSun
-      : code >= 95 ? CloudLightning
-        : code >= 61 ? CloudRain
-          : code >= 51 ? CloudDrizzle
-            : Cloud;
-  return <Icon size={size} aria-hidden="true" />;
-}
 
 /** Forecast section of the weather page: hero for today, the week as rows, and a temperature trend. */
 export default function WeatherWidget({ onToast, onSyncSuccess }) {
@@ -57,8 +48,8 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
   const chartData = {
     labels: forecast.map((day) => formatThaiWeekdayDate(day.date)),
     datasets: [
-      { label: 'สูงสุด', data: forecast.map((day) => day.temp_max), borderColor: tokens.sandBar, backgroundColor: tokens.sandBar, pointRadius: 3, tension: 0.35 },
-      { label: 'ต่ำสุด', data: forecast.map((day) => day.temp_min), borderColor: tokens.accent, backgroundColor: tokens.accent, pointRadius: 3, tension: 0.35 },
+      { label: 'สูงสุด', data: forecast.map((day) => day.temp_max), borderColor: tokens.wxSunC2, backgroundColor: tokens.wxSunC2, pointRadius: 3, tension: 0.35 },
+      { label: 'ต่ำสุด', data: forecast.map((day) => day.temp_min), borderColor: tokens.wxPartlyInk, backgroundColor: tokens.wxPartlyInk, pointRadius: 3, tension: 0.35 },
     ],
   };
 
@@ -88,17 +79,18 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
             <ul className="m-0 list-none p-0">
               {forecast.map((day, index) => {
                 const rainy = day.rainfall >= 1;
+                const mood = weatherMood(day);
                 return (
-                  <li key={day.date} className={`flex items-center gap-3 px-5 py-2.5 ${index ? 'border-t border-line' : ''}`}>
-                    <span className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-tile ${rainy ? 'bg-green-1 text-accent' : 'bg-sand text-sand-ink'}`}>
-                      <WeatherIcon code={day.weather_code} size={18} />
+                  <li key={day.date} className={`flex items-center gap-3 px-5 py-2.5 ${mood.className} ${index ? 'border-t border-line' : ''}`}>
+                    <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-tile bg-wx text-wx-ink">
+                      <mood.Icon size={18} aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold">{index === 0 ? 'วันนี้' : formatThaiWeekdayDate(day.date)}</span>
                       <span className="block text-[13px] text-muted">{day.condition}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end text-[13px]">
-                      <span className={`inline-flex items-center gap-1 ${rainy ? 'font-semibold text-accent' : 'text-muted'}`}><CloudRain size={13} aria-hidden="true" />{day.rainfall} มม.</span>
+                      <span className={`inline-flex items-center gap-1 ${rainy ? 'font-semibold text-[var(--wx-rain-ink)]' : 'text-muted'}`}><CloudRain size={13} aria-hidden="true" />{day.rainfall} มม.</span>
                       <span className="inline-flex items-center gap-1 text-muted"><Droplets size={13} aria-hidden="true" />{Math.round(day.humidity)}%</span>
                     </span>
                     <span className="w-16 shrink-0 text-right">
@@ -118,8 +110,8 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h3 className="m-0 font-display text-lg font-bold">แนวโน้มอุณหภูมิ</h3>
             <div className="flex gap-4 text-[13px] text-muted">
-              <LegendDot color="var(--sand-bar)">สูงสุด</LegendDot>
-              <LegendDot color="var(--accent)">ต่ำสุด</LegendDot>
+              <LegendDot color="var(--wx-sun-c2)">สูงสุด</LegendDot>
+              <LegendDot color="var(--wx-partly-ink)">ต่ำสุด</LegendDot>
             </div>
           </div>
           <div className="h-52">

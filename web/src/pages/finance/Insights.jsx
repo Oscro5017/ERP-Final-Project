@@ -353,7 +353,7 @@ function Insights() {
                       aria-label="ทำเครื่องหมายว่าเสร็จสิ้น"
                       className={`inline-flex items-center gap-1 border px-2.5 text-xs font-medium transition rounded-full min-h-9 justify-center shadow-raised ${
                         item.status === 'done'
-                          ? 'border-line bg-green-1 text-muted'
+                          ? 'border-line bg-green-1 text-ink'
                           : 'border-line bg-surface text-accent hover:bg-green-1'
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >

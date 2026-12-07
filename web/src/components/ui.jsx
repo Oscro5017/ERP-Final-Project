@@ -48,7 +48,7 @@ export function ShareBar({ parts, label, className = 'h-3.5' }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   const summary = parts.map((part) => `${part.label} ${part.value}`).join(', ');
   return (
-    <div role="img" aria-label={`${label}: ${summary}`} className={`flex gap-[3px] ${className}`}>
+    <div role="img" aria-label={`${label}: ${summary}`} className={`reveal-x flex gap-[3px] ${className}`}>
       {total === 0
         ? <span className="flex-1 rounded-[5px] bg-track" />
         : parts.filter((part) => part.value > 0).map((part) => (

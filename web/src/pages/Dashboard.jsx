@@ -6,7 +6,8 @@ import { Card, CardTitle, LegendDot, PageHeader, ShareBar, buttonClass } from '.
 import WeatherHero from '../components/WeatherHero';
 import TaskWidget from '../components/TaskWidget';
 import Toast from '../components/Toast';
-import { formatMoney, formatQuantity } from '../utils/format';
+import { CountUp } from '../components/motion';
+import { formatMoney } from '../utils/format';
 import { getLocalDateString, getRelativeDayLabel } from '../utils/dateUtils';
 import { MASKED_NUMBER, MASKED_TEXT, readAmount } from '../utils/masking';
 
@@ -25,7 +26,7 @@ const rise = (index) => ({ style: { animationDelay: `${index * 45}ms` } });
 function Money({ amount }) {
   const { value, isMasked } = readAmount(amount);
   if (isMasked) return <span title="ปิดไว้สำหรับนักพัฒนา">{MASKED_NUMBER}</span>;
-  return <>{value === null ? '—' : formatMoney(value)}</>;
+  return value === null ? '—' : <CountUp value={value} format={formatMoney} />;
 }
 
 function Dashboard() {
@@ -97,7 +98,7 @@ function Dashboard() {
         <Card {...rise(1)} className="rise-in flex flex-col justify-between gap-3 p-5">
           <span className="text-sm text-muted">พร้อมเก็บเกี่ยว</span>
           <span className="font-display text-[52px] font-bold leading-none text-accent">
-            {summary ? ready : '—'}
+            {summary ? <CountUp value={ready} /> : '—'}
             <span className="text-base font-medium text-muted"> / {summary ? activeCycles : '—'} รอบที่ปลูกอยู่</span>
           </span>
           <ShareBar parts={parts} label="รอบปลูกตามระยะ" />
@@ -142,14 +143,14 @@ function Dashboard() {
 
         <Card {...rise(4)} className="rise-in flex flex-col gap-2 p-5">
           <span className="text-sm text-muted">รายการในคลัง</span>
-          <span className="font-display text-[34px] font-bold leading-tight">{summary ? formatQuantity(summary.product_count) : '—'}<span className="text-base font-medium text-muted"> รายการ</span></span>
+          <span className="font-display text-[34px] font-bold leading-tight">{summary ? <CountUp value={Number(summary.product_count)} /> : '—'}<span className="text-base font-medium text-muted"> รายการ</span></span>
           {summary?.negative_product_count > 0
             ? <span className="text-[13px] font-semibold text-low">ยอดติดลบ {summary.negative_product_count} รายการ</span>
             : <span className="text-[13px] text-muted">ไม่มีรายการยอดติดลบ</span>}
           <Link to="/warehouse/items" className="mt-auto text-sm font-semibold text-accent hover:underline">ไปที่คลัง</Link>
         </Card>
 
-        <section {...rise(5)} className="rise-in flex flex-col gap-3 rounded-card bg-insight p-5 text-insight-ink shadow-card md:col-span-2">
+        <section {...rise(5)} className="rise-in flex flex-col gap-3 rounded-card border border-insight-line bg-insight p-5 text-insight-ink shadow-card md:col-span-2">
           <div className="flex items-center gap-2">
             <span className="rounded-[10px] bg-pill px-2.5 py-0.5 text-xs font-semibold text-pill-ink">คำแนะนำ</span>
             <span className="text-[13px] text-insight-muted">{insight?.source === 'rule' ? 'จากกฎของระบบ' : 'จากระบบคำแนะนำ'}</span>

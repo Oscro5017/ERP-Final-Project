@@ -1,6 +1,6 @@
 // Light/dark theme. The choice ('system' | 'light' | 'dark') is kept in localStorage and
 // applied as data-theme on <html>; index.html applies it before the first paint.
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 const KEY = 'theme';
 const media = () => window.matchMedia('(prefers-color-scheme: dark)');
@@ -25,20 +25,37 @@ export function applyTheme(mode) {
   }
 }
 
-/** [mode, setMode]: the saved choice, applied to the page and followed when the OS theme changes. */
-export function useThemeMode() {
-  const [mode, setMode] = useState(readThemeMode);
+// One shared choice, so the Settings page can change it while the app shell keeps it applied.
+let current = readThemeMode();
+const listeners = new Set();
 
+export function setThemeMode(mode) {
+  current = mode;
+  if (mode === 'system') localStorage.removeItem(KEY);
+  else localStorage.setItem(KEY, mode);
+  listeners.forEach((listener) => listener());
+}
+
+const subscribe = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+/** [mode, setMode]: the saved choice ('system' | 'light' | 'dark'). */
+export function useThemeMode() {
+  const mode = useSyncExternalStore(subscribe, () => current);
+  return [mode, setThemeMode];
+}
+
+/** Mount once in the app shell: applies the choice and follows the OS theme while it is 'system'. */
+export function useAppliedTheme() {
+  const [mode] = useThemeMode();
   useEffect(() => {
     applyTheme(mode);
-    if (mode === 'system') localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, mode);
     if (mode !== 'system') return undefined;
     const query = media();
     const follow = () => applyTheme('system');
     query.addEventListener('change', follow);
     return () => query.removeEventListener('change', follow);
   }, [mode]);
-
-  return [mode, setMode];
 }

@@ -51,7 +51,7 @@
   --color-green-600: var(--accent);
   --color-green-700: var(--accent);
 
-  /* No blue in C2: informational tints use the sage greens. */
+  /* Old sky/blue classes map to the sage greens. Real blues are only for weather: use the wx-* moods (utils/weatherMood.js). */
   --color-sky-50: color-mix(in oklab, var(--green-1) 50%, var(--surface));
   --color-sky-100: var(--green-1);
   --color-sky-200: var(--green-2);
@@ -149,15 +149,64 @@ button, a, input, select, textarea {
   border-radius: 999px;
 }
 
-/* Calm entrance for a page or a card: fade and lift a few pixels. */
+/*
+ * Calm entrance for a page or a card: fade and lift a few pixels.
+ * Fill mode is "backwards", not "both": a transform kept after the end (even translateY(0)) makes the
+ * element the box that position: fixed children are placed in, so dialogs and toasts would sit
+ * in the middle of the page instead of the screen.
+ */
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
 .rise-in {
-  animation: rise-in 420ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  animation: rise-in 420ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
 }
+
+/* Progress bars fill from the left when they first show (transform only). */
+@keyframes fill-x {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+.fill-x {
+  transform-origin: left center;
+  animation: fill-x 850ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* Column bars grow up from the bottom (transform only). */
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+
+.grow-y {
+  transform-origin: bottom center;
+  animation: grow-y 700ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* Share bars sweep in left to right as one piece. */
+@keyframes reveal-x {
+  from { clip-path: inset(0 100% 0 0 round 6px); }
+  to { clip-path: inset(0 0 0 0 round 6px); }
+}
+
+.reveal-x {
+  animation: reveal-x 900ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* First-open brand screen: the mark grows in, then the whole screen fades and lifts away. */
+@keyframes splash-mark {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-out {
+  to { opacity: 0; transform: scale(1.04); }
+}
+.splash { animation: splash-out 420ms ease-in 780ms both; }
+.splash-mark { animation: splash-mark 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.splash-name { animation: rise-in 480ms cubic-bezier(0.215, 0.61, 0.355, 1) 160ms backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

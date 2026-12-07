@@ -20,7 +20,7 @@ export const stageRank = { nursery: 1, bushed: 2, ready_to_harvest: 3, harvestin
 /** Table tile colours (UI_GUIDE 2): background and text as CSS colours. Empty tables are dashed. */
 export const stageColors = {
   nursery: { bg: 'var(--green-1)', ink: 'var(--ink)' },
-  bushed: { bg: 'var(--green-2)', ink: 'var(--ink)' },
+  bushed: { bg: 'var(--green-2)', ink: 'var(--on-green-2)' },
   ready_to_harvest: { bg: 'var(--accent)', ink: 'var(--on-accent)' },
   harvesting: { bg: 'var(--accent)', ink: 'var(--on-accent)' },
 };

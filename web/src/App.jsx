@@ -5,13 +5,18 @@ import Login from './pages/Login';
 import { AutomationProvider } from './components/AutomationPrompt';
 import { DialogProvider } from './components/DialogProvider';
 import { clearToken, getToken } from './lib/api';
+import { Splash } from './components/motion';
+import { SectionLayout } from './components/SectionTabs';
+import { useAppliedTheme } from './lib/theme';
 
 // Each page loads when it is first opened, so the first screen downloads less.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Weather = lazy(() => import('./pages/farm/Weather'));
+const WeatherHistory = lazy(() => import('./pages/farm/WeatherHistory'));
 const FarmPlots = lazy(() => import('./pages/farm/FarmPlots'));
 const PlotDetail = lazy(() => import('./pages/farm/PlotDetail'));
 const Activities = lazy(() => import('./pages/farm/Activities'));
+const Harvests = lazy(() => import('./pages/farm/Harvests'));
 const FarmCalendar = lazy(() => import('./pages/farm/FarmCalendar'));
 const Warehouse = lazy(() => import('./pages/warehouse/Warehouse'));
 const Sales = lazy(() => import('./pages/sales/Sales'));
@@ -35,6 +40,7 @@ function NotFound() {
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(Boolean(getToken()));
   const sessionExpired = new URLSearchParams(window.location.search).get('sessionExpired') === '1';
+  useAppliedTheme();
 
   if (!isAuthenticated) {
     return <Login onLogin={() => setIsAuthenticated(true)} initialError={sessionExpired ? 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' : ''} />;
@@ -48,16 +54,24 @@ function App() {
   return (
     <DialogProvider>
     <AutomationProvider>
+    <Splash />
     <DashboardLayout onLogout={handleLogout}>
       <Suspense fallback={<p className="py-16 text-center text-sm text-slate-500">กำลังโหลด…</p>}>
       <Routes>
         <Route path="/" element={<Dashboard />} />
-        <Route path="/weather" element={<Weather />} />
-        <Route path="/plots" element={<FarmPlots />} />
+        {/* Sections with sub-pages: their capsule tabs sit above the page (see components/sections.js). */}
+        <Route element={<SectionLayout id="weather" />}>
+          <Route path="/weather" element={<Weather />} />
+          <Route path="/weather/history" element={<WeatherHistory />} />
+        </Route>
+        <Route element={<SectionLayout id="farm" />}>
+          <Route path="/plots" element={<FarmPlots />} />
+          <Route path="/activities" element={<Activities />} />
+          <Route path="/harvests" element={<Harvests />} />
+        </Route>
         <Route path="/plots/:id" element={<PlotDetail />} />
-        <Route path="/activities" element={<Activities />} />
         <Route path="/calendar" element={<FarmCalendar />} />
-        <Route path="/harvest" element={<Navigate to="/plots?status=harvested" replace />} />
+        <Route path="/harvest" element={<Navigate to="/harvests" replace />} />
         <Route path="/warehouse/*" element={<Warehouse />} />
         <Route path="/sales/*" element={<Sales />} />
         <Route path="/settings" element={<Settings />} />
@@ -67,8 +81,11 @@ function App() {
         <Route path="/stock" element={<Navigate to="/warehouse/items" replace />} />
         <Route path="/trade" element={<Navigate to="/warehouse/documents" replace />} />
         <Route path="/finance" element={<Finance />} />
-        <Route path="/partners/customers" element={<CustomerPanel />} />
-        <Route path="/partners/suppliers" element={<Suppliers />} />
+        <Route element={<SectionLayout id="partners" />}>
+          <Route path="/partners/customers" element={<CustomerPanel />} />
+          <Route path="/partners/suppliers" element={<Suppliers />} />
+        </Route>
+        <Route path="/partners" element={<Navigate to="/partners/customers" replace />} />
         <Route path="/insights" element={<Insights />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

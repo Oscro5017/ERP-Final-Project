@@ -29,11 +29,17 @@ function Activities() {
   const [cycles, setCycles] = useState([]);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
-  // ?date=YYYY-MM-DD opens that day's week (links from the farm calendar).
+  // No day picked = every activity, grouped by day. ?date=YYYY-MM-DD (links from the farm calendar) picks that day.
   const [selectedDay, setSelectedDay] = useState(() => {
     const requested = searchParams.get('date');
-    return requested && ISO_DAY.test(requested) ? requested : today;
+    return requested && ISO_DAY.test(requested) ? requested : null;
   });
+  // The week the day strip shows; it follows the picked day, and the arrows move it on their own.
+  const [stripDay, setStripDay] = useState(() => selectedDay ?? today);
+  const pickDay = (day) => {
+    setSelectedDay(day);
+    if (day) setStripDay(day);
+  };
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -86,14 +92,19 @@ function Activities() {
     .filter((task) => task.status === 'pending' && task.due_date < today)
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
 
-  const monday = weekStart(selectedDay);
+  const monday = weekStart(stripDay);
   const week = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
   const searching = isOwner && search.trim() !== '';
-  const daysShown = searching ? [...byDay.keys()].sort() : [selectedDay];
+  const showingDay = !searching && selectedDay !== null;
+  // Every day: today and what comes next first (soonest at the top), then the past, newest first.
+  const allDays = [...byDay.keys()];
+  const upcomingDays = allDays.filter((day) => day >= today).sort();
+  const pastDays = allDays.filter((day) => day < today).sort().reverse();
+  const shownCount = showingDay ? (byDay.get(selectedDay) || []).length : tasks.length;
 
   const openCreateForm = () => {
     setEditingId(null);
-    setForm(emptyForm(selectedDay < today ? today : selectedDay));
+    setForm(emptyForm(!selectedDay || selectedDay < today ? today : selectedDay));
     setIsFormOpen(true);
   };
 
@@ -122,7 +133,7 @@ function Activities() {
         setMessage('เพิ่มงานแล้ว');
       }
       setIsFormOpen(false);
-      setSelectedDay(payload.due_date);
+      if (selectedDay) pickDay(payload.due_date);
       await loadData();
     } catch (error) {
       setMessage(error.message);
@@ -156,6 +167,19 @@ function Activities() {
     }
   };
 
+  const renderTask = (task, index, list) => (
+    <TimelineItem
+      key={task.id}
+      task={task}
+      isLast={index === list.length - 1}
+      overdue={task.status === 'pending' && task.due_date < today}
+      onToggle={() => updateTaskStatus(task)}
+      onEdit={() => openEditForm(task)}
+      onDelete={() => deleteTask(task)}
+      onPlant={() => setPlantingLineId(task.order_line_id)}
+    />
+  );
+
   const weekLabel = (() => {
     const first = monthLong.format(parseDay(week[0]));
     const last = monthLong.format(parseDay(week[6]));
@@ -178,10 +202,10 @@ function Activities() {
 
       {!searching && (
         <div className="rise-in flex items-center gap-1 sm:gap-2">
-          <button type="button" onClick={() => setSelectedDay(addDays(selectedDay, -7))} aria-label="สัปดาห์ก่อน" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
+          <button type="button" onClick={() => setStripDay(addDays(stripDay, -7))} aria-label="สัปดาห์ก่อน" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
-          <div role="group" aria-label="เลือกวัน" className="grid flex-1 grid-cols-7 gap-1 sm:gap-2">
+          <div role="group" aria-label="ดูเฉพาะวัน (กดซ้ำเพื่อดูทุกวัน)" className="grid flex-1 grid-cols-7 gap-1 sm:gap-2">
             {week.map((day) => {
               const list = byDay.get(day) || [];
               const pending = list.filter((task) => task.status === 'pending').length;
@@ -193,7 +217,7 @@ function Activities() {
                   type="button"
                   aria-pressed={selected}
                   aria-label={`${dayLong.format(date)} ${list.length} งาน`}
-                  onClick={() => setSelectedDay(day)}
+                  onClick={() => pickDay(selected ? null : day)}
                   className={`flex h-[70px] min-w-0 flex-col items-center justify-center gap-px rounded-[14px] shadow-raised sm:rounded-[18px] transition-colors duration-200 ${
                     selected ? 'bg-primary text-on-primary' : 'border border-line bg-surface hover:bg-track'
                   }`}
@@ -205,7 +229,7 @@ function Activities() {
               );
             })}
           </div>
-          <button type="button" onClick={() => setSelectedDay(addDays(selectedDay, 7))} aria-label="สัปดาห์ถัดไป" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
+          <button type="button" onClick={() => setStripDay(addDays(stripDay, 7))} aria-label="สัปดาห์ถัดไป" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
@@ -213,46 +237,40 @@ function Activities() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ChipGroup label="กรองสถานะงาน" value={filter} onChange={setFilter} options={[['all', 'ทั้งหมด'], ['pending', 'ค้างอยู่'], ['done', 'เสร็จแล้ว']]} />
-        {!searching && selectedDay !== today && (
-          <button type="button" onClick={() => setSelectedDay(today)} className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-accent hover:underline">กลับไปวันนี้</button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted" aria-live="polite">
+            {showingDay ? `${dayLong.format(parseDay(selectedDay))} · ${shownCount} งาน` : `ทุกวัน · ${shownCount} งาน`}
+          </span>
+          {showingDay ? (
+            <button type="button" onClick={() => pickDay(null)} className={`${buttonClass.secondary} min-h-[38px] px-4`}>แสดงทุกวัน</button>
+          ) : !searching && (
+            <button type="button" onClick={() => pickDay(today)} className={`${buttonClass.secondary} min-h-[38px] px-4`}>เฉพาะวันนี้</button>
+          )}
+        </div>
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
-        <div key={searching ? 'search' : selectedDay} className="rise-in flex flex-col gap-5">
+        <div key={showingDay ? selectedDay : searching ? 'search' : 'all'} className="rise-in flex flex-col gap-5">
           {isLoading && tasks.length === 0 ? (
             <p className="m-0 py-12 text-center text-sm text-muted">กำลังโหลดงาน…</p>
-          ) : searching && daysShown.length === 0 ? (
-            <EmptyDay title="ไม่พบงานที่ค้นหา" body="ลองค้นด้วยชื่องาน เลขโต๊ะ หรือรหัสรอบปลูก" />
-          ) : daysShown.map((day) => {
-            const list = byDay.get(day) || [];
-            return (
-              <section key={day} aria-label={dayLong.format(parseDay(day))} className="flex flex-col gap-3">
-                <h2 className="m-0 font-display text-lg font-bold">
-                  {dayLong.format(parseDay(day))}
-                  <span className="ml-2 font-body text-sm font-normal text-muted">{getRelativeDayLabel(day)}</span>
-                </h2>
-                {list.length === 0 ? (
-                  <EmptyDay title={day === today ? 'ยังไม่มีงานวันนี้' : 'ไม่มีงานในวันนี้'} body="เพิ่มงานล่วงหน้าไว้ ระบบจะแจ้งเตือนเมื่อถึงวัน" onAdd={openCreateForm} />
-                ) : (
-                  <ol className="m-0 flex list-none flex-col gap-3 p-0">
-                    {list.map((task, index) => (
-                      <TimelineItem
-                        key={task.id}
-                        task={task}
-                        isLast={index === list.length - 1}
-                        overdue={task.status === 'pending' && task.due_date < today}
-                        onToggle={() => updateTaskStatus(task)}
-                        onEdit={() => openEditForm(task)}
-                        onDelete={() => deleteTask(task)}
-                        onPlant={() => setPlantingLineId(task.order_line_id)}
-                      />
-                    ))}
-                  </ol>
-                )}
-              </section>
-            );
-          })}
+          ) : showingDay ? (
+            <DaySection day={selectedDay} list={byDay.get(selectedDay) || []} today={today} renderTask={renderTask} onAdd={openCreateForm} />
+          ) : allDays.length === 0 ? (
+            searching
+              ? <EmptyDay title="ไม่พบงานที่ค้นหา" body="ลองค้นด้วยชื่องาน เลขโต๊ะ หรือรหัสรอบปลูก" />
+              : <EmptyDay title="ยังไม่มีงาน" body="เพิ่มงานล่วงหน้าไว้ ระบบจะแจ้งเตือนเมื่อถึงวัน" onAdd={openCreateForm} />
+          ) : (
+            <>
+              {upcomingDays.map((day) => <DaySection key={day} day={day} list={byDay.get(day)} today={today} renderTask={renderTask} />)}
+              {pastDays.length > 0 && (
+                <div className="flex items-center gap-3 pt-1 text-sm font-semibold text-muted">
+                  <span>ย้อนหลัง</span>
+                  <span aria-hidden="true" className="h-px flex-1 bg-line" />
+                </div>
+              )}
+              {pastDays.map((day) => <DaySection key={day} day={day} list={byDay.get(day)} today={today} renderTask={renderTask} />)}
+            </>
+          )}
         </div>
 
         <Card className="rise-in flex flex-col py-2" style={{ animationDelay: '60ms' }}>
@@ -270,7 +288,7 @@ function Activities() {
                   <button type="button" onClick={() => updateTaskStatus(task)} aria-label={`ทำเสร็จ: ${task.is_masked ? MASKED_TEXT : task.title}`} title="ทำเสร็จ" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-green-1 hover:text-accent">
                     <Check size={18} aria-hidden="true" />
                   </button>
-                  <button type="button" onClick={() => { setSearch(''); setSelectedDay(task.due_date); }} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-1 text-left hover:text-accent">
+                  <button type="button" onClick={() => { setSearch(''); pickDay(task.due_date); }} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-1 text-left hover:text-accent">
                     <span className="line-clamp-1 text-sm font-semibold">{task.is_masked ? MASKED_TEXT : task.title}</span>
                     <span className="text-[13px] text-low">{getRelativeDayLabel(task.due_date)}</span>
                   </button>
@@ -384,6 +402,23 @@ function TimelineItem({ task, isLast, overdue, onToggle, onEdit, onDelete, onPla
         )}
       </article>
     </li>
+  );
+}
+
+/** One day's heading and its activities; an empty picked day offers to add one. */
+function DaySection({ day, list, today, renderTask, onAdd }) {
+  return (
+    <section aria-label={dayLong.format(parseDay(day))} className="flex flex-col gap-3">
+      <h2 className="m-0 font-display text-lg font-bold">
+        {dayLong.format(parseDay(day))}
+        <span className="ml-2 font-body text-sm font-normal text-muted">{getRelativeDayLabel(day)}</span>
+      </h2>
+      {list.length === 0 ? (
+        <EmptyDay title={day === today ? 'ยังไม่มีงานวันนี้' : 'ไม่มีงานในวันนี้'} body="เพิ่มงานล่วงหน้าไว้ ระบบจะแจ้งเตือนเมื่อถึงวัน" onAdd={onAdd} />
+      ) : (
+        <ol className="m-0 flex list-none flex-col gap-3 p-0">{list.map(renderTask)}</ol>
+      )}
+    </section>
   );
 }
 
