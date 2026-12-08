@@ -1,6 +1,6 @@
 # API
 
-All routes require authentication. Owner responses decrypt protected fields; developer responses return ciphertext and `is_masked`. Both roles may write, following the existing Phase 1 policy. Request and response schemas are in `openapi.json` (rebuild with `python -m scripts.export_openapi` from `backend/`).
+All routes require authentication. Owner responses decrypt protected fields; developer responses return ciphertext and `is_masked`. Both roles may write, following the existing Phase 1 policy. Request and response schemas are in [`../design/openapi.yaml`](../design/openapi.yaml) (rebuild with `python -m scripts.export_openapi` from `backend/`).
 
 | Area | Endpoints | Protected response fields |
 |---|---|---|

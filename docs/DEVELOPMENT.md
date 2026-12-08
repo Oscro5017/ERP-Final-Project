@@ -177,7 +177,7 @@ dates with a complete upstream response:
 ../.venv/bin/python -m scripts.resync_weather_history 2026-10-17 2026-11-01
 ```
 
-Regenerate `docs/api/openapi.json` after changing endpoints:
+Regenerate `docs/design/openapi.yaml` after changing endpoints:
 
 ```bash
 ../.venv/bin/python scripts/export_openapi.py
