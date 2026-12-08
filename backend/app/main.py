@@ -10,6 +10,7 @@ from apscheduler.triggers.cron import CronTrigger
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
@@ -17,13 +18,15 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .database import Base, SessionLocal, engine
 from .logging_config import configure_logging
-from .migrations import migrate_activities, migrate_activity_records, migrate_crop_cycles, migrate_production_records, migrate_crop_type_product_mapping, migrate_customer_area_encryption, migrate_customer_contact_encryption, migrate_finance_entries, migrate_input_product_mapping, migrate_phase1c, migrate_phase1e, migrate_products_stock, migrate_rename_tasks_to_activities, migrate_stock_documents, migrate_system_meta, migrate_task_finance_fields, migrate_unified_insights
-from .routers import activities, auth, crop_cycles, customers, dashboard, finance, freshness, insights, notifications, preferences, products, reference, sales_orders, sensors, stock, suppliers, tasks, trade_documents, weather
+from .migrations import migrate_activities, migrate_activity_records, migrate_crop_cycles, migrate_production_records, migrate_crop_type_product_mapping, migrate_customer_area_encryption, migrate_customer_contact_encryption, migrate_finance_entries, migrate_input_product_mapping, migrate_phase1c, migrate_phase1e, migrate_products_stock, migrate_rename_tasks_to_activities, migrate_stock_documents, migrate_system_meta, migrate_task_finance_fields, migrate_unified_insights, migrate_user_accounts
+from .routers import activities, auth, crop_cycles, customers, dashboard, finance, freshness, insights, notifications, preferences, products, reference, sales_orders, sensors, stock, suppliers, system_events, tasks, trade_documents, weather
 from .seed import seed_database, validate_production_default_passwords
 from .services.encryption_canary import ensure_encryption_canary
 from .services.crop_production import advance_ready_cycles
+from .services.db_backup import run_scheduled_backup
 from .services.notifications import run_morning_reminders
 from .services.sales_orders import replan_open_orders_job
+from .services.system_log import capture_job, capture_request, write_event
 from .services.weather import (
     capture_forecast_snapshots,
     catch_up_weather_history,
@@ -45,6 +48,22 @@ def run_forecast_snapshot_job():
 
 
 def _run_scheduled_job(label, operation):
+    # Every run lands in the in-app system log, including runs that changed nothing.
+    with capture_job(label, engine) as capture:
+        result = _run_with_retry(label, operation)
+        if result is _FAILED:
+            capture.status = "error"
+            return None
+        count = len(result) if isinstance(result, list) else result if isinstance(result, int) else int(result is not None)
+        if count:
+            capture.note = f"ประมวลผล {count} รายการ"
+        return result
+
+
+_FAILED = object()
+
+
+def _run_with_retry(label, operation):
     max_attempts = 2
     for attempt in range(max_attempts):
         try:
@@ -67,6 +86,7 @@ def _run_scheduled_job(label, operation):
                 time.sleep(delay)
             else:
                 logger.exception("Scheduled %s failed after %s attempts.", label, max_attempts)
+    return _FAILED
 
 
 def run_weather_history_catchup_job():
@@ -165,6 +185,28 @@ def register_order_jobs(target_scheduler, settings) -> None:
     )
 
 
+def run_database_backup_job():
+    with capture_job("database backup", engine) as capture:
+        try:
+            return run_scheduled_backup(get_settings())
+        except Exception as exc:
+            logger.exception("Nightly database backup failed.")
+            capture.status, capture.error = "error", type(exc).__name__
+            return None
+
+
+def register_backup_jobs(target_scheduler, settings) -> None:
+    target_scheduler.add_job(
+        run_database_backup_job,
+        CronTrigger(hour=settings.backup_hour, minute=settings.backup_minute, timezone=settings.farm_timezone),
+        id="database_backup_daily",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+        misfire_grace_time=settings.scheduler_misfire_grace_seconds,
+    )
+
+
 def log_registered_weather_jobs(target_scheduler) -> None:
     for job in target_scheduler.get_jobs():
         logger.info("Registered scheduled job %s; next run at %s.", job.id, job.next_run_time)
@@ -173,6 +215,8 @@ def log_registered_weather_jobs(target_scheduler) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = _app.state.settings
+    # Before anything selects User through the ORM, which now expects the new account columns.
+    migrate_user_accounts(engine)
     with SessionLocal() as db:
         validate_production_default_passwords(db, settings)
 
@@ -215,6 +259,7 @@ async def lifespan(_app: FastAPI):
     try:
         register_weather_jobs(scheduler, settings)
         register_order_jobs(scheduler, settings)
+        register_backup_jobs(scheduler, settings)
         scheduler.start()
         log_registered_weather_jobs(scheduler)
     except Exception as exc:
@@ -267,12 +312,29 @@ def create_app(settings=None) -> FastAPI:
         ]
         return JSONResponse(status_code=422, content={"detail": errors})
 
+    @api.middleware("http")
+    async def log_system_changes(request: Request, call_next):
+        # Writes are captured so the app can say what the system did; see services/system_log.py.
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return await call_next(request)
+        with capture_request(request.method, request.url.path) as capture:
+            response = await call_next(request)
+        route = request.scope.get("route")
+        if isinstance(route, APIRoute):
+            capture.action = f"{request.method} {route.path}"
+        if capture.changes:
+            event_id = await run_in_threadpool(write_event, capture)
+            if event_id is not None:
+                response.headers["X-System-Event"] = str(event_id)
+        return response
+
     api.add_middleware(
         CORSMiddleware,
         allow_origins=app_settings.cors_origin_list,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-System-Event"],
     )
     api.include_router(auth.router)
     api.include_router(reference.router)
@@ -293,6 +355,15 @@ def create_app(settings=None) -> FastAPI:
     api.include_router(tasks.router)
     api.include_router(weather.router)
     api.include_router(sensors.router)
+    api.include_router(system_events.router)
+
+    @api.get("/health", tags=["system"])
+    def health():
+        """Unauthenticated liveness check for deploy scripts and the tunnel: the process answers and the database opens."""
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
+        return {"status": "ok"}
+
     frontend = Path(app_settings.frontend_dir)
     if not (frontend / "index.html").is_file():
         # The API still works before the web app is built; only the pages are missing.

@@ -126,3 +126,35 @@ def test_order_planting_counts_plants_and_fills_free_room(env):
     assert created.status_code in (200, 201), created.text
     counts = sorted(c["plant_count"] for c in env.get("/crop-cycles").json() if c["status"] == "nursery" and c["crop_type"]["id"] == 1)
     assert counts == [120, 130]
+
+
+# Managing tables ---------------------------------------------------------------
+
+def test_new_tables_take_the_next_number_and_refuse_a_used_one(env):
+    added = env.post("/tables", json={"capacity_plants": 150})
+    assert added.status_code == 201, added.text
+    assert (added.json()["table_number"], added.json()["capacity_plants"]) == (3, 150)
+    assert env.post("/tables", json={"table_number": 2}).status_code == 409
+    assert env.post("/tables", json={"table_number": 10}).json()["capacity_plants"] == 200
+    assert [row["table_number"] for row in env.get("/tables/board").json()] == [1, 2, 3, 10]
+
+
+def test_a_retired_table_leaves_the_board_keeps_its_number_and_takes_no_new_crop(env):
+    assert env.post("/tables/2/retire").status_code == 200
+    assert [row["id"] for row in env.get("/tables/board").json()] == [1]
+    assert [row["id"] for row in env.get("/tables").json()] == [1]
+    assert [row["id"] for row in env.get("/tables?include_retired=true").json()] == [1, 2]
+    body = {"table_id": 2, "batch_id": 1, "crop_type_id": 1, "nursery_start": "2025-01-01"}
+    assert env.post("/crop-cycles", json=body).status_code == 422
+    assert env.post("/tables", json={}).json()["table_number"] == 3  # the retired number is not reused
+
+    restored = env.post("/tables/2/restore")
+    assert restored.status_code == 200 and restored.json()["retired_at"] is None
+    assert 2 in [row["id"] for row in env.get("/tables/board").json()]
+
+
+def test_a_table_in_use_cannot_be_retired(env):
+    cycle(env, table_id=1)
+    refused = env.post("/tables/1/retire")
+    assert refused.status_code == 409
+    assert board(env, 1)["cycles"]

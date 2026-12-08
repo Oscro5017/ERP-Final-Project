@@ -1,0 +1,20 @@
+# Cloudflare Tunnel for the farm ERP. Copy to /etc/cloudflared/config.yml on the Pi
+# and replace the two <...> values. The credentials JSON is a secret: never commit it.
+#
+#   cloudflared tunnel login
+#   cloudflared tunnel create organic-farm          # prints the tunnel UUID, writes <UUID>.json
+#   cloudflared tunnel route dns organic-farm <your hostname>
+#   sudo cloudflared service install                # runs cloudflared as a systemd service
+#
+# cloudflared reaches the app over loopback, so set TRUSTED_PROXY_IPS=127.0.0.1/32 in .env.
+# Check that the peer really is 127.0.0.1 before trusting it (docs/deploy/RASPBERRY_PI.md).
+
+tunnel: <TUNNEL-UUID>
+credentials-file: /etc/cloudflared/<TUNNEL-UUID>.json
+
+ingress:
+  - hostname: <your hostname, e.g. farm.example.com>
+    # Use 127.0.0.1, not localhost: localhost may resolve to ::1, which the app does not listen on.
+    service: http://127.0.0.1:8000
+  # Anything else gets a 404 instead of reaching the app.
+  - service: http_status:404

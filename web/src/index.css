@@ -1,35 +1,129 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap');
 
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
-@theme {
-  --color-farm-50: #f3fbf3;
-  --color-farm-100: #e7f7e9;
-  --color-farm-300: #bfe4c3;
-  --color-farm-600: #2f7d4f;
-  --color-farm-700: #24643f;
-  --color-farm-800: #174b2f;
-  --color-farm-900: #103722;
-  --shadow-soft: 0 8px 24px -14px rgba(15, 23, 42, 0.16);
+/*
+ * Bridge while pages move to the C2 token classes (bg-surface, text-muted, border-line ...).
+ * The old palette names now point at tokens, so pages not yet rewritten already follow
+ * the C2 colours and the dark theme. New code should use the token classes, not these.
+ */
+@theme inline {
+  --font-sans: var(--font-body);
+
+  --color-white: var(--surface);
+
+  --color-slate-50: color-mix(in oklab, var(--track) 45%, var(--surface));
+  --color-slate-100: var(--track);
+  --color-slate-200: var(--border);
+  --color-slate-300: color-mix(in oklab, var(--muted) 30%, var(--border));
+  --color-slate-400: var(--muted);
+  --color-slate-500: var(--muted);
+  --color-slate-600: var(--muted);
+  --color-slate-700: var(--ink);
+  --color-slate-800: var(--ink);
+  --color-slate-900: var(--ink);
+  --color-slate-950: var(--ink);
+  --color-gray-500: var(--muted);
+  --color-gray-600: var(--muted);
+  --color-gray-700: var(--ink);
+
+  --color-farm-50: color-mix(in oklab, var(--green-1) 50%, var(--surface));
+  --color-farm-100: var(--green-1);
+  --color-farm-200: var(--green-2);
+  --color-farm-300: var(--green-2);
+  --color-farm-500: var(--accent);
+  --color-farm-600: var(--accent);
+  --color-farm-700: var(--primary);
+  --color-farm-800: color-mix(in oklab, var(--primary) 82%, var(--ink));
+  --color-farm-900: var(--nav-bg);
+
+  --color-emerald-50: color-mix(in oklab, var(--green-1) 50%, var(--surface));
+  --color-emerald-100: var(--green-1);
+  --color-emerald-200: var(--green-2);
+  --color-emerald-500: var(--accent);
+  --color-emerald-600: var(--accent);
+  --color-emerald-700: var(--accent);
+  --color-emerald-800: var(--primary);
+  --color-green-50: color-mix(in oklab, var(--green-1) 50%, var(--surface));
+  --color-green-100: var(--green-1);
+  --color-green-200: var(--green-2);
+  --color-green-600: var(--accent);
+  --color-green-700: var(--accent);
+
+  /* Old sky/blue classes map to the sage greens. Real blues are only for weather: use the wx-* moods (utils/weatherMood.js). */
+  --color-sky-50: color-mix(in oklab, var(--green-1) 50%, var(--surface));
+  --color-sky-100: var(--green-1);
+  --color-sky-200: var(--green-2);
+  --color-sky-500: var(--accent);
+  --color-sky-600: var(--accent);
+  --color-sky-700: var(--accent);
+  --color-blue-500: var(--accent);
+  --color-blue-700: var(--accent);
+
+  --color-amber-50: color-mix(in oklab, var(--warn-bg) 55%, var(--surface));
+  --color-amber-100: var(--warn-bg);
+  --color-amber-200: color-mix(in oklab, var(--sand-bar) 55%, var(--surface));
+  --color-amber-500: var(--sand-bar);
+  --color-amber-600: var(--warn-ink);
+  --color-amber-700: var(--warn-ink);
+  --color-amber-800: var(--warn-ink);
+  --color-yellow-100: var(--warn-bg);
+  --color-yellow-700: var(--warn-ink);
+  --color-orange-100: var(--warn-bg);
+  --color-orange-700: var(--warn-ink);
+
+  --color-rose-50: color-mix(in oklab, var(--low) 9%, var(--surface));
+  --color-rose-100: color-mix(in oklab, var(--low) 16%, var(--surface));
+  --color-rose-200: color-mix(in oklab, var(--low) 32%, var(--surface));
+  --color-rose-500: var(--low);
+  --color-rose-600: var(--low);
+  --color-rose-700: var(--low);
+  --color-red-50: color-mix(in oklab, var(--low) 9%, var(--surface));
+  --color-red-100: color-mix(in oklab, var(--low) 16%, var(--surface));
+  --color-red-600: var(--low);
+  --color-red-700: var(--low);
+  --color-red-800: var(--low);
+
+  --shadow-soft: var(--shadow);
 }
 
 :root {
-  font-family: 'Noto Sans Thai', sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #0f172a;
-  background: #f5f7f3;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Checkboxes: big enough to hit and in the theme's green (the label around them carries the 44px row). */
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f5f7f3;
+  background: var(--bg-grad);
+  background-color: var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
 }
 
 * {
@@ -41,27 +135,94 @@ button, a, input, select, textarea {
 }
 
 :focus-visible {
-  outline: 2px solid #2f7d4f;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 ::selection {
-  color: #103722;
-  background: #cfe8d4;
+  color: var(--ink);
+  background: var(--green-1);
 }
 
 ::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border);
   border-radius: 999px;
 }
+
+/*
+ * Calm entrance for a page or a card: fade and lift a few pixels.
+ * Fill mode is "backwards", not "both": a transform kept after the end (even translateY(0)) makes the
+ * element the box that position: fixed children are placed in, so dialogs and toasts would sit
+ * in the middle of the page instead of the screen.
+ */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.rise-in {
+  animation: rise-in 420ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* Progress bars fill from the left when they first show (transform only). */
+@keyframes fill-x {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+.fill-x {
+  transform-origin: left center;
+  animation: fill-x 850ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* Column bars grow up from the bottom (transform only). */
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+
+.grow-y {
+  transform-origin: bottom center;
+  animation: grow-y 700ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* Share bars sweep in left to right as one piece. */
+@keyframes reveal-x {
+  from { clip-path: inset(0 100% 0 0 round 6px); }
+  to { clip-path: inset(0 0 0 0 round 6px); }
+}
+
+.reveal-x {
+  animation: reveal-x 900ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* First-open brand screen: the mark grows in, then the whole screen fades and lifts away. */
+@keyframes splash-mark {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-out {
+  to { opacity: 0; transform: scale(1.04); }
+}
+.splash { animation: splash-out 420ms ease-in 780ms both; }
+.splash-mark { animation: splash-mark 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.splash-name { animation: rise-in 480ms cubic-bezier(0.215, 0.61, 0.355, 1) 160ms backwards; }
+
+/* The row a system-log link points at: a ring that fades, so the eye lands on it. */
+@keyframes focus-flash {
+  0%, 60% { box-shadow: 0 0 0 3px var(--accent); background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+  100% { box-shadow: 0 0 0 3px transparent; background-color: transparent; }
+}
+.focus-flash { animation: focus-flash 2.8s ease-out both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -71,3 +232,18 @@ button, a, input, select, textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 350ms;
+  animation-timing-function: ease-in-out;
+}
+
+/* Dialogs: backdrop fades, panel rises slightly. */
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.modal-backdrop { animation: backdrop-in 200ms ease-out both; }
+.modal-panel { animation: panel-in 260ms cubic-bezier(0.215, 0.61, 0.355, 1) both; }

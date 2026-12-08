@@ -45,8 +45,17 @@ export async function api(path, options = {}) {
     throw new Error(detail || 'ไม่สามารถเชื่อมต่อกับระบบได้');
   }
 
+  announceSystemEvent(response);
   if (response.status === 204) return null;
   return response.json();
+}
+
+/** Writes answer with the id of what the system changed; SystemNotices shows it as a small notice. */
+export const SYSTEM_EVENT = 'organic-farm:system-event';
+
+function announceSystemEvent(response) {
+  const id = response.headers?.get?.('X-System-Event');
+  if (id) window.dispatchEvent(new CustomEvent(SYSTEM_EVENT, { detail: { id: Number(id) } }));
 }
 
 export async function login(username, password) {
@@ -56,4 +65,21 @@ export async function login(username, password) {
   });
   localStorage.setItem(tokenKey, data.access_token);
   return data;
+}
+
+/** Change your own password. Other sessions end; this one continues with the token returned. */
+export async function changePassword(currentPassword, newPassword) {
+  const data = await api('/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+  localStorage.setItem(tokenKey, data.access_token);
+  return data;
+}
+
+/** End every session of this account, this one included (for a lost phone or computer). */
+export async function logoutEverywhere() {
+  await api('/auth/logout-everywhere', { method: 'POST' });
+  clearToken();
+  window.location.assign('/');
 }

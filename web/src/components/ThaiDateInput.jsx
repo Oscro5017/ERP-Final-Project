@@ -55,15 +55,15 @@ function ThaiDateInput({ value, onChange, className = '', label, required = fals
         inputMode="numeric"
         placeholder="วว/ดด/ปปปป"
         aria-label={label}
-        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 pr-10 font-normal"
+        className="min-h-12 w-full rounded-input border border-line bg-surface px-4 pr-12 font-normal text-ink shadow-sunken outline-none focus:border-accent"
       />
       <button
         type="button"
         onClick={openDatePicker}
         aria-label={label ? `เลือก${label}` : 'เลือกวันที่'}
-        className="absolute right-2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+        className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-track hover:text-ink"
       >
-        <CalendarDays size={16} />
+        <CalendarDays size={18} aria-hidden="true" />
       </button>
       <input
         ref={datePickerRef}

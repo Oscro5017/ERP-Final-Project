@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_ui.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -34,148 +37,154 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (username.isEmpty || password.isEmpty) {
-      setState(() => _errorMessage = 'Please enter username and password');
+      setState(() => _errorMessage = 'กรอกชื่อผู้ใช้และรหัสผ่าน');
       return;
     }
 
+    if (!mounted) return;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final success = await authProvider.login(username, password);
     if (!success && mounted) {
-      setState(() => _errorMessage = 'Login failed. Check credentials or backend connection.');
+      setState(() => _errorMessage = authProvider.lastError ?? 'เข้าสู่ระบบไม่สำเร็จ');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
-    final theme = Theme.of(context);
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: .center,
-              crossAxisAlignment: .stretch,
-              children: [
-                Icon(
-                  Icons.eco_rounded,
-                  size: 80,
-                  color: Colors.green.shade700,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'ERP Organic Farm',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green.shade800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Mobile Client (FastAPI Backend)',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                if (_errorMessage != null)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade200),
-                    ),
-                    child: Text(
-                      _errorMessage!,
-                      style: TextStyle(color: Colors.red.shade800),
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(color: t.primary, borderRadius: AppRadius.card, boxShadow: t.shadow),
+                      child: Icon(Icons.eco_outlined, size: 40, color: t.onPrimary),
                     ),
                   ),
-                TextField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Username (owner or developer)',
-                    prefixIcon: Icon(Icons.person_outline),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ExpansionTile(
-                  title: const Text('Advanced: Backend URL', style: TextStyle(fontSize: 14)),
-                  subtitle: Text(ApiService.baseUrl, style: const TextStyle(fontSize: 12)),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-                      child: TextField(
-                        controller: _urlController,
-                        decoration: const InputDecoration(
-                          labelText: 'Base URL',
-                          border: OutlineInputBorder(),
+                  const SizedBox(height: 18),
+                  Text('บ้านผักสดฟาร์ม', textAlign: TextAlign.center, style: text.headlineSmall?.copyWith(fontSize: 28)),
+                  const SizedBox(height: 4),
+                  Text('ระบบจัดการฟาร์ม', textAlign: TextAlign.center, style: text.bodySmall?.copyWith(fontSize: 14)),
+                  const SizedBox(height: 28),
+                  AppCard(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_errorMessage != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: t.warnBg, borderRadius: AppRadius.tile),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.error_outline, size: 20, color: t.low),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _errorMessage!,
+                                    style: TextStyle(color: t.warnInk, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        TextField(
+                          controller: _usernameController,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(labelText: 'ชื่อผู้ใช้', prefixIcon: Icon(Icons.person_outline)),
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          onSubmitted: (_) => _handleLogin(),
+                          decoration: InputDecoration(
+                            labelText: 'รหัสผ่าน',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword ? 'แสดงรหัสผ่าน' : 'ซ่อนรหัสผ่าน',
+                              icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        FilledButton(
+                          onPressed: authProvider.isSigningIn ? null : _handleLogin,
+                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                          child: authProvider.isSigningIn
+                              ? SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: t.onPrimary),
+                                )
+                              : const Text('เข้าสู่ระบบ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: authProvider.isLoading ? null : _handleLogin,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  child: authProvider.isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Text('Login', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        _usernameController.text = 'owner';
-                        _passwordController.text = 'owner123';
-                        _handleLogin();
-                      },
-                      child: const Text('Login as Owner'),
+                  const SizedBox(height: 12),
+                  Theme(
+                    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+                      iconColor: t.muted,
+                      collapsedIconColor: t.muted,
+                      title: Text('ที่อยู่เซิร์ฟเวอร์', style: text.bodyMedium),
+                      subtitle: Text(ApiService.baseUrl, style: text.bodySmall),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                          child: TextField(
+                            controller: _urlController,
+                            keyboardType: TextInputType.url,
+                            decoration: const InputDecoration(labelText: 'ที่อยู่เซิร์ฟเวอร์'),
+                          ),
+                        ),
+                      ],
                     ),
-                    const Text('|'),
-                    TextButton(
-                      onPressed: () {
-                        _usernameController.text = 'developer';
-                        _passwordController.text = 'developer123';
-                        _handleLogin();
-                      },
-                      child: const Text('Login as Developer'),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                  // Demo shortcuts for the seeded accounts.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          _usernameController.text = 'owner';
+                          _passwordController.text = 'owner123';
+                          _handleLogin();
+                        },
+                        child: const Text('เข้าแบบเจ้าของ'),
+                      ),
+                      Text('·', style: TextStyle(color: t.muted)),
+                      TextButton(
+                        onPressed: () {
+                          _usernameController.text = 'developer';
+                          _passwordController.text = 'developer123';
+                          _handleLogin();
+                        },
+                        child: const Text('เข้าแบบนักพัฒนา'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>จัดการฟาร์ม — โต๊ะปลูก</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: {{t.bgGrad}}; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; color: {{t.ink}}">
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; padding: 20px 20px 12px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; color: {{t.muted}}">8 ชุดปลูก · ห่างกันชุดละ 1 สัปดาห์</span>
+      <h1 style="margin: 0; font-family: Anuphan, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.3px">โต๊ะปลูก 49 โต๊ะ</h1>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 0 20px 12px; font-size: 13px">
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 4px; background: {{t.seg1}}"></span>อนุบาล 12</span>
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 4px; background: {{t.seg2}}"></span>สร้างพุ่ม 20</span>
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 4px; background: {{t.accent}}"></span>พร้อมเก็บ 8</span>
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 4px; border: 1.5px dashed {{t.muted}}; box-sizing: border-box"></span>ว่าง 9</span>
+  </div>
+
+  <main style="display: flex; flex-direction: column; gap: 12px; padding: 0 16px">
+    <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 24px; padding: 12px; box-shadow: {{t.shadow}}">
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px">
+        <sc-for list="{{tables}}" as="tb" hint-placeholder-count="49">
+          <button onClick="{{tb.pick}}" aria-label="{{tb.label}}" aria-pressed="{{tb.pressed}}" style="height: 44px; border-radius: 12px; font-family: Anuphan, sans-serif; font-size: 14px; font-weight: 600; background: {{tb.bg}}; color: {{tb.ink}}; border: {{tb.border}}; box-shadow: {{tb.ring}}">{{tb.n}}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="background: {{t.insightBg}}; color: {{t.insightInk}}; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: {{t.shadow}}">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-family: Anuphan, sans-serif; font-size: 20px; font-weight: 700">โต๊ะ {{sel.n}} · {{sel.crop}}</span>
+          <span style="font-size: 13px; color: {{t.insightMuted}}">{{sel.meta}}</span>
+        </div>
+        <span style="font-size: 12px; font-weight: 600; background: {{t.pill}}; color: {{t.pillInk}}; padding: 4px 10px; border-radius: 12px">{{sel.status}}</span>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button style="flex: 1; height: 44px; border-radius: 22px; border: none; background: {{t.pill}}; color: {{t.pillInk}}; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}">{{sel.action}}</button>
+        <button style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid {{t.ghostBorder}}; background: transparent; color: {{t.insightInk}}; font-size: 14px">ประวัติ</button>
+      </div>
+    </section>
+  </main>
+
+  <nav style="position: absolute; left: 16px; right: 16px; bottom: 18px; height: 64px; border-radius: 32px; background: {{t.navBg}}; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; box-shadow: 0 10px 30px rgba(20,30,24,0.25)">
+    <a href="MixModern.dc.html" aria-label="หน้าแรก" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></a>
+    <a href="Farm.dc.html" style="height: 48px; padding: 0 16px; border-radius: 24px; background: {{t.navActive}}; color: {{t.navActiveInk}}; display: flex; align-items: center; gap: 8px; text-decoration: none; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11M12 11c0-4 3-7 8-7 0 5-3 7-8 7zM12 13c0-3-2-5-7-5 0 4 2 5 7 5z"></path></svg>ฟาร์ม</a>
+    <a href="Stock.dc.html" aria-label="สินค้าและคลัง" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path></svg></a>
+    <a href="Activities.dc.html" aria-label="กิจกรรม" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg></a>
+    <a href="#" aria-label="เพิ่มเติม" style="width: 48px; height: 48px; border-radius: 24px; color: {{t.navIcon}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+const LIGHT = { bg: '#F3F0E7', shadow: '0 1px 2px rgba(40,52,38,0.06), 0 10px 26px -10px rgba(40,52,38,0.22)', shadowSm: '0 1px 2px rgba(40,52,38,0.08), 0 4px 10px -4px rgba(40,52,38,0.16)', sunken: 'inset 0 2px 5px rgba(40,52,38,0.10), inset 0 0 0 1px rgba(40,52,38,0.03)', navShadow: '0 20px 40px -16px rgba(24,40,30,0.45), inset 0 1px 0 rgba(255,255,255,0.08)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #DCE8D5 0%, rgba(220,232,213,0) 65%), radial-gradient(110% 50% at 0% 100%, #EDE2C8 0%, rgba(237,226,200,0) 60%), linear-gradient(180deg, #F5F2EA 0%, #EFEBE0 100%)', navGrad: 'linear-gradient(180deg, #2B4335 0%, #1F3127 100%)', surface: '#FFFDF7', border: '#E3DED0', ink: '#1F2B23', muted: '#5B6459', accent: '#3F7356', onAccent: '#FFFDF7', seg1: '#DCE6D6', seg2: '#9DBBA5', insightBg: '#2A4134', insightInk: '#F6F3EA', insightMuted: '#BFCBBF', pill: '#D3E3BE', pillInk: '#1F2B23', ghostBorder: '#4A6152', navBg: '#24382C', navIcon: '#C4CFC5', navActive: '#F3F0E7', navActiveInk: '#24382C', ring: '#C9A24A' };
+const DARK = { bg: '#111712', shadow: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -10px rgba(0,0,0,0.65)', shadowSm: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 10px -4px rgba(0,0,0,0.6)', sunken: 'inset 0 2px 6px rgba(0,0,0,0.5)', navShadow: '0 20px 40px -16px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #1E3125 0%, rgba(30,49,37,0) 65%), radial-gradient(110% 50% at 0% 100%, #24211A 0%, rgba(36,33,26,0) 60%), linear-gradient(180deg, #131A15 0%, #0F1410 100%)', navGrad: 'linear-gradient(180deg, #121A14 0%, #090D0A 100%)', surface: '#1A221C', border: '#29332B', ink: '#E6EBE3', muted: '#A2ADA3', accent: '#86BB98', onAccent: '#111712', seg1: '#2C3B30', seg2: '#4F7A5E', insightBg: '#213529', insightInk: '#EEF2EA', insightMuted: '#A9B8AC', pill: '#CFE3B4', pillInk: '#111712', ghostBorder: '#3E5545', navBg: '#0B100C', navIcon: '#A9B5AB', navActive: '#CFE3B4', navActiveInk: '#111712', ring: '#E6C46A' };
+const CROPS = ['กรีนโอ๊ค', 'เรดโอ๊ค', 'ฟิลเลย์'];
+const INFO = {
+  nursery: { status: 'อนุบาล', action: 'ย้ายลงปลูก', meta: 'รอบ 261124 · เพาะ 24 พ.ย.' },
+  grow: { status: 'สร้างพุ่ม', action: 'บันทึกให้ปุ๋ย', meta: 'รอบ 261110 · ลงปลูก 17 พ.ย.' },
+  ready: { status: 'พร้อมเก็บ', action: 'บันทึกเก็บเกี่ยว', meta: 'รอบ 261027 · ลงปลูก 3 พ.ย.' },
+  empty: { status: 'ว่าง', action: 'เริ่มรอบใหม่', meta: 'ล้างโต๊ะแล้ว · ว่าง 2 วัน' }
+};
+function statusOf(n) {
+  if (n <= 12) return 'nursery';
+  if ((n >= 14 && n <= 18) || (n >= 40 && n <= 42)) return 'ready';
+  if (n >= 20 && n <= 39) return 'grow';
+  return 'empty';
+}
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 14 }; }
+  renderVals() {
+    const t = (this.props.dark ?? false) ? DARK : LIGHT;
+    const tables = [];
+    for (let n = 1; n <= 49; n++) {
+      const s = statusOf(n);
+      const on = n === this.state.sel;
+      tables.push({
+        n,
+        label: 'โต๊ะ ' + n + ' ' + INFO[s].status,
+        pressed: on ? 'true' : 'false',
+        bg: s === 'nursery' ? t.seg1 : s === 'grow' ? t.seg2 : s === 'ready' ? t.accent : 'transparent',
+        ink: s === 'ready' ? t.onAccent : s === 'empty' ? t.muted : t.ink,
+        border: s === 'empty' ? '1.5px dashed ' + t.muted : 'none',
+        ring: on ? '0 0 0 3px ' + t.ring : 'none',
+        pick: () => this.setState({ sel: n })
+      });
+    }
+    const n = this.state.sel;
+    const s = statusOf(n);
+    const sel = { n, crop: s === 'empty' ? 'ยังไม่ได้ปลูก' : CROPS[n % 3], ...INFO[s] };
+    return { t, tables, sel };
+  }
+}
+</script>
+</body>
+</html>

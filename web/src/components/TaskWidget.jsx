@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { CheckCircle2, Circle, Clock, Plus, ArrowRight, Calendar, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Circle, Plus, ArrowRight, Calendar } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { formatThaiDate, getLocalDateString, getRelativeDayLabel } from '../utils/dateUtils';
 import PlantingPrompt from './PlantingPrompt';
 import ThaiDateInput from './ThaiDateInput';
 import { MASKED_TEXT } from '../utils/masking';
+import { buttonClass } from './ui';
 
 export default function TaskWidget({ onToast }) {
   const navigate = useNavigate();
@@ -81,164 +82,140 @@ export default function TaskWidget({ onToast }) {
     }
   };
 
+  const fieldClass = 'min-h-12 rounded-input border border-line bg-surface px-4 text-sm text-ink shadow-sunken outline-none focus:border-accent';
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+    <section className="rounded-card border border-line bg-surface shadow-card">
       <PlantingPrompt
         lineId={plantingLineId}
         onClose={() => setPlantingLineId(null)}
         onCreated={(count) => { setPlantingLineId(null); if (onToast) onToast(`สร้างรอบปลูก ${count} รอบแล้ว`); loadTasks(); }}
       />
-      <div className="mb-4 flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-lg font-semibold text-slate-800">งานที่ต้องทำ (7 วันนี้)</h3>
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">
-              {tasks.length}
-            </span>
+            <h2 className="m-0 font-display text-lg font-bold">งานที่ต้องทำใน 7 วัน</h2>
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-track px-1.5 text-xs font-bold">{tasks.length}</span>
           </div>
-          <p className="text-sm text-slate-500">แจ้งเตือนกิจกรรมที่ต้องลงมือทำตามกำหนด</p>
+          <p className="m-0 text-[13px] text-muted">งานที่ค้างอยู่และงานที่จะถึงกำหนดในสัปดาห์นี้</p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+            aria-expanded={showAddForm}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold shadow-raised transition-colors hover:bg-track"
           >
-            <Plus size={14} />
+            <Plus size={15} aria-hidden="true" />
             เพิ่มงาน
           </button>
           <button
+            type="button"
             onClick={() => navigate('/activities')}
-            className="inline-flex items-center gap-1 rounded-xl bg-farm-50 px-3 py-1.5 text-xs font-semibold text-farm-700 transition hover:bg-farm-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-accent hover:underline"
           >
-            ดูงานทั้งหมด
-            <ArrowRight size={14} />
+            ดูทั้งหมด
+            <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {showAddForm && (
-        <form onSubmit={handleQuickAdd} className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-          <p className="mb-2 text-xs font-semibold text-emerald-800">เพิ่มงานใหม่ (บันทึกเอง)</p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              type="text"
-              placeholder="ชื่องาน เช่น ตรวจสอบระบบน้ำ, ผสมปุ๋ยรอบใหม่..."
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-farm-600"
-              autoFocus
-            />
-            <ThaiDateInput
-              value={newDueDate}
-              onChange={setNewDueDate}
-              label="วันครบกำหนด"
-              className="min-w-[150px]"
-            />
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={submitting || !newTitle.trim()}
-                className="rounded-lg bg-farm-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-farm-800 disabled:opacity-50"
-              >
-                {submitting ? 'กำลังบันทึก...' : 'บันทึก'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
-              >
-                ยกเลิก
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
+      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${showAddForm ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+        <div className="overflow-hidden">
+          {showAddForm && (
+            <form onSubmit={handleQuickAdd} className="mx-5 mb-4 flex flex-col gap-3 rounded-[20px] bg-green-1/60 p-4 sm:flex-row sm:items-end">
+              <label className="flex flex-1 flex-col gap-1.5 text-[13px] font-medium text-muted">
+                ชื่องาน
+                <input
+                  type="text"
+                  placeholder="เช่น ตรวจระบบน้ำ, ผสมปุ๋ยรอบใหม่"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className={fieldClass}
+                  autoFocus
+                />
+              </label>
+              <div className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+                <span aria-hidden="true">วันครบกำหนด</span>
+                <ThaiDateInput
+                  value={newDueDate}
+                  onChange={setNewDueDate}
+                  label="วันครบกำหนด"
+                  className="min-w-[170px] text-sm"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={submitting || !newTitle.trim()}
+                  className={buttonClass.primary}
+                >
+                  {submitting ? 'กำลังบันทึก…' : 'บันทึก'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddForm(false)}
+                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm"
+                >
+                  ยกเลิก
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
 
       {loading ? (
-        <div className="py-8 text-center text-sm text-slate-400">กำลังโหลดรายการงาน...</div>
+        <p className="m-0 px-5 py-8 text-center text-sm text-muted">กำลังโหลดรายการงาน…</p>
       ) : tasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl bg-slate-50 py-8 text-center">
-          <CheckCircle2 size={36} className="mb-2 text-emerald-500" />
-          <p className="text-sm font-semibold text-slate-700">ไม่มีงานค้างในช่วง 7 วันนี้</p>
-          <p className="text-xs text-slate-400">จัดการงานเรียบร้อยแล้ว หรือเพิ่มงานใหม่ได้จากปุ่มด้านบน</p>
+        <div className="mx-5 mb-5 flex flex-col items-center gap-1 rounded-[20px] border border-dashed border-line py-8 text-center">
+          <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-green-1 text-accent"><CheckCircle2 size={24} aria-hidden="true" /></span>
+          <p className="m-0 text-sm font-semibold">ไม่มีงานค้างใน 7 วันนี้</p>
+          <p className="m-0 text-[13px] text-muted">เพิ่มงานใหม่ได้จากปุ่ม "เพิ่มงาน"</p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <ul className="m-0 list-none p-0 pb-2">
           {tasks.map((task) => {
             const relLabel = getRelativeDayLabel(task.due_date);
             const isOverdue = relLabel.includes('เกินกำหนด');
             const isToday = relLabel === 'วันนี้';
+            const title = task.is_masked ? MASKED_TEXT : task.title;
 
             return (
-              <div
-                key={task.id}
-                className={`group flex items-center justify-between rounded-xl border p-3 transition ${
-                  isOverdue
-                    ? 'border-rose-200 bg-rose-50/40 hover:bg-rose-50'
-                    : isToday
-                    ? 'border-amber-200 bg-amber-50/30 hover:bg-amber-50/60'
-                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100/80'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => handleMarkDone(task)}
-                    title="คลิกเพื่อทำเสร็จ"
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:scale-110 hover:text-emerald-600"
-                  >
-                    <Circle size={20} />
-                  </button>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-slate-800">{task.is_masked ? MASKED_TEXT : task.title}</p>
-                      {task.cycle_info && (
-                        <span className="rounded bg-emerald-100/80 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
-                          รอบ {task.cycle_info.cycle_code}
-                          {task.cycle_info.table_number ? ` (โต๊ะ ${task.cycle_info.table_number})` : ''}
-                        </span>
-                      )}
-                      {task.source === 'auto' ? (
-                        <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
-                          ระบบอัตโนมัติ
-                        </span>
-                      ) : (
-                        <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                          บันทึกเอง
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <Calendar size={12} />
-                      <span>{formatThaiDate(task.due_date)}</span>
-                    </div>
+              <li key={task.id} className="flex items-center gap-3 border-t border-line px-5 py-2.5 transition-colors hover:bg-track/40">
+                <button
+                  type="button"
+                  onClick={() => handleMarkDone(task)}
+                  aria-label={`ทำเสร็จ: ${title}`}
+                  title="ทำเสร็จ"
+                  className="group flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:text-accent"
+                >
+                  <Circle size={22} aria-hidden="true" className="group-hover:hidden" />
+                  <CheckCircle2 size={22} aria-hidden="true" className="hidden group-hover:block" />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 line-clamp-1 text-sm font-semibold">{title}</p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted">
+                    <span className="inline-flex items-center gap-1"><Calendar size={12} aria-hidden="true" />{formatThaiDate(task.due_date)}</span>
+                    {task.cycle_info && (
+                      <span>· รอบ {task.cycle_info.cycle_code}{task.cycle_info.table_number ? ` โต๊ะ ${task.cycle_info.table_number}` : ''}</span>
+                    )}
+                    <span>· {task.source === 'auto' ? 'ระบบสร้าง' : 'บันทึกเอง'}</span>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      isOverdue
-                        ? 'bg-rose-100 text-rose-700'
-                        : isToday
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {relLabel}
-                  </span>
-                  <button
-                    onClick={() => handleMarkDone(task)}
-                    className="hidden rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-emerald-700 group-hover:inline-block"
-                  >
-                    เสร็จ
-                  </button>
-                </div>
-              </div>
+                <span
+                  className={`shrink-0 rounded-[10px] px-2.5 py-1 text-xs font-semibold ${
+                    isOverdue ? 'bg-rose-100 text-low' : isToday ? 'bg-warn text-warn-ink' : 'bg-track text-muted'
+                  }`}
+                >
+                  {relLabel}
+                </span>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

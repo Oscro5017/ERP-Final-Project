@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { api } from '../lib/api';
+import { inputClass } from './ui';
 
 function AutocompleteInput({
   value,
@@ -43,7 +44,7 @@ function AutocompleteInput({
 
   return (
     <div className="w-full">
-      {label && <label className="mb-1 block text-xs font-medium text-slate-600">{label}</label>}
+      {label && <label className="mb-1.5 block text-[13px] font-medium text-muted">{label}</label>}
       <input
         type="text"
         value={value}
@@ -64,15 +65,15 @@ function AutocompleteInput({
         }}
         list={datalistId}
         placeholder={placeholder}
-        className={`w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-farm-500 focus:ring-2 focus:ring-farm-100 ${className}`}
+        className={`${inputClass} w-full ${className}`}
       />
       <datalist id={datalistId}>
         {suggestions.map((suggestion) => (
           <option key={suggestion.id} value={suggestion.item_name} />
         ))}
       </datalist>
-      {isLoading && <div className="mt-1 text-[10px] text-slate-400">กำลังค้นหา…</div>}
-      {suggestionsMasked && <div className="mt-1 text-[10px] text-slate-400">คำแนะนำถูกปิดบัง</div>}
+      {isLoading && <div className="mt-1 text-xs font-normal text-muted">กำลังค้นหา…</div>}
+      {suggestionsMasked && <div className="mt-1 text-xs font-normal text-muted">คำแนะนำถูกปิดไว้</div>}
     </div>
   );
 }

@@ -128,7 +128,7 @@ class PlantingProposalResponse(BaseModel):
 
 
 class PlantingCreate(BaseModel):
-    table_ids: list[int] = Field(min_length=1, max_length=49)
+    table_ids: list[int] = Field(min_length=1, max_length=1000)  # checked against the tables with room
     nursery_start: date
     create_tasks: bool = True
 

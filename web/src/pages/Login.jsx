@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Leaf, LockKeyhole, UserRound } from 'lucide-react';
+import { LockKeyhole, UserRound } from 'lucide-react';
 import { login } from '../lib/api';
+import { buttonClass, inputClass } from '../components/ui';
 
 function Login({ onLogin, initialError = '' }) {
   const [username, setUsername] = useState('');
@@ -23,37 +24,35 @@ function Login({ onLogin, initialError = '' }) {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-8">
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-soft">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8">
+      <section className="rise-in w-full max-w-md rounded-hero border border-line bg-surface p-7 shadow-card sm:p-9">
         <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-farm-700 text-white">
-            <Leaf size={24} />
-          </div>
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary font-display text-xl font-bold text-on-primary" aria-hidden="true">บ</span>
           <div>
-            <p className="text-lg font-bold text-slate-800">Organic Farm</p>
-            <p className="text-sm text-slate-500">ระบบจัดการฟาร์ม</p>
+            <p className="m-0 font-display text-lg font-bold">บ้านผักสดฟาร์ม</p>
+            <p className="m-0 text-sm text-muted">ระบบจัดการฟาร์ม</p>
           </div>
         </div>
-        <h1 className="text-2xl font-semibold text-slate-800">เข้าสู่ระบบ</h1>
-        <p className="mt-2 text-sm text-slate-500">จัดการข้อมูลฟาร์มของคุณในที่เดียว</p>
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <label className="block text-sm font-medium text-slate-700">
+        <h1 className="m-0 font-display text-[30px] font-bold tracking-[-0.4px]">เข้าสู่ระบบ</h1>
+        <p className="mt-1 mb-0 text-sm text-muted">จัดการข้อมูลฟาร์มของคุณในที่เดียว</p>
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
             ชื่อผู้ใช้
-            <span className="mt-2 flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5">
-              <UserRound size={17} className="text-slate-400" />
-              <input value={username} onChange={(event) => setUsername(event.target.value)} className="w-full outline-none" autoComplete="username" required />
+            <span className={`${inputClass} flex items-center gap-2 focus-within:border-accent`}>
+              <UserRound size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <input value={username} onChange={(event) => setUsername(event.target.value)} className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none" autoComplete="username" required />
             </span>
           </label>
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
             รหัสผ่าน
-            <span className="mt-2 flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5">
-              <LockKeyhole size={17} className="text-slate-400" />
-              <input value={password} onChange={(event) => setPassword(event.target.value)} className="w-full outline-none" type="password" autoComplete="current-password" required />
+            <span className={`${inputClass} flex items-center gap-2 focus-within:border-accent`}>
+              <LockKeyhole size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <input value={password} onChange={(event) => setPassword(event.target.value)} className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none" type="password" autoComplete="current-password" required />
             </span>
           </label>
-          {error && <p className="text-sm text-rose-600">{error}</p>}
-          <button disabled={isSubmitting} className="w-full rounded-xl bg-farm-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-farm-800 disabled:cursor-not-allowed disabled:opacity-60">
-            {isSubmitting ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
+          {error && <p role="alert" className="m-0 rounded-[14px] bg-rose-50 px-3 py-2 text-sm text-low">{error}</p>}
+          <button disabled={isSubmitting} className={`${buttonClass.primary} mt-1 min-h-12 w-full text-[15px]`}>
+            {isSubmitting ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
           </button>
         </form>
       </section>

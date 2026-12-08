@@ -43,6 +43,36 @@ class InputApplication {
     this.isMasked = false,
   });
 
+  /// A fertilize or spray activity from /activities, shown the way this screen expects.
+  factory InputApplication.fromActivity(Map<String, dynamic> json, int cycleId) {
+    final rawItems = json['items'];
+    final masked = json['is_masked'] == true;
+    return InputApplication(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      cycleId: cycleId,
+      appliedDate: (json['done_on'] ?? json['planned_date'] ?? '').toString(),
+      category: (json['title'] ?? '').toString(),
+      note: json['note']?.toString(),
+      isMasked: masked,
+      items: rawItems is List
+          ? rawItems
+                .map((item) => InputItemRecord.fromJson({...Map<String, dynamic>.from(item as Map), 'is_masked': masked}))
+                .toList()
+          : const [],
+    );
+  }
+
+  static int firstCycleId(Map<String, dynamic> json) {
+    final targets = json['targets'];
+    if (targets is List) {
+      for (final target in targets) {
+        final id = (target as Map)['crop_cycle_id'];
+        if (id is num) return id.toInt();
+      }
+    }
+    return 0;
+  }
+
   factory InputApplication.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'];
     return InputApplication(
@@ -53,9 +83,7 @@ class InputApplication {
       note: json['note']?.toString(),
       isMasked: json['is_masked'] == true,
       items: rawItems is List
-          ? rawItems
-              .map((item) => InputItemRecord.fromJson(Map<String, dynamic>.from(item as Map)))
-              .toList()
+          ? rawItems.map((item) => InputItemRecord.fromJson(Map<String, dynamic>.from(item as Map))).toList()
           : const [],
     );
   }

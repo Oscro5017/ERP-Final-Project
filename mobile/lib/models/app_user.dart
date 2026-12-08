@@ -3,11 +3,7 @@ class AppUser {
   final String role; // 'owner' or 'developer'
   final String token;
 
-  AppUser({
-    required this.username,
-    required this.role,
-    required this.token,
-  });
+  AppUser({required this.username, required this.role, required this.token});
 
   bool get isOwner => role.toLowerCase() == 'owner';
   bool get isDeveloper => role.toLowerCase() == 'developer';
@@ -21,10 +17,6 @@ class AppUser {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'username': username,
-      'role': role,
-      'access_token': token,
-    };
+    return {'username': username, 'role': role, 'access_token': token};
   }
 }

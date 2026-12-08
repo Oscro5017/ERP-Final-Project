@@ -1,0 +1,49 @@
+# systemd unit for the farm ERP on the Raspberry Pi.
+#
+# Install (see docs/deploy/RASPBERRY_PI.md):
+#   sudo cp deploy/organic-farm.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now organic-farm
+#
+# Paths assume the user "pi", the app in /home/pi/erp-app and BACKUP_DIR=/home/pi/erp-backups.
+# Change User, WorkingDirectory, ExecStart and ReadWritePaths together if yours differ.
+
+[Unit]
+Description=Organic farm ERP (FastAPI)
+Wants=network-online.target
+After=network-online.target time-sync.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/erp-app
+Environment=PYTHONUNBUFFERED=1
+# One worker only: each worker would start its own scheduler and run every job twice.
+# Bind to loopback: only cloudflared (or an SSH tunnel) reaches the app.
+# --no-proxy-headers: Uvicorn would otherwise replace the peer address with X-Forwarded-For
+# from cloudflared, and the login throttle could no longer tell the tunnel from a client.
+# The app reads CF-Connecting-IP itself, only from peers listed in TRUSTED_PROXY_IPS.
+ExecStart=/home/pi/erp-app/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
+Restart=on-failure
+RestartSec=5
+# Let a running backup or weather job finish before the process is killed.
+TimeoutStopSec=30
+# New files (database, WAL, logs, backups) are readable by the owner only.
+UMask=0077
+
+# Hardening: the service may write only to the app folder (database, logs) and the backup folder.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/pi/erp-app
+# The leading "-" lets the service start before the backup folder exists; preflight insists on it.
+ReadWritePaths=-/home/pi/erp-backups
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

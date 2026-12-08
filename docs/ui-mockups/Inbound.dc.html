@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>บันทึกรับเข้า</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: {{t.bgGrad}}; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; color: {{t.ink}}">
+  <header style="display: flex; align-items: center; gap: 12px; padding: 18px 16px 12px">
+    <a href="Stock.dc.html" aria-label="กลับไปหน้าคลัง" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.ink}}; display: flex; align-items: center; justify-content: center; box-shadow: {{t.shadowSm}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <h1 style="margin: 0; font-family: Anuphan, sans-serif; font-size: 22px; font-weight: 700">บันทึกรับเข้า</h1>
+  </header>
+
+  <form style="display: flex; flex-direction: column; gap: 14px; padding: 0 16px">
+    <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: {{t.shadow}}">
+      <label for="in-product" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">สินค้า</label>
+      <input id="in-product" value="{{productName}}" placeholder="พิมพ์ชื่อ หรือเลือกจากที่เคยใช้" style="height: 48px; border-radius: 16px; border: 1px solid {{t.border}}; background: {{t.bg}}; padding: 0 14px; font-size: 15px; color: {{t.ink}}; box-sizing: border-box; box-shadow: {{t.sunken}}">
+      <span style="font-size: 12px; color: {{t.muted}}">ที่เคยรับเข้าบ่อย</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+          <sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{c.pick}}" aria-pressed="true" style="height: 36px; padding: 0 14px; border-radius: 18px; border: none; background: {{t.dateActiveBg}}; color: {{t.dateActiveInk}}; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}">{{c.name}}</button>
+          </sc-if>
+          <sc-if value="{{c.off}}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{c.pick}}" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.ink}}; font-size: 14px; box-shadow: {{t.shadowSm}}">{{c.name}}</button>
+          </sc-if>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 24px; padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; box-shadow: {{t.shadow}}">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="in-qty" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">จำนวน</label>
+        <input id="in-qty" inputmode="decimal" value="3" style="height: 48px; border-radius: 16px; border: 1px solid {{t.border}}; background: {{t.bg}}; padding: 0 14px; font-family: Anuphan, sans-serif; font-size: 20px; font-weight: 700; color: {{t.ink}}; box-sizing: border-box; width: 100%; box-shadow: {{t.sunken}}">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}">หน่วย (เติมให้อัตโนมัติ)</span>
+        <span style="height: 48px; border-radius: 16px; background: {{t.seg1}}; color: {{t.accent}}; display: flex; align-items: center; padding: 0 14px; font-size: 15px; font-weight: 600">{{unit}}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="in-date" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">วันที่รับ</label>
+        <input id="in-date" value="28 พ.ย. 2569" style="height: 48px; border-radius: 16px; border: 1px solid {{t.border}}; background: {{t.bg}}; padding: 0 14px; font-size: 15px; color: {{t.ink}}; box-sizing: border-box; width: 100%; box-shadow: {{t.sunken}}">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="in-from" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">จากใคร</label>
+        <select id="in-from" style="height: 48px; border-radius: 16px; border: 1px solid {{t.border}}; background: {{t.bg}}; padding: 0 10px; font-size: 15px; color: {{t.ink}}; width: 100%; box-shadow: {{t.sunken}}">
+          <option>ร้านเกษตร [ชื่อร้าน]</option>
+          <option>ซัพพลายเออร์อื่น</option>
+        </select>
+      </div>
+    </section>
+
+    <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: {{t.shadow}}">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <label for="in-price" style="font-size: 13px; font-weight: 600; color: {{t.muted}}">ราคารวม (ไม่บังคับ)</label>
+        <span style="font-size: 12px; color: {{t.muted}}">ลงบัญชีรายจ่ายให้เอง</span>
+      </div>
+      <input id="in-price" inputmode="decimal" placeholder="฿ 0.00" style="height: 48px; border-radius: 16px; border: 1px solid {{t.border}}; background: {{t.bg}}; padding: 0 14px; font-size: 15px; color: {{t.ink}}; box-sizing: border-box; box-shadow: {{t.sunken}}">
+    </section>
+
+    <section style="background: {{t.insightBg}}; color: {{t.insightInk}}; border-radius: 20px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; box-shadow: {{t.shadow}}">
+      <span>คงเหลือหลังรับเข้า</span>
+      <span style="font-family: Anuphan, sans-serif; font-size: 18px; font-weight: 700">{{after}}</span>
+    </section>
+  </form>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 18px; display: flex; gap: 10px">
+    <a href="Stock.dc.html" style="height: 56px; padding: 0 22px; border-radius: 28px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.ink}}; display: flex; align-items: center; text-decoration: none; font-size: 15px; box-shadow: {{t.shadowSm}}">ยกเลิก</a>
+    <a href="Stock.dc.html" style="flex: 1; height: 56px; border-radius: 28px; background: {{t.navBg}}; color: {{t.navActive}}; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 16px; font-weight: 600; box-shadow: 0 10px 30px rgba(20,30,24,0.25)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>บันทึกรับเข้า</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+const LIGHT = { bg: '#F3F0E7', shadow: '0 1px 2px rgba(40,52,38,0.06), 0 10px 26px -10px rgba(40,52,38,0.22)', shadowSm: '0 1px 2px rgba(40,52,38,0.08), 0 4px 10px -4px rgba(40,52,38,0.16)', sunken: 'inset 0 2px 5px rgba(40,52,38,0.10), inset 0 0 0 1px rgba(40,52,38,0.03)', navShadow: '0 20px 40px -16px rgba(24,40,30,0.45), inset 0 1px 0 rgba(255,255,255,0.08)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #DCE8D5 0%, rgba(220,232,213,0) 65%), radial-gradient(110% 50% at 0% 100%, #EDE2C8 0%, rgba(237,226,200,0) 60%), linear-gradient(180deg, #F5F2EA 0%, #EFEBE0 100%)', navGrad: 'linear-gradient(180deg, #2B4335 0%, #1F3127 100%)', surface: '#FFFDF7', border: '#E3DED0', ink: '#1F2B23', muted: '#5B6459', accent: '#2F5A44', seg1: '#DCE6D6', insightBg: '#2A4134', insightInk: '#F6F3EA', navBg: '#24382C', navActive: '#F3F0E7', dateActiveBg: '#2F5A44', dateActiveInk: '#FFFDF7' };
+const DARK = { bg: '#111712', shadow: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -10px rgba(0,0,0,0.65)', shadowSm: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 10px -4px rgba(0,0,0,0.6)', sunken: 'inset 0 2px 6px rgba(0,0,0,0.5)', navShadow: '0 20px 40px -16px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #1E3125 0%, rgba(30,49,37,0) 65%), radial-gradient(110% 50% at 0% 100%, #24211A 0%, rgba(36,33,26,0) 60%), linear-gradient(180deg, #131A15 0%, #0F1410 100%)', navGrad: 'linear-gradient(180deg, #121A14 0%, #090D0A 100%)', surface: '#1A221C', border: '#29332B', ink: '#E6EBE3', muted: '#A2ADA3', accent: '#B7DCC2', seg1: '#2C3B30', insightBg: '#213529', insightInk: '#EEF2EA', navBg: '#CFE3B4', navActive: '#111712', dateActiveBg: '#CFE3B4', dateActiveInk: '#111712' };
+const RECENT = [
+  { name: 'ปุ๋ยสูตร A', unit: 'กระสอบ', now: 2 },
+  { name: 'ปุ๋ยสูตร B', unit: 'กระสอบ', now: 5 },
+  { name: 'ฟองน้ำเพาะเมล็ด', unit: 'แพ็ก', now: 1 },
+  { name: 'เมล็ดกรีนโอ๊ค', unit: 'ซอง', now: 4 }
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: 0 }; }
+  renderVals() {
+    const t = (this.props.dark ?? false) ? DARK : LIGHT;
+    const cur = RECENT[this.state.pick];
+    const chips = RECENT.map((r, i) => ({ name: r.name, on: i === this.state.pick, off: i !== this.state.pick, pick: () => this.setState({ pick: i }) }));
+    return { t, chips, productName: cur.name, unit: cur.unit, after: (cur.now + 3) + ' ' + cur.unit };
+  }
+}
+</script>
+</body>
+</html>

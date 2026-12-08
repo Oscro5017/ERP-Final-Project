@@ -11,8 +11,9 @@ import { CATEGORY_LABELS, cycleName, itemName, partnerName } from '../utils/item
 import { formatStockWarning } from '../utils/stockWarnings';
 import { compatibleUnits, convert } from '../utils/units';
 import { formatNumber } from '../utils/format';
+import { buttonClass } from './ui';
 
-const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm';
+const inputClass = 'w-full border text-sm min-h-12 border-line shadow-sunken outline-none bg-surface text-ink rounded-input px-4 focus:border-accent';
 const PURPOSES = [['sale', 'ส่งขาย'], ['order', 'ส่งตามออเดอร์'], ['other', 'อื่น ๆ']];
 let nextKey = 0;
 const emptyLine = () => ({ key: nextKey += 1, product_id: '', quantity: '', unit: '', unit_price: '' });
@@ -248,13 +249,13 @@ function StockDocumentForm({ docType, initialPurpose = 'sale', initialOrderId = 
   return (
     <Modal wide isOpen={Boolean(docType)} title={isInbound ? 'รับของเข้าคลัง' : 'ส่งของออกจากคลัง'} onClose={() => !isSaving && onClose()}>
       <form onSubmit={save} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 text-sm">
-        {!data && !error && <p className="p-6 text-center text-slate-500">กำลังโหลด…</p>}
+        {!data && !error && <p className="p-6 text-center text-muted">กำลังโหลด…</p>}
         {data && (
           <>
             {!isInbound && (
-              <div role="radiogroup" aria-label="ประเภทการส่งออก" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+              <div role="radiogroup" aria-label="ประเภทการส่งออก" className="grid grid-cols-3 gap-1 rounded-tile bg-track p-1">
                 {PURPOSES.map(([value, label]) => (
-                  <button key={value} type="button" role="radio" aria-checked={form.purpose === value} onClick={() => form.purpose !== value && pickPurpose(value)} className={`rounded-lg px-2 py-2 text-sm font-medium ${form.purpose === value ? 'bg-white text-farm-800 shadow-sm' : 'text-slate-500'}`}>{label}</button>
+                  <button key={value} type="button" role="radio" aria-checked={form.purpose === value} onClick={() => form.purpose !== value && pickPurpose(value)} className={`rounded-lg px-2 py-2 text-sm font-medium ${form.purpose === value ? 'bg-surface text-primary shadow-sm' : 'text-muted'}`}>{label}</button>
                 ))}
               </div>
             )}
@@ -274,7 +275,7 @@ function StockDocumentForm({ docType, initialPurpose = 'sale', initialOrderId = 
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><p className="mb-1 text-xs font-medium text-slate-600">วันที่</p><ThaiDateInput value={form.doc_date} onChange={(value) => update({ doc_date: value })} required label="วันที่เอกสาร" /></div>
+              <div><p className="mb-1 text-xs font-medium text-muted">วันที่</p><ThaiDateInput value={form.doc_date} onChange={(value) => update({ doc_date: value })} required label="วันที่เอกสาร" /></div>
               {!isOrder && (
                 <SearchSelect
                   label={partnerKind}
@@ -289,7 +290,7 @@ function StockDocumentForm({ docType, initialPurpose = 'sale', initialOrderId = 
               {!isOrder && (
                 <>
                   <SearchSelect label="รอบปลูก" value={form.crop_cycle_id} onChange={(value) => update({ crop_cycle_id: value })} placeholder="ไม่ระบุ" options={data.cycles.map((cycle) => ({ value: cycle.id, label: cycleName(cycle) }))} />
-                  <label className="block text-xs font-medium text-slate-600">เลขที่อ้างอิง<input maxLength={120} value={form.reference_no} onChange={(event) => update({ reference_no: event.target.value })} placeholder="เช่น INV-001" className={`mt-1 font-normal ${inputClass}`} /></label>
+                  <label className="block text-xs font-medium text-muted">เลขที่อ้างอิง<input maxLength={120} value={form.reference_no} onChange={(event) => update({ reference_no: event.target.value })} placeholder="เช่น INV-001" className={`mt-1 font-normal ${inputClass}`} /></label>
                 </>
               )}
             </div>
@@ -298,49 +299,49 @@ function StockDocumentForm({ docType, initialPurpose = 'sale', initialOrderId = 
               const product = productOf(line.product_id);
               const stock = stockAfter(line);
               return (
-                <fieldset key={line.key} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <fieldset key={line.key} className="space-y-2 rounded-tile border border-line bg-track/40 p-3">
+                  <div className="flex items-center justify-between text-xs font-medium text-muted">
                     {isOrder
-                      ? <span className="text-sm text-slate-800">{product ? itemName(product) : line.crop_name || line.product_name} · ค้างส่ง {line.left} {line.unit}</span>
+                      ? <span className="text-sm text-ink">{product ? itemName(product) : line.crop_name || line.product_name} · ค้างส่ง {line.left} {line.unit}</span>
                       : <span>รายการที่ {index + 1}</span>}
-                    {!isOrder && form.lines.length > 1 && <button type="button" aria-label={`ลบรายการที่ ${index + 1}`} onClick={() => update({ lines: form.lines.filter((_, i) => i !== index) })} className="p-1 text-rose-500"><Trash2 size={15} /></button>}
+                    {!isOrder && form.lines.length > 1 && <button type="button" aria-label={`ลบรายการที่ ${index + 1}`} onClick={() => update({ lines: form.lines.filter((_, i) => i !== index) })} className="p-1 text-low"><Trash2 size={15} /></button>}
                   </div>
                   {!isOrder && <SearchSelect label="ของ" value={line.product_id} onChange={(value) => pickItem(index, value)} placeholder="พิมพ์ชื่อหรือเลือก" options={itemOptions(line.product_id)} />}
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    <label className="text-xs text-slate-600">จำนวน<input type="number" min={isOrder ? '0' : '0.001'} max={isOrder ? line.left : undefined} step="0.001" value={line.quantity} onChange={(event) => setLine(index, { quantity: event.target.value })} className={`mt-1 ${inputClass}`} /></label>
-                    <label className="text-xs text-slate-600">หน่วย
-                      <select disabled={isOrder || !product} value={line.unit} onChange={(event) => pickUnit(index, event.target.value)} className={`mt-1 disabled:bg-slate-100 ${inputClass}`}>
+                    <label className="text-xs text-muted">จำนวน<input type="number" min={isOrder ? '0' : '0.001'} max={isOrder ? line.left : undefined} step="0.001" value={line.quantity} onChange={(event) => setLine(index, { quantity: event.target.value })} className={`mt-1 ${inputClass}`} /></label>
+                    <label className="text-xs text-muted">หน่วย
+                      <select disabled={isOrder || !product} value={line.unit} onChange={(event) => pickUnit(index, event.target.value)} className={`mt-1 disabled:bg-track ${inputClass}`}>
                         {(isOrder || !product ? [line.unit] : compatibleUnits(product.unit)).map((unit) => <option key={unit} value={unit}>{unit || '-'}</option>)}
                       </select>
                     </label>
-                    <label className="text-xs text-slate-600">ราคาต่อหน่วย (บาท)<input type="number" min="0" step="0.01" value={line.unit_price} onChange={(event) => setLine(index, { unit_price: event.target.value })} placeholder={line.use_order_price ? 'ตามออเดอร์' : 'ไม่ระบุ'} className={`mt-1 ${inputClass}`} /></label>
+                    <label className="text-xs text-muted">ราคาต่อหน่วย (บาท)<input type="number" min="0" step="0.01" value={line.unit_price} onChange={(event) => setLine(index, { unit_price: event.target.value })} placeholder={line.use_order_price ? 'ตามออเดอร์' : 'ไม่ระบุ'} className={`mt-1 ${inputClass}`} /></label>
                   </div>
-                  {stock && <p className={`text-xs ${stock.after < 0 ? 'font-medium text-rose-600' : 'text-slate-500'}`}>คงเหลือ {round(stock.before)} → {stock.after} {stock.unit}{stock.after < 0 && ' (ไม่พอ)'}{isOrder && ` · ค้างส่งหลังจากนี้ ${round(line.left - Number(line.quantity))} ${line.unit}`}</p>}
+                  {stock && <p className={`text-xs ${stock.after < 0 ? 'font-medium text-low' : 'text-muted'}`}>คงเหลือ {round(stock.before)} → {stock.after} {stock.unit}{stock.after < 0 && ' (ไม่พอ)'}{isOrder && ` · ค้างส่งหลังจากนี้ ${round(line.left - Number(line.quantity))} ${line.unit}`}</p>}
                 </fieldset>
               );
             })}
 
             {!isOrder && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" onClick={() => update({ lines: [...form.lines, emptyLine()] })} className="inline-flex items-center gap-1 font-semibold text-farm-700"><Plus size={15} /> เพิ่มรายการ</button>
-                {!isInbound && form.purpose === 'sale' && <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={showAllItems} onChange={(event) => setShowAllItems(event.target.checked)} /> แสดงของทุกประเภท</label>}
+                <button type="button" onClick={() => update({ lines: [...form.lines, emptyLine()] })} className="inline-flex items-center gap-1 font-semibold text-accent"><Plus size={15} /> เพิ่มรายการ</button>
+                {!isInbound && form.purpose === 'sale' && <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={showAllItems} onChange={(event) => setShowAllItems(event.target.checked)} /> แสดงของทุกประเภท</label>}
               </div>
             )}
 
-            <label className="block text-xs font-medium text-slate-600">{!isInbound && form.purpose === 'other' ? 'เหตุผล (จำเป็น)' : 'หมายเหตุ'}
+            <label className="block text-xs font-medium text-muted">{!isInbound && form.purpose === 'other' ? 'เหตุผล (จำเป็น)' : 'หมายเหตุ'}
               <textarea rows={2} maxLength={500} value={form.note} onChange={(event) => update({ note: event.target.value })} placeholder={!isInbound && form.purpose === 'other' ? 'เช่น แจก ตัวอย่าง คืนของ ใช้ภายในฟาร์ม' : ''} className={`mt-1 font-normal ${inputClass}`} />
             </label>
             {!isInbound && form.purpose === 'other' && (
-              <label className="flex items-center gap-2 text-slate-600"><input type="checkbox" checked={form.record_other} onChange={(event) => update({ record_other: event.target.checked })} /> ลงรายรับจากรายการนี้ (ต้องใส่ราคา)</label>
+              <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={form.record_other} onChange={(event) => update({ record_other: event.target.checked })} /> ลงรายรับจากรายการนี้ (ต้องใส่ราคา)</label>
             )}
           </>
         )}
 
-        {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
+        {error && <p role="alert" className="rounded-tile bg-rose-50 p-3 text-low">{error}</p>}
         {data && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <span className="font-semibold text-slate-800">{usesHiddenPrice ? 'ยอดรวมตามราคาในออเดอร์' : `ยอดรวม ${formatNumber(total)} บาท`}</span>
-            <button disabled={isSaving} className="rounded-xl bg-farm-700 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{isSaving ? 'กำลังบันทึก…' : isInbound ? 'บันทึกและรับเข้าคลัง' : 'บันทึกและตัดสต็อก'}</button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+            <span className="font-semibold text-ink">{usesHiddenPrice ? 'ยอดรวมตามราคาในออเดอร์' : `ยอดรวม ${formatNumber(total)} บาท`}</span>
+            <button disabled={isSaving} className={buttonClass.primary}>{isSaving ? 'กำลังบันทึก…' : isInbound ? 'บันทึกและรับเข้าคลัง' : 'บันทึกและตัดสต็อก'}</button>
           </div>
         )}
       </form>

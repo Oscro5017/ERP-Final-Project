@@ -12,6 +12,13 @@ class TableResponse(BaseModel):
     table_number: int
     capacity_plants: int = 200
     free_plants: int | None = None
+    retired_at: datetime | None = None
+
+
+class TableCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    table_number: int | None = Field(default=None, gt=0, le=100000)  # empty = the next number after the highest
+    capacity_plants: int | None = Field(default=None, gt=0, le=100000)  # empty = the farm default
 
 
 class TableUpdate(BaseModel):
@@ -139,6 +146,19 @@ class HarvestEntryResponse(BaseModel):
     quantity_kg: float
     voided_at: datetime | None = None
     created_at: datetime
+
+
+class HarvestRecordResponse(BaseModel):
+    """One pick with the cycle it came from, for the harvest page across all cycles."""
+    id: int
+    crop_cycle_id: int
+    cycle_code: str
+    table_number: int
+    crop_type_id: int
+    crop_name: str
+    harvested_on: date
+    quantity_kg: float
+    final: bool  # the last pick of a cycle whose harvest is closed
 
 
 class CropCycleResponse(_CropCycleFields):

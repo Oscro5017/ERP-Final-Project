@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpDown, Calendar, Filter, Package } from 'lucide-react';
+import { ArrowUpDown, Package } from 'lucide-react';
+import { ChipGroup, PageHeader, buttonClass } from '../../components/ui';
 import ThaiDateInput from '../../components/ThaiDateInput';
 import { api } from '../../lib/api';
 import { formatThaiDate, formatThaiDateTime, getLocalDateString } from '../../utils/dateUtils';
@@ -16,18 +17,35 @@ const MOVEMENT_TYPE_LABELS = {
 };
 
 const MOVEMENT_TYPE_STYLES = {
-  receipt: 'bg-emerald-100 text-emerald-700',
-  shipment: 'bg-rose-100 text-rose-700',
-  application: 'bg-sky-100 text-sky-700',
-  adjustment: 'bg-amber-100 text-amber-700',
+  receipt: 'bg-green-1 text-accent',
+  shipment: 'bg-sand text-sand-ink',
+  application: 'bg-track text-ink',
+  adjustment: 'bg-warn text-warn-ink',
 };
+
+const badge = 'inline-flex whitespace-nowrap rounded-[10px] px-2.5 py-0.5 text-xs font-semibold';
+const filterLabel = 'flex flex-col gap-1.5 text-[13px] font-medium text-muted';
+const selectClass = 'min-h-12 rounded-input border border-line bg-surface px-4 text-sm text-ink shadow-sunken outline-none focus:border-accent';
+
+/** Movements entered without a time come back as midnight: show the date alone for those. */
+function formatMovementTime(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (!Number.isNaN(date.getTime()) && date.getHours() === 0 && date.getMinutes() === 0) {
+    return formatThaiDate(value);
+  }
+  return formatThaiDateTime(value);
+}
 
 const MOVEMENT_TYPE_OPTIONS = Object.entries(MOVEMENT_TYPE_LABELS);
 
 const SOURCE_TYPE_LABELS = {
   stock_document: 'เอกสาร',
   crop_cycle_harvest: 'เก็บเกี่ยว',
+  harvest_entry: 'เก็บเกี่ยว',
   input_application: 'ใช้ปุ๋ย/ยา',
+  activity: 'กิจกรรม',
+  task: 'งาน',
   stock_waste: 'ของเสีย',
 };
 
@@ -188,77 +206,43 @@ function Stock() {
   const movementsPageEnd = Math.min(movementsOffset + movements.length, movementsTotal);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-farm-100 text-farm-700">
-            <Package size={22} />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-800">ประวัติคลัง</h1>
-            <p className="text-sm text-slate-500">ดูการเคลื่อนไหวและยอดย้อนหลัง ณ วันที่</p>
-          </div>
-        </div>
-
-        <div className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-soft">
-          <button
-            type="button"
-            onClick={() => setActiveTab('balances')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              activeTab === 'balances'
-                ? 'bg-farm-700 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Package size={16} />
-            ยอดย้อนหลัง
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('movements')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              activeTab === 'movements'
-                ? 'bg-farm-700 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <ArrowUpDown size={16} />
-            ประวัติเคลื่อนไหว
-          </button>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader title="ประวัติคลัง" description="ดูการเคลื่อนไหวและยอดย้อนหลัง ณ วันที่">
+        <ChipGroup
+          label="มุมมอง"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[['movements', 'ประวัติเคลื่อนไหว'], ['balances', 'ยอดย้อนหลัง']]}
+        />
+      </PageHeader>
 
       {activeTab === 'balances' && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <div className="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-lg font-semibold text-slate-800">ยอดคงเหลือ</h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-farm-50 px-3 py-1 text-xs font-medium text-farm-800">
-                <Calendar size={14} />
+              <h2 className="font-display text-lg font-bold">ยอดคงเหลือ</h2>
+              <span className="text-sm text-muted">
                 ณ วันที่ {formatThaiDate(displayedAsOf)}
               </span>
             </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            <span className="text-[13px] text-muted">
               ทั้งหมด {formatQuantity(balancesTotal)} รายการ
             </span>
           </div>
 
           <form
             onSubmit={handleBalanceFilterSubmit}
-            className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-4 md:grid-cols-[1fr_220px_auto_auto] md:items-end"
+            className="grid gap-3 border-b border-line p-5 md:grid-cols-[1fr_220px_auto_auto] md:items-end"
           >
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-              <span className="inline-flex items-center gap-1">
-                <Filter size={13} />
-                รายการ
-              </span>
+            <label className={filterLabel}>
+              รายการ
               <select
                 value={balanceProductId}
                 onChange={(event) => {
                   setBalanceProductId(event.target.value);
                   setBalancesOffset(0);
                 }}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
+                className={selectClass}
               >
                 <option value="">ทุกรายการ</option>
                 {productOptions.map((item) => (
@@ -271,11 +255,8 @@ function Stock() {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-              <span className="inline-flex items-center gap-1">
-                <Calendar size={13} />
-                ยอดคงเหลือ ณ วันที่
-              </span>
+            <label className={filterLabel}>
+              ยอดคงเหลือ ณ วันที่
               <ThaiDateInput
                 value={asOfDate}
                 onChange={(value) => {
@@ -290,7 +271,7 @@ function Stock() {
             <button
               type="submit"
               disabled={balancesLoading}
-              className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-farm-800 disabled:opacity-50"
+              className={buttonClass.primary}
             >
               ค้นหา
             </button>
@@ -299,29 +280,29 @@ function Stock() {
               type="button"
               onClick={handleClearBalanceFilters}
               disabled={balancesLoading}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+              className={buttonClass.secondary}
             >
               ล้างตัวกรอง
             </button>
           </form>
 
           {balancesError ? (
-            <div className="m-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+            <div className="m-5 rounded-[18px] bg-rose-100 p-4 text-sm text-low" role="alert">
               {balancesError}
             </div>
           ) : balancesLoading ? (
-            <div className="p-10 text-center text-sm text-slate-500">กำลังโหลดยอดคงเหลือ...</div>
+            <div className="p-10 text-center text-sm text-muted">กำลังโหลดยอดคงเหลือ...</div>
           ) : balances.length === 0 ? (
             <div className="p-10 text-center">
-              <Package className="mx-auto mb-2 text-slate-400" size={24} />
-              <p className="font-medium text-slate-700">ไม่พบข้อมูลยอดคงเหลือ</p>
-              <p className="mt-1 text-sm text-slate-500">ลองเปลี่ยนตัวกรองรายการหรือวันที่ตรวจสอบ</p>
+              <Package className="mx-auto mb-2 text-muted" size={24} aria-hidden="true" />
+              <p className="font-semibold">ไม่พบข้อมูลยอดคงเหลือ</p>
+              <p className="mt-1 text-sm text-muted">ลองเปลี่ยนตัวกรองรายการหรือวันที่ตรวจสอบ</p>
             </div>
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-600">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="text-[13px] text-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-semibold">รายการ</th>
                       <th scope="col" className="px-4 py-3 font-semibold">หน่วย</th>
@@ -329,46 +310,46 @@ function Stock() {
                       <th scope="col" className="px-4 py-3 font-semibold">สถานะ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {balances.map((item) => {
                       const isNegative = Boolean(item.negative || Number(item.quantity) < 0);
                       const isZero = !isNegative && Number(item.quantity) === 0;
 
                       return (
-                        <tr key={item.product_id} className="hover:bg-slate-50/70">
+                        <tr key={item.product_id} className="hover:bg-track/40">
                           <td className="px-4 py-3">
                             {item.is_masked ? (
-                              <span className="font-mono text-slate-400">
+                              <span className="font-mono text-muted">
                                 {`รายการลำดับ ${item.product_id} (ปิดบัง)`}
                               </span>
                             ) : (
-                              <span className="font-medium text-slate-800">{item.product_name}</span>
+                              <span className="font-medium">{item.product_name}</span>
                             )}
                             {item.decrypt_failed && (
-                              <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-600">
+                              <span className={`ml-2 ${badge} bg-rose-100 text-low`}>
                                 ถอดรหัสไม่สำเร็จ
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-slate-600">{item.unit || '-'}</td>
+                          <td className="px-4 py-3 text-muted">{item.unit || '-'}</td>
                           <td
                             className={`px-4 py-3 text-right tabular-nums font-semibold ${
-                              isNegative ? 'text-red-600' : 'text-slate-800'
+                              isNegative ? 'text-low' : ''
                             }`}
                           >
                             {formatQuantity(item.quantity)}
                           </td>
                           <td className="px-4 py-3">
                             {isNegative ? (
-                              <span className="inline-flex rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700">
+                              <span className={`${badge} bg-rose-100 text-low`}>
                                 ติดลบ
                               </span>
                             ) : isZero ? (
-                              <span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                              <span className={`${badge} bg-track text-muted`}>
                                 หมด
                               </span>
                             ) : (
-                              <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              <span className={`${badge} bg-green-1 text-accent`}>
                                 ปกติ
                               </span>
                             )}
@@ -381,7 +362,7 @@ function Stock() {
               </div>
 
               {balancesTotal > BALANCES_LIMIT && (
-                <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 border-t border-line px-5 py-3 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
                   <span>
                     แสดง {balancesPageStart}–{balancesPageEnd} จาก {balancesTotal} รายการ
                   </span>
@@ -390,7 +371,7 @@ function Stock() {
                       type="button"
                       disabled={balancesOffset === 0 || balancesLoading}
                       onClick={() => setBalancesOffset((prev) => Math.max(0, prev - BALANCES_LIMIT))}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className={buttonClass.secondary}
                     >
                       ก่อนหน้า
                     </button>
@@ -398,7 +379,7 @@ function Stock() {
                       type="button"
                       disabled={balancesOffset + BALANCES_LIMIT >= balancesTotal || balancesLoading}
                       onClick={() => setBalancesOffset((prev) => prev + BALANCES_LIMIT)}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className={buttonClass.secondary}
                     >
                       ถัดไป
                     </button>
@@ -411,27 +392,21 @@ function Stock() {
       )}
 
       {activeTab === 'movements' && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <ArrowUpDown size={18} className="text-farm-700" />
-              <h2 className="text-lg font-semibold text-slate-800">ประวัติการเคลื่อนไหว</h2>
-            </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+        <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <div className="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="font-display text-lg font-bold">ประวัติการเคลื่อนไหว</h2>
+            <span className="text-[13px] text-muted">
               ทั้งหมด {formatQuantity(movementsTotal)} รายการ
             </span>
           </div>
 
           <form
             onSubmit={handleMovementFilterSubmit}
-            className="space-y-3 border-b border-slate-100 bg-slate-50/70 p-4"
+            className="space-y-3 border-b border-line p-5"
           >
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto_auto] xl:items-end">
-              <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                <span className="inline-flex items-center gap-1">
-                  <Calendar size={13} />
-                  ตั้งแต่วันที่
-                </span>
+              <label className={filterLabel}>
+                ตั้งแต่วันที่
                 <ThaiDateInput
                   value={fromDate}
                   onChange={(value) => {
@@ -443,11 +418,8 @@ function Stock() {
                 />
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                <span className="inline-flex items-center gap-1">
-                  <Calendar size={13} />
-                  ถึงวันที่
-                </span>
+              <label className={filterLabel}>
+                ถึงวันที่
                 <ThaiDateInput
                   value={toDate}
                   onChange={(value) => {
@@ -459,18 +431,15 @@ function Stock() {
                 />
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                <span className="inline-flex items-center gap-1">
-                  <Filter size={13} />
-                  ประเภทการเคลื่อนไหว
-                </span>
+              <label className={filterLabel}>
+                ประเภทการเคลื่อนไหว
                 <select
                   value={movementType}
                   onChange={(event) => {
                     setMovementType(event.target.value);
                     setMovementsOffset(0);
                   }}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
+                  className={selectClass}
                 >
                   <option value="">ทุกประเภท</option>
                   {MOVEMENT_TYPE_OPTIONS.map(([value, label]) => (
@@ -479,18 +448,15 @@ function Stock() {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                <span className="inline-flex items-center gap-1">
-                  <Package size={13} />
-                  รายการ
-                </span>
+              <label className={filterLabel}>
+                รายการ
                 <select
                   value={movementProductId}
                   onChange={(event) => {
                     setMovementProductId(event.target.value);
                     setMovementsOffset(0);
                   }}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-farm-700"
+                  className={selectClass}
                 >
                   <option value="">ทุกรายการ</option>
                   {productOptions.map((item) => (
@@ -506,7 +472,7 @@ function Stock() {
               <button
                 type="submit"
                 disabled={movementsLoading || invalidDateRange}
-                className="rounded-xl bg-farm-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-farm-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className={buttonClass.primary}
               >
                 กรองข้อมูล
               </button>
@@ -515,14 +481,14 @@ function Stock() {
                 type="button"
                 onClick={handleClearMovementFilters}
                 disabled={movementsLoading}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                className={buttonClass.secondary}
               >
                 ล้างตัวกรอง
               </button>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
                 <input
                   type="checkbox"
                   checked={includeVoid}
@@ -530,13 +496,12 @@ function Stock() {
                     setIncludeVoid(event.target.checked);
                     setMovementsOffset(0);
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-farm-700 focus:ring-farm-600"
                 />
                 แสดงรายการที่ยกเลิกแล้ว
               </label>
 
               {invalidDateRange && (
-                <p className="text-xs font-medium text-rose-600">
+                <p className="text-[13px] font-medium text-low">
                   วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด
                 </p>
               )}
@@ -544,22 +509,22 @@ function Stock() {
           </form>
 
           {movementsError ? (
-            <div className="m-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">
+            <div className="m-5 rounded-[18px] bg-rose-100 p-4 text-sm text-low" role="alert">
               {movementsError}
             </div>
           ) : movementsLoading ? (
-            <div className="p-10 text-center text-sm text-slate-500">กำลังโหลดประวัติเคลื่อนไหว...</div>
+            <div className="p-10 text-center text-sm text-muted">กำลังโหลดประวัติเคลื่อนไหว...</div>
           ) : movements.length === 0 ? (
             <div className="p-10 text-center">
-              <ArrowUpDown className="mx-auto mb-2 text-slate-400" size={24} />
-              <p className="font-medium text-slate-700">ไม่พบประวัติการเคลื่อนไหว</p>
-              <p className="mt-1 text-sm text-slate-500">ลองปรับช่วงวันที่หรือประเภทการเคลื่อนไหว</p>
+              <ArrowUpDown className="mx-auto mb-2 text-muted" size={24} aria-hidden="true" />
+              <p className="font-semibold">ไม่พบประวัติการเคลื่อนไหว</p>
+              <p className="mt-1 text-sm text-muted">ลองปรับช่วงวันที่หรือประเภทการเคลื่อนไหว</p>
             </div>
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-600">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="text-[13px] text-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-semibold">วันที่</th>
                       <th scope="col" className="px-4 py-3 text-right font-semibold">จำนวน</th>
@@ -568,39 +533,40 @@ function Stock() {
                       <th scope="col" className="px-4 py-3 font-semibold">หมายเหตุ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {movements.map((item) => {
                       const delta = Number(item.quantity_delta ?? 0);
                       const isPositive = delta > 0;
                       const isNegative = delta < 0;
                       const isVoided = Boolean(item.voided);
                       const typeLabel = MOVEMENT_TYPE_LABELS[item.movement_type] || item.movement_type;
-                      const typeStyle = MOVEMENT_TYPE_STYLES[item.movement_type] || 'bg-slate-100 text-slate-700';
+                      const typeStyle = MOVEMENT_TYPE_STYLES[item.movement_type] || 'bg-track text-ink';
                       const product = productById[item.product_id];
 
                       const deltaColorClass = isVoided
-                        ? 'text-slate-400 line-through'
+                        ? 'line-through'
                         : isPositive
-                          ? 'text-green-600'
+                          ? 'text-accent'
                           : isNegative
-                            ? 'text-red-600'
-                            : 'text-slate-600';
+                            ? 'text-low'
+                            : 'text-muted';
 
                       return (
                         <tr
                           key={item.id}
+                          data-focus={`stock_movements-${item.id}`}
                           className={
                             isVoided
-                              ? 'bg-slate-50/70 text-slate-400 line-through'
-                              : 'hover:bg-slate-50/70'
+                              ? 'text-muted'
+                              : 'hover:bg-track/40'
                           }
                         >
                           <td className="whitespace-nowrap px-4 py-3">
-                            <div className={isVoided ? 'text-slate-400 line-through' : 'font-medium text-slate-700'}>
-                              {formatThaiDateTime(item.occurred_at)}
+                            <div className={isVoided ? 'line-through' : 'font-medium'}>
+                              {formatMovementTime(item.occurred_at)}
                             </div>
                             {product && (
-                              <div className={`mt-0.5 text-xs ${product.is_masked ? 'font-mono text-slate-400' : 'text-slate-500'}`}>
+                              <div className={`mt-0.5 text-xs text-muted ${product.is_masked ? 'font-mono' : ''}`}>
                                 {product.is_masked ? `รายการลำดับ ${item.product_id} (ปิดบัง)` : `${product.product_name} (${product.unit})`}
                               </div>
                             )}
@@ -613,21 +579,19 @@ function Stock() {
                           <td className="whitespace-nowrap px-4 py-3">
                             <div className="inline-flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                                  isVoided ? 'bg-slate-100 text-slate-400 line-through' : typeStyle
-                                }`}
+                                className={`${badge} ${isVoided ? 'bg-track text-muted line-through' : typeStyle}`}
                               >
                                 {typeLabel}
                               </span>
                               {isVoided && (
-                                <span className="inline-flex rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-500 no-underline">
+                                <span className={`${badge} bg-rose-100 text-low`}>
                                   ยกเลิกแล้ว
                                 </span>
                               )}
                             </div>
                           </td>
 
-                          <td className={`px-4 py-3 ${isVoided ? 'text-slate-400 line-through' : 'text-slate-600'}`}>
+                          <td className={`px-4 py-3 ${isVoided ? 'line-through' : 'text-muted'}`}>
                             {formatSource(item)}
                           </td>
 
@@ -636,19 +600,19 @@ function Stock() {
                               <span
                                 className={
                                   item.is_masked
-                                    ? `font-mono text-slate-400 ${isVoided ? 'line-through' : ''}`
+                                    ? `font-mono text-muted ${isVoided ? 'line-through' : ''}`
                                     : isVoided
-                                      ? 'text-slate-400 line-through'
-                                      : 'text-slate-600'
+                                      ? 'line-through'
+                                      : 'text-muted'
                                 }
                               >
                                 {item.note}
                               </span>
                             ) : (
-                              <span className="text-slate-400">-</span>
+                              <span className="text-muted">-</span>
                             )}
                             {item.decrypt_failed && (
-                              <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-600">
+                              <span className={`ml-2 ${badge} bg-rose-100 text-low`}>
                                 ถอดรหัสไม่สำเร็จ
                               </span>
                             )}
@@ -661,7 +625,7 @@ function Stock() {
               </div>
 
               {movementsTotal > MOVEMENTS_LIMIT && (
-                <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 border-t border-line px-5 py-3 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
                   <span>
                     แสดง {movementsPageStart}–{movementsPageEnd} จาก {movementsTotal} รายการ
                   </span>
@@ -670,7 +634,7 @@ function Stock() {
                       type="button"
                       disabled={movementsOffset === 0 || movementsLoading}
                       onClick={() => setMovementsOffset((prev) => Math.max(0, prev - MOVEMENTS_LIMIT))}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className={buttonClass.secondary}
                     >
                       ก่อนหน้า
                     </button>
@@ -678,7 +642,7 @@ function Stock() {
                       type="button"
                       disabled={movementsOffset + MOVEMENTS_LIMIT >= movementsTotal || movementsLoading}
                       onClick={() => setMovementsOffset((prev) => prev + MOVEMENTS_LIMIT)}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      className={buttonClass.secondary}
                     >
                       ถัดไป
                     </button>

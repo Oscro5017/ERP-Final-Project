@@ -6,6 +6,7 @@ from .common import DecryptionStatusResponse
 from .auth import LoginRequest, TokenResponse
 from .farm import (
     TableResponse,
+    TableCreate,
     TableUpdate,
     TableCycleResponse,
     TableBoardResponse,
@@ -16,6 +17,7 @@ from .farm import (
     CropCycleStatusChange,
     HarvestEntryCreate,
     HarvestEntryResponse,
+    HarvestRecordResponse,
     CropCycleCreate,
     CropCycleUpdate,
     CropCycleResponse,

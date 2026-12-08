@@ -1,16 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import SectionTabs from '../../components/SectionTabs';
+import { sectionById } from '../../components/sections';
 import Orders from './Orders';
 import TradeDocuments from '../warehouse/TradeDocuments';
 
-const tabs = [
-  ['/sales/orders', 'ออเดอร์'],
-  ['/sales/list', 'รายการขาย'],
-];
+const { tabs } = sectionById('sales');
 
 function Sales() {
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <SectionTabs label="การขาย" tabs={tabs} />
       <Routes>
         <Route path="orders" element={<Orders />} />

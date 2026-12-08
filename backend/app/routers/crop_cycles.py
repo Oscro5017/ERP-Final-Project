@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
-from ..models import Activity, ActivityTarget, CropCycle, CropCycleStatusLog, CycleStatus, HarvestEntry, User, utc_now
+from ..models import Activity, ActivityTarget, CropCycle, CropCycleStatusLog, CycleStatus, HarvestEntry, Table, User, utc_now
 from ..query_helpers import active_rows, get_active
 from ..schemas import (
     ChangeNoteResponse,
@@ -14,6 +16,7 @@ from ..schemas import (
     CropCycleUpdate,
     HarvestEntryCreate,
     HarvestEntryResponse,
+    HarvestRecordResponse,
 )
 from ..security import get_current_user
 from ..services.activities import ActivityError, delete_activity, detach_cycle, sync_activity, today_bangkok
@@ -66,8 +69,54 @@ def list_cycles(db: Session = Depends(get_db), _=Depends(get_current_user)):
     return db.scalars(with_relations(query)).unique().all()
 
 
+@router.get("/harvests", response_model=list[HarvestRecordResponse])
+def list_all_harvests(
+    date_from: date | None = Query(default=None, alias="from"),
+    date_to: date | None = Query(default=None, alias="to"),
+    db: Session = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    """Every pick across all live cycles, newest first. Declared before the /{cycle_id} routes."""
+    query = (
+        select(HarvestEntry, CropCycle)
+        .join(CropCycle, HarvestEntry.crop_cycle_id == CropCycle.id)
+        .where(HarvestEntry.voided_at.is_(None))
+        .options(joinedload(CropCycle.table), joinedload(CropCycle.crop_type))
+        .order_by(HarvestEntry.harvested_on.desc(), HarvestEntry.id.desc())
+    )
+    query = active_rows(query, CropCycle)
+    if date_from:
+        query = query.where(HarvestEntry.harvested_on >= date_from)
+    if date_to:
+        query = query.where(HarvestEntry.harvested_on <= date_to)
+    rows = db.execute(query).unique().all()
+
+    # The final pick is the latest one of a cycle whose harvest is closed (looked up over all its picks,
+    # so a date filter that cuts the cycle's picks does not move the mark).
+    closed = {cycle.id for _, cycle in rows if cycle.status == CycleStatus.harvested}
+    last_pick: dict[int, int] = {}
+    if closed:
+        for entry in db.scalars(
+            select(HarvestEntry).where(HarvestEntry.crop_cycle_id.in_(closed), HarvestEntry.voided_at.is_(None))
+            .order_by(HarvestEntry.harvested_on, HarvestEntry.id)
+        ):
+            last_pick[entry.crop_cycle_id] = entry.id
+
+    return [
+        HarvestRecordResponse(
+            id=entry.id, crop_cycle_id=cycle.id, cycle_code=cycle.cycle_code, table_number=cycle.table.table_number,
+            crop_type_id=cycle.crop_type_id, crop_name=cycle.crop_type.name, harvested_on=entry.harvested_on,
+            quantity_kg=entry.quantity_kg, final=last_pick.get(cycle.id) == entry.id,
+        )
+        for entry, cycle in rows
+    ]
+
+
 @router.post("", response_model=CropCycleResponse, status_code=201)
 def create_cycle(payload: CropCycleCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    table = db.get(Table, payload.table_id)
+    if table is None or table.retired_at is not None:
+        raise HTTPException(status_code=422, detail="Table not found or no longer in use")
     cycle = CropCycle(**payload.model_dump(exclude=_NOT_FIELDS | {"harvest_quantity_kg"}))
     db.add(cycle)
     db.flush()

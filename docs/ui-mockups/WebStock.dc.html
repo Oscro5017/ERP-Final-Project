@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เว็บ — สินค้าและคลัง</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+th{text-align:left;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: {{t.bgGrad}}; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; color: {{t.ink}}">
+  <aside style="flex: 1 1 240px; max-width: calc(100% - 32px); box-sizing: border-box; margin: 16px 0 16px 16px; border-radius: 28px; box-shadow: {{t.navShadow}}; padding: 24px 16px; display: flex; flex-direction: column; gap: 20px; background: {{t.navGrad}}; color: {{t.navIcon}}">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+      <span style="width: 40px; height: 40px; border-radius: 20px; background: {{t.navActive}}; color: {{t.navActiveInk}}; display: flex; align-items: center; justify-content: center; font-family: Anuphan, sans-serif; font-weight: 700">บ</span>
+      <span style="font-family: Anuphan, sans-serif; font-size: 17px; font-weight: 700; color: #F6F3EA">บ้านผักสดฟาร์ม</span>
+    </div>
+    <nav style="display: flex; flex-direction: column; gap: 4px">
+      <a href="WebHome.dc.html" style="height: 44px; padding: 0 14px; border-radius: 22px; color: {{t.navIcon}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>ภาพรวม</a>
+      <a href="#" style="height: 44px; padding: 0 14px; border-radius: 22px; color: {{t.navIcon}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11M12 11c0-4 3-7 8-7 0 5-3 7-8 7zM12 13c0-3-2-5-7-5 0 4 2 5 7 5z"></path></svg>ฟาร์ม · โต๊ะปลูก</a>
+      <a href="WebStock.dc.html" style="height: 44px; padding: 0 14px; border-radius: 22px; background: {{t.navActive}}; color: {{t.navActiveInk}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 600; box-shadow: {{t.shadowSm}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path></svg>สินค้าและคลัง</a>
+      <a href="#" style="height: 44px; padding: 0 14px; border-radius: 22px; color: {{t.navIcon}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7v10H7"></path></svg>รับเข้า / ส่งออก</a>
+      <a href="#" style="height: 44px; padding: 0 14px; border-radius: 22px; color: {{t.navIcon}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>กิจกรรม</a>
+      <a href="#" style="height: 44px; padding: 0 14px; border-radius: 22px; color: {{t.navIcon}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg>สภาพอากาศ</a>
+      <a href="WebFinance.dc.html" style="height: 44px; padding: 0 14px; border-radius: 22px; color: {{t.navIcon}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>การเงิน</a>
+      <a href="#" style="height: 44px; padding: 0 14px; border-radius: 22px; color: {{t.navIcon}}; display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg>ลูกค้า / ซัพพลายเออร์</a>
+    </nav>
+    <div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 20px; background: rgba(255,255,255,0.06)">
+      <span style="width: 36px; height: 36px; border-radius: 18px; background: {{t.pill}}; color: {{t.pillInk}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700">{{roleInitial}}</span>
+      <span style="display: flex; flex-direction: column; font-size: 13px"><span style="color: #F6F3EA; font-weight: 600">{{roleName}}</span><span>{{role}}</span></span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; justify-content: space-between">
+      <h1 style="margin: 0; font-family: Anuphan, sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.4px">สินค้าและคลัง</h1>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button style="height: 44px; padding: 0 20px; border-radius: 22px; border: none; background: {{t.dateActiveBg}}; color: {{t.dateActiveInk}}; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}">+ รับเข้า</button>
+        <button style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.ink}}; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}">− ส่งออก</button>
+        <button style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.ink}}; font-size: 14px; box-shadow: {{t.shadowSm}}">+ เพิ่มสินค้า</button>
+      </div>
+    </header>
+
+    <sc-if value="{{isDev}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 18px; background: {{t.warnBg}}; color: {{t.warnInk}}; font-size: 14px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+        กำลังดูในสิทธิ์นักพัฒนา — ชื่อสินค้าและจำนวนเงินถูกปิดไว้ตามนโยบายการปิดบังข้อมูล ยอดคงเหลือยังดูได้
+      </div>
+    </sc-if>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 22px; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px; box-shadow: {{t.shadow}}"><span style="font-size: 14px; color: {{t.muted}}">รายการทั้งหมด</span><span style="font-family: Anuphan, sans-serif; font-size: 32px; font-weight: 700">7</span></section>
+      <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 22px; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px; box-shadow: {{t.shadow}}"><span style="font-size: 14px; color: {{t.muted}}">ผักในคลัง</span><span style="font-family: Anuphan, sans-serif; font-size: 32px; font-weight: 700; color: {{t.accent}}">39.7 <span style="font-size: 15px; color: {{t.muted}}">กก.</span></span></section>
+      <section style="background: {{t.warnBg}}; color: {{t.warnInk}}; border-radius: 22px; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px; box-shadow: {{t.shadow}}"><span style="font-size: 14px">ใกล้หมด</span><span style="font-family: Anuphan, sans-serif; font-size: 32px; font-weight: 700">2</span></section>
+      <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 22px; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px; box-shadow: {{t.shadow}}"><span style="font-size: 14px; color: {{t.muted}}">มูลค่าคงคลัง</span><span style="font-family: Anuphan, sans-serif; font-size: 32px; font-weight: 700">{{stockValue}}</span></section>
+    </div>
+
+    <section style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 24px; overflow: hidden; box-shadow: {{t.shadow}}">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; border-bottom: 1px solid {{t.border}}">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+          <sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><button onClick="{{c.pick}}" aria-pressed="true" style="height: 38px; padding: 0 16px; border-radius: 19px; border: none; background: {{t.dateActiveBg}}; color: {{t.dateActiveInk}}; font-size: 14px; font-weight: 600; box-shadow: {{t.shadowSm}}">{{c.label}}</button></sc-if>
+          <sc-if value="{{c.off}}" hint-placeholder-val="{{ true }}"><button onClick="{{c.pick}}" aria-pressed="false" style="height: 38px; padding: 0 16px; border-radius: 19px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.ink}}; font-size: 14px; box-shadow: {{t.shadowSm}}">{{c.label}}</button></sc-if>
+        </sc-for>
+      </div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+          <thead>
+            <tr style="color: {{t.muted}}; font-size: 13px"><th style="padding: 12px 20px">สินค้า</th><th style="padding: 12px">หมวด</th><th style="padding: 12px; text-align: right">คงเหลือ</th><th style="padding: 12px">หน่วย</th><th style="padding: 12px; text-align: right">ราคา/หน่วย</th><th style="padding: 12px">เคลื่อนไหวล่าสุด</th><th style="padding: 12px 20px">สถานะ</th></tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{items}}" as="p" hint-placeholder-count="7">
+              <tr style="border-top: 1px solid {{t.border}}">
+                <td style="padding: 12px 20px">
+                  <sc-if value="{{p.show}}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 10px; font-weight: 500"><span style="width: 32px; height: 32px; border-radius: 10px; background: {{p.iconBg}}; color: {{p.iconInk}}; display: flex; align-items: center; justify-content: center; font-family: Anuphan, sans-serif; font-weight: 700">{{p.initial}}</span>{{p.name}}</span></sc-if>
+                  <sc-if value="{{p.hide}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 10px; background: {{t.seg4}}; color: {{t.muted}}; font-family: ui-monospace, monospace; font-size: 13px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>gAAAAB…{{p.token}}</span></sc-if>
+                </td>
+                <td style="padding: 12px; color: {{t.muted}}">{{p.cat}}</td>
+                <td style="padding: 12px; text-align: right; font-family: Anuphan, sans-serif; font-size: 16px; font-weight: 700; color: {{p.qtyInk}}">{{p.qty}}</td>
+                <td style="padding: 12px; color: {{t.muted}}">{{p.unit}}</td>
+                <td style="padding: 12px; text-align: right">{{p.price}}</td>
+                <td style="padding: 12px; color: {{t.muted}}">{{p.last}}</td>
+                <td style="padding: 12px 20px"><span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 10px; background: {{p.badgeBg}}; color: {{p.badgeInk}}">{{p.status}}</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":"enum","options":["owner","developer"],"default":"owner"},"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+const LIGHT = { bg: '#F3F0E7', shadow: '0 1px 2px rgba(40,52,38,0.06), 0 10px 26px -10px rgba(40,52,38,0.22)', shadowSm: '0 1px 2px rgba(40,52,38,0.08), 0 4px 10px -4px rgba(40,52,38,0.16)', sunken: 'inset 0 2px 5px rgba(40,52,38,0.10), inset 0 0 0 1px rgba(40,52,38,0.03)', navShadow: '0 20px 40px -16px rgba(24,40,30,0.45), inset 0 1px 0 rgba(255,255,255,0.08)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #DCE8D5 0%, rgba(220,232,213,0) 65%), radial-gradient(110% 50% at 0% 100%, #EDE2C8 0%, rgba(237,226,200,0) 60%), linear-gradient(180deg, #F5F2EA 0%, #EFEBE0 100%)', navGrad: 'linear-gradient(180deg, #2B4335 0%, #1F3127 100%)', surface: '#FFFDF7', border: '#E3DED0', ink: '#1F2B23', muted: '#5B6459', accent: '#3F7356', seg1: '#DCE6D6', seg4: '#ECE8DC', warnBg: '#EEE6D3', warnInk: '#4E3D1A', pill: '#D3E3BE', pillInk: '#1F2B23', navBg: '#24382C', navIcon: '#C4CFC5', navActive: '#F3F0E7', navActiveInk: '#24382C', dateActiveBg: '#2F5A44', dateActiveInk: '#FFFDF7', sand: '#EFE6D2', sandInk: '#5A4520', low: '#9A4A2E' };
+const DARK = { bg: '#111712', shadow: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -10px rgba(0,0,0,0.65)', shadowSm: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 10px -4px rgba(0,0,0,0.6)', sunken: 'inset 0 2px 6px rgba(0,0,0,0.5)', navShadow: '0 20px 40px -16px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)', bgGrad: 'radial-gradient(130% 55% at 100% 0%, #1E3125 0%, rgba(30,49,37,0) 65%), radial-gradient(110% 50% at 0% 100%, #24211A 0%, rgba(36,33,26,0) 60%), linear-gradient(180deg, #131A15 0%, #0F1410 100%)', navGrad: 'linear-gradient(180deg, #121A14 0%, #090D0A 100%)', surface: '#1A221C', border: '#29332B', ink: '#E6EBE3', muted: '#A2ADA3', accent: '#86BB98', seg1: '#2C3B30', seg4: '#252C26', warnBg: '#2B271C', warnInk: '#E3CF9E', pill: '#CFE3B4', pillInk: '#111712', navBg: '#0B100C', navIcon: '#A9B5AB', navActive: '#CFE3B4', navActiveInk: '#111712', dateActiveBg: '#CFE3B4', dateActiveInk: '#111712', sand: '#2E2A1F', sandInk: '#E3CF9E', low: '#E89A7E' };
+const PRODUCTS = [
+  { name: 'กรีนโอ๊ค', cat: 'ผัก', qty: '18.5', unit: 'กก.', price: '฿[ราคา]', last: 'ส่งออก วันนี้', token: 'x7Qm' },
+  { name: 'เรดโอ๊ค', cat: 'ผัก', qty: '9.0', unit: 'กก.', price: '฿[ราคา]', last: 'เก็บเกี่ยว เมื่อวาน', token: 'Lp2c' },
+  { name: 'ฟิลเลย์', cat: 'ผัก', qty: '12.2', unit: 'กก.', price: '฿[ราคา]', last: 'เก็บเกี่ยว วันนี้', token: 'r9Ka' },
+  { name: 'ปุ๋ยสูตร A', cat: 'ปุ๋ย/ยา', qty: '2', unit: 'กระสอบ', price: '฿[ราคา]', last: 'ใช้ในฟาร์ม 20 พ.ย.', token: 'Vb4e', low: true },
+  { name: 'ปุ๋ยสูตร B', cat: 'ปุ๋ย/ยา', qty: '5', unit: 'กระสอบ', price: '฿[ราคา]', last: 'รับเข้า วันนี้', token: 'Hn8s' },
+  { name: 'ปุ๋ยผสม (ขาย)', cat: 'ปุ๋ย/ยา', qty: '14', unit: 'ถุง', price: '฿[ราคา]', last: 'ขาย 25 พ.ย.', token: 'Qz1d' },
+  { name: 'ฟองน้ำเพาะเมล็ด', cat: 'วัสดุ', qty: '1', unit: 'แพ็ก', price: '฿[ราคา]', last: 'ใช้ในฟาร์ม 10 พ.ย.', token: 'Tw6y', low: true }
+];
+const CATS = ['ทั้งหมด', 'ผัก', 'ปุ๋ย/ยา', 'วัสดุ'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cat: 'ทั้งหมด' }; }
+  renderVals() {
+    const t = (this.props.dark ?? false) ? DARK : LIGHT;
+    const role = this.props.role ?? 'owner';
+    const isDev = role === 'developer';
+    const cat = this.state.cat;
+    const cats = CATS.map((label) => ({ label, on: label === cat, off: label !== cat, pick: () => this.setState({ cat: label }) }));
+    const items = PRODUCTS.filter((p) => cat === 'ทั้งหมด' || p.cat === cat).map((p) => ({
+      ...p,
+      show: !isDev, hide: isDev,
+      initial: p.name.slice(0, 1),
+      price: isDev ? '••••' : p.price,
+      iconBg: p.cat === 'ผัก' ? t.seg1 : t.sand,
+      iconInk: p.cat === 'ผัก' ? t.accent : t.sandInk,
+      qtyInk: p.low ? t.low : t.ink,
+      status: p.low ? 'ใกล้หมด' : 'ปกติ',
+      badgeBg: p.low ? t.warnBg : t.seg1,
+      badgeInk: p.low ? t.warnInk : t.accent
+    }));
+    return {
+      t, cats, items, isDev, role,
+      roleName: isDev ? 'นักพัฒนา' : 'เจ้าของฟาร์ม',
+      roleInitial: isDev ? 'D' : 'O',
+      stockValue: isDev ? '••••' : '฿[มูลค่า]'
+    };
+  }
+}
+</script>
+</body>
+</html>
