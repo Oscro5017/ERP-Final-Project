@@ -50,6 +50,8 @@ class TaskResponse(DecryptionStatusResponse):
     extra_cost: Decimal | str | None = None
     created_at: datetime
     cycle_info: TaskCycleInfo | None = None
+    # How many crop cycles the activity covers; cycle_info is only set when it is exactly one.
+    cycle_count: int = 0
     order_line_id: int | None = None
     planting_ready: bool = False
     is_masked: bool

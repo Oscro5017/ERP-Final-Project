@@ -381,7 +381,7 @@ export function TableDetail({ table, work, today, history, formOpen, onOpenForm,
       {action && formOpen && (
         <div className="max-w-xl">
           {isEmpty ? (
-            <StartForm cropTypes={actions.cropTypes} batches={actions.batches} onCancel={onCloseForm} onSave={(values) => actions.startCycle(table, values)} />
+            <StartForm cropTypes={actions.cropTypes} batches={actions.batches} table={table} onCancel={onCloseForm} onSave={(values) => actions.startCycle(table, values)} />
           ) : isCleaning ? (
             <CleanupForm onCancel={onCloseForm} onSave={(day) => actions.finishCleanup(table, day)} />
           ) : (

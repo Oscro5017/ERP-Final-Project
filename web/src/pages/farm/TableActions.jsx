@@ -5,6 +5,7 @@ import { Field, buttonClass, inputClass } from '../../components/ui';
 import ThaiDateInput from '../../components/ThaiDateInput';
 import { cropCycleStatusLabels } from '../../constants/cropCycleStatus';
 import { getLocalDateString, getNextTuesday } from '../../utils/dateUtils';
+import CycleCountFields, { blankCounts, countsPayload } from './CycleCountFields';
 
 /** Where a crop can go from each stage. harvest_more adds a partial pick without closing the harvest. */
 export const NEXT_STEPS = {
@@ -179,8 +180,9 @@ export function CleanupForm({ onSave, onCancel }) {
 }
 
 /** Start a new crop on an empty table: crop, planting set and the nursery date. */
-export function StartForm({ cropTypes, batches, onSave, onCancel }) {
+export function StartForm({ cropTypes, batches, table, onSave, onCancel }) {
   const [cropTypeId, setCropTypeId] = useState('');
+  const [counts, setCounts] = useState(blankCounts);
   const [batchId, setBatchId] = useState(batches.length === 1 ? String(batches[0].id) : '');
   const [nurseryStart, setNurseryStart] = useState(getNextTuesday());
   const { busy, error, setError, run } = useSave(onCancel);
@@ -189,7 +191,8 @@ export function StartForm({ cropTypes, batches, onSave, onCancel }) {
       setError('กรุณากรอกข้อมูลให้ครบ');
       return false;
     }
-    return onSave({ crop_type_id: Number(cropTypeId), batch_id: Number(batchId), nursery_start: nurseryStart });
+    const crop = cropTypes.find((item) => String(item.id) === cropTypeId);
+    return onSave({ crop_type_id: Number(cropTypeId), batch_id: Number(batchId), nursery_start: nurseryStart, ...countsPayload(counts, crop) });
   });
   return (
     <ActionForm title="เริ่มรอบปลูก" onCancel={onCancel} onSubmit={submit} busy={busy} error={error} submitLabel="เริ่มปลูก">
@@ -206,6 +209,13 @@ export function StartForm({ cropTypes, batches, onSave, onCancel }) {
         </select>
       </Field>
       <DateField label="วันที่เริ่มอนุบาล" value={nurseryStart} onChange={setNurseryStart} />
+      <CycleCountFields
+        counts={counts}
+        onChange={setCounts}
+        crop={cropTypes.find((item) => String(item.id) === cropTypeId)}
+        free={table?.free_plants ?? null}
+        capacity={table?.capacity_plants ?? null}
+      />
     </ActionForm>
   );
 }

@@ -720,6 +720,10 @@ _ACTIVITY_COLUMNS = {
     "extra_cost_encrypted": "BLOB",
     "stock_alert_product_id": "INTEGER REFERENCES products(id) ON DELETE SET NULL",
     "legacy_input_application_id": "INTEGER",
+    "supplier_id": "INTEGER REFERENCES suppliers(id) ON DELETE SET NULL",
+    "customer_id": "INTEGER REFERENCES customers(id) ON DELETE SET NULL",
+    "stock_document_id": "INTEGER REFERENCES stock_documents(id) ON DELETE SET NULL",
+    "waste_reason": "VARCHAR(20)",
 }
 
 # Titles the stage generator used before activities had a kind.
@@ -771,6 +775,11 @@ def migrate_activities(engine: Engine) -> None:
             index.create(connection, checkfirst=True)
 
         _backfill_activity_kinds(connection)
+
+        if "activity_items" in tables:
+            item_columns = {column["name"] for column in inspect(connection).get_columns("activity_items")}
+            if "unit_price_encrypted" not in item_columns:
+                connection.execute(text("ALTER TABLE activity_items ADD COLUMN unit_price_encrypted BLOB"))
 
         cycle_columns = {column["name"] for column in inspect(connection).get_columns("crop_cycles")} if "crop_cycles" in tables else set()
         for name, column_type in {

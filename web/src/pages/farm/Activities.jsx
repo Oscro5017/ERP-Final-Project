@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, Check, ChevronLeft, ChevronRight, Pencil, Plus, Search, Sprout, Trash2,
+  AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, History, Pencil, Plus, Search, Sprout, Trash2,
 } from 'lucide-react';
 import { api, getRole } from '../../lib/api';
 import { getLocalDateString, getRelativeDayLabel } from '../../utils/dateUtils';
 import { ISO_DAY, addDays, parseDay, weekStart } from '../../utils/calendarDays';
 import { activityKindOf as kindOf, activityToneClass as toneClass } from '../../constants/activityKinds';
 import PlantingPrompt from '../../components/PlantingPrompt';
-import ThaiDateInput from '../../components/ThaiDateInput';
 import Modal from '../../components/Modal';
-import { Card, ChipGroup, Field, PageHeader, buttonClass, inputClass } from '../../components/ui';
-import { formatMoney } from '../../utils/format';
+import { Card, ChipGroup, PageHeader, buttonClass, inputClass } from '../../components/ui';
+import { formatMoney, formatQuantity } from '../../utils/format';
 import { MASKED_NUMBER, MASKED_TEXT } from '../../utils/masking';
 import { useDialog } from '../../components/DialogProvider';
-
-const emptyForm = (date = getLocalDateString()) => ({ title: '', due_date: date, cycle_id: '' });
+import ActivityForm from './ActivityForm';
+import ConfirmActualsDialog from './ConfirmActualsDialog';
+import { EDITABLE_KINDS, needsActualsConfirm } from './activityFormSections';
 
 const weekdayShort = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 const monthLong = new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' });
@@ -40,11 +41,12 @@ function Activities() {
     setSelectedDay(day);
     if (day) setStripDay(day);
   };
-  const [form, setForm] = useState(emptyForm);
+  const [formDate, setFormDate] = useState(today);
   const [editingId, setEditingId] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  // Bumped after each save so open "linked" panels fetch again.
+  const [revision, setRevision] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [plantingLineId, setPlantingLineId] = useState(null);
   const isOwner = getRole() === 'owner';
@@ -104,56 +106,61 @@ function Activities() {
 
   const openCreateForm = () => {
     setEditingId(null);
-    setForm(emptyForm(!selectedDay || selectedDay < today ? today : selectedDay));
+    setFormDate(!selectedDay || selectedDay < today ? today : selectedDay);
     setIsFormOpen(true);
   };
 
   const openEditForm = (task) => {
     if (task.is_masked) return;
     setEditingId(task.id);
-    setForm({ title: task.title, due_date: task.due_date, cycle_id: task.cycle_id ? String(task.cycle_id) : '' });
     setIsFormOpen(true);
   };
 
-  const saveTask = async (event) => {
-    event.preventDefault();
-    if (!form.title.trim() || !form.due_date) return;
-    setIsSaving(true);
-    const payload = {
-      title: form.title.trim(),
-      due_date: form.due_date,
-      cycle_id: form.cycle_id ? Number(form.cycle_id) : null,
-    };
-    try {
-      if (editingId) {
-        await api(`/tasks/${editingId}`, { method: 'PATCH', body: JSON.stringify(payload) });
-        setMessage('บันทึกการแก้ไขแล้ว');
-      } else {
-        await api('/tasks', { method: 'POST', body: JSON.stringify({ ...payload, status: 'pending', source: 'manual' }) });
-        setMessage('เพิ่มงานแล้ว');
-      }
-      setIsFormOpen(false);
-      if (selectedDay) pickDay(payload.due_date);
-      await loadData();
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setIsSaving(false);
-    }
+  const onSaved = async (activity, wasEditing) => {
+    setIsFormOpen(false);
+    setMessage(wasEditing ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มงานแล้ว');
+    const day = activity.status === 'done' ? activity.done_on || activity.planned_date : activity.planned_date;
+    if (selectedDay && day) pickDay(day);
+    setRevision((value) => value + 1);
+    await loadData();
   };
+
+  const [confirming, setConfirming] = useState(null);
 
   const updateTaskStatus = async (task) => {
     const nextStatus = task.status === 'done' ? 'pending' : 'done';
+    if (nextStatus === 'done' && EDITABLE_KINDS.includes(task.kind) && !task.is_masked) {
+      // Planned work with figures: confirm the real ones first.
+      try {
+        const activity = await api(`/activities/${task.id}`);
+        if (needsActualsConfirm(activity)) {
+          setConfirming(activity);
+          return;
+        }
+      } catch (error) {
+        setMessage(error.message);
+        return;
+      }
+    }
     // Show the change at once; put it back if the server refuses.
     setTasks((current) => current.map((item) => (item.id === task.id ? { ...item, status: nextStatus } : item)));
     try {
       const updated = await api(`/tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify({ status: nextStatus }) });
       setTasks((current) => current.map((item) => (item.id === task.id ? updated : item)));
+      setRevision((value) => value + 1);
       if (updated.planting_ready) setPlantingLineId(updated.order_line_id);
     } catch (error) {
       setTasks((current) => current.map((item) => (item.id === task.id ? task : item)));
       setMessage(error.message);
     }
+  };
+
+  const onConfirmedDone = async (activity) => {
+    setConfirming(null);
+    setMessage('บันทึกว่าทำเสร็จแล้ว');
+    setRevision((value) => value + 1);
+    if (activity.planting_ready) setPlantingLineId(activity.order_line_id);
+    await loadData();
   };
 
   const deleteTask = async (task) => {
@@ -171,6 +178,7 @@ function Activities() {
     <TimelineItem
       key={task.id}
       task={task}
+      revision={revision}
       isLast={index === list.length - 1}
       overdue={task.status === 'pending' && task.due_date < today}
       onToggle={() => updateTaskStatus(task)}
@@ -300,27 +308,19 @@ function Activities() {
         </Card>
       </div>
 
-      <Modal isOpen={isFormOpen} title={editingId ? 'แก้ไขงาน' : 'เพิ่มงาน'} onClose={() => setIsFormOpen(false)}>
-        <form onSubmit={saveTask} className="flex flex-col gap-3.5">
-          <Field label="ชื่องาน">
-            <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} required maxLength={200} placeholder="เช่น ตรวจระบบน้ำ" className={inputClass} autoFocus />
-          </Field>
-          <div className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
-            <span aria-hidden="true">วันครบกำหนด</span>
-            <ThaiDateInput value={form.due_date} onChange={(value) => setForm((current) => ({ ...current, due_date: value }))} required label="วันครบกำหนด" className="text-sm" />
-          </div>
-          <Field label="รอบปลูก (ถ้ามี)">
-            <select value={form.cycle_id} onChange={(event) => setForm((current) => ({ ...current, cycle_id: event.target.value }))} className={inputClass}>
-              <option value="">ไม่ผูกกับรอบปลูก</option>
-              {cycles.map((cycle) => <option key={cycle.id} value={cycle.id}>โต๊ะ {cycle.table.table_number} · {cycle.crop_type.name} · {cycle.cycle_code}</option>)}
-            </select>
-          </Field>
-          <div className="mt-1 flex justify-end gap-2">
-            <button type="button" onClick={() => setIsFormOpen(false)} className={buttonClass.secondary}>ยกเลิก</button>
-            <button type="submit" disabled={isSaving} className={buttonClass.primary}>{isSaving ? 'กำลังบันทึก…' : 'บันทึก'}</button>
-          </div>
-        </form>
+      <Modal isOpen={isFormOpen} title={editingId ? 'แก้ไขงาน' : 'เพิ่มงาน'} onClose={() => setIsFormOpen(false)} wide>
+        {isFormOpen && (
+          <ActivityForm
+            key={editingId ?? `new-${formDate}`}
+            editingId={editingId}
+            initialDate={formDate}
+            cycles={cycles}
+            onCancel={() => setIsFormOpen(false)}
+            onSaved={onSaved}
+          />
+        )}
       </Modal>
+      {confirming && <ConfirmActualsDialog activity={confirming} onCancel={() => setConfirming(null)} onDone={onConfirmedDone} />}
 
       {message && (
         <p role="status" className="fixed right-6 bottom-6 z-[60] m-0 rounded-[18px] bg-insight px-4 py-3 text-sm font-medium text-insight-ink shadow-card rise-in">{message}</p>
@@ -335,7 +335,8 @@ function Activities() {
   );
 }
 
-function TimelineItem({ task, isLast, overdue, onToggle, onEdit, onDelete, onPlant }) {
+function TimelineItem({ task, revision, isLast, overdue, onToggle, onEdit, onDelete, onPlant }) {
+  const [showLinks, setShowLinks] = useState(false);
   const kind = kindOf(task);
   const Icon = kind.icon;
   const done = task.status === 'done';
@@ -374,7 +375,9 @@ function TimelineItem({ task, isLast, overdue, onToggle, onEdit, onDelete, onPla
             <p className={`m-0 text-[15px] font-semibold transition-colors ${done ? 'text-muted line-through' : ''}`}>{title}</p>
             <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted">
               <span className={`rounded-[10px] px-2 py-px text-xs font-semibold ${toneClass[kind.tone || 'default']}`}>{kind.label}</span>
-              <span>{task.cycle_info ? `โต๊ะ ${task.cycle_info.table_number} · ${task.cycle_info.crop_name} · รอบ ${task.cycle_info.cycle_code}` : 'ไม่ผูกกับรอบปลูก'}</span>
+              <span>{task.cycle_info
+                ? `โต๊ะ ${task.cycle_info.table_number} · ${task.cycle_info.crop_name} · รอบ ${task.cycle_info.cycle_code}`
+                : task.cycle_count > 1 ? `${task.cycle_count} รอบปลูก` : 'ไม่ผูกกับรอบปลูก'}</span>
               <span>· {task.source === 'auto' ? 'ระบบสร้าง' : 'บันทึกเอง'}</span>
               {overdue && <span className="font-semibold text-low">· {getRelativeDayLabel(task.due_date)}</span>}
             </p>
@@ -400,8 +403,118 @@ function TimelineItem({ task, isLast, overdue, onToggle, onEdit, onDelete, onPla
             <span className="font-semibold">{task.is_masked ? MASKED_NUMBER : formatMoney(total)}</span>
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={() => setShowLinks((value) => !value)}
+          aria-expanded={showLinks}
+          className="-mx-1 -mb-1 inline-flex min-h-9 items-center gap-1 self-start rounded-full px-2 text-[13px] font-semibold text-accent hover:bg-green-1"
+        >
+          สิ่งที่เชื่อมโยง
+          <ChevronDown size={15} aria-hidden="true" className={`transition-transform ${showLinks ? 'rotate-180' : ''}`} />
+        </button>
+        {showLinks && <ActivityLinks activityId={task.id} revision={revision} />}
       </article>
     </li>
+  );
+}
+
+const linkClass = 'inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink shadow-raised hover:bg-track';
+const stockWords = {
+  deducted: ['ตัดสต็อกแล้ว', 'text-accent'],
+  on_done: ['จะปรับสต็อกเมื่อทำเสร็จ', 'text-muted'],
+  in_document: ['ปรับสต็อกผ่านเอกสารซื้อขายแล้ว', 'text-accent'],
+  not_linked: ['ไม่ได้ผูกกับของในคลัง', 'text-muted'],
+};
+
+/** What an activity is tied to: crop cycles, items and their stock, expenses; each opens its page. */
+function ActivityLinks({ activityId, revision }) {
+  const [links, setLinks] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    api(`/activities/${activityId}/links`)
+      .then((data) => { if (!cancelled) { setLinks(data); setError(''); } })
+      .catch((exc) => { if (!cancelled) setError(exc.message); });
+    return () => { cancelled = true; };
+  }, [activityId, revision]);
+
+  if (error) return <p className="m-0 text-sm text-low">{error}</p>;
+  if (!links) return <p className="m-0 text-sm text-muted">กำลังโหลด…</p>;
+  const masked = (value, show) => (links.is_masked ? MASKED_NUMBER : show(value));
+
+  return (
+    <div className="flex flex-col gap-3 rounded-[18px] bg-track/50 p-3 text-[13px]">
+      <LinkGroup title="รอบปลูก">
+        {links.targets.length === 0 ? <span className="text-muted">งานของทั้งฟาร์ม ไม่ผูกกับรอบปลูก</span> : links.targets.map((target) => (
+          target.crop_cycle_id ? (
+            <Link key={`c${target.crop_cycle_id}`} to={`/plots/${target.crop_cycle_id}`} className={linkClass}>
+              โต๊ะ {target.table_number} · {target.crop_name} · {target.cycle_code}
+              {links.targets.length > 1 && target.share !== null && <span className="font-normal text-muted">{Math.round(target.share * 100)}%</span>}
+            </Link>
+          ) : (
+            <Link key={`t${target.table_id}`} to={`/plots?focus=tables-${target.table_id}`} className={linkClass}>โต๊ะ {target.table_number}</Link>
+          )
+        ))}
+      </LinkGroup>
+
+      <LinkGroup title="ของที่ใช้">
+        {links.items.length === 0 ? <span className="text-muted">ไม่ได้ใช้ของจากคลัง</span> : (
+          <ul className="m-0 flex w-full list-none flex-col gap-1.5 p-0">
+            {links.items.map((item, index) => {
+              const [label, tone] = stockWords[item.stock] || stockWords.not_linked;
+              const to = item.movement_id
+                ? `/warehouse/history?focus=stock_movements-${item.movement_id}`
+                : item.product_id ? `/warehouse/items?focus=products-${item.product_id}` : null;
+              return (
+                <li key={`${item.product_id ?? 'x'}-${index}`} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-semibold">{item.name}</span>
+                  <span className="tabular-nums">{masked(item.quantity, formatQuantity)} {item.unit}</span>
+                  <span className={`text-xs ${tone}`}>· {label}</span>
+                  {to && <Link to={to} className={`${linkClass} ml-auto`}>{item.movement_id ? 'ดูรายการสต็อก' : 'ดูในคลัง'}</Link>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </LinkGroup>
+
+      {links.stock_document && (
+        <LinkGroup title="เอกสารซื้อขาย">
+          <span className={`font-semibold ${links.stock_document.status === 'void' ? 'text-muted line-through' : ''}`}>{links.stock_document.doc_no}</span>
+          {links.stock_document.status === 'void' && <span className="rounded-[10px] bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-low">ยกเลิกแล้ว</span>}
+          <Link to={`/warehouse/documents?focus=stock_documents-${links.stock_document.id}`} className={`${linkClass} ml-auto`}>ดูเอกสาร</Link>
+        </LinkGroup>
+      )}
+
+      <LinkGroup title="ค่าใช้จ่ายในบัญชี">
+        {links.expenses.length > 0 ? (
+          <ul className="m-0 flex w-full list-none flex-col gap-1.5 p-0">
+            {links.expenses.map((entry) => (
+              <li key={entry.finance_entry_id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>{entry.label}</span>
+                <span className="font-semibold tabular-nums">{masked(entry.amount, formatMoney)}</span>
+                <Link to={`/finance?focus=finance_entries-${entry.finance_entry_id}`} className={`${linkClass} ml-auto`}>ดูในบัญชี</Link>
+              </li>
+            ))}
+          </ul>
+        ) : <span className="text-muted">{links.cost === 'on_done' ? 'จะลงบัญชีเมื่อทำเสร็จ' : 'ไม่มีค่าใช้จ่าย'}</span>}
+      </LinkGroup>
+
+      <Link to={`/system-log?entity=activities-${activityId}`} className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-accent hover:underline">
+        <History size={13} aria-hidden="true" />ดูในบันทึกระบบว่าระบบทำอะไรกับงานนี้บ้าง
+      </Link>
+    </div>
+  );
+}
+
+function LinkGroup({ title, children }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-semibold text-muted">{title}</span>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
+    </div>
   );
 }
 

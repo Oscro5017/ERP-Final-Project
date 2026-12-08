@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..database import get_db
-from ..models import Activity, ActivityTarget, CropCycle, Role, Table, User
+from ..models import Activity, ActivityTarget, CropCycle, Role, StockDocument, Table, User
 from ..query_helpers import active_rows
 from ..schemas import (
     ActivityCreate,
@@ -26,10 +26,13 @@ from ..services.activities import (
     default_title,
     delete_activity,
     set_items,
+    set_parties,
     set_targets,
     sync_activity,
     today_bangkok,
 )
+from ..schemas.activities import ActivityLinksResponse, ActivityPreviewRequest, ActivityPreviewResponse
+from ..services import activity_effects
 from ..services.change_notes import as_text, list_changes, record_changes
 from ..services.input_catalog import suggest_input_catalog_with_status
 from ..services.sales_orders import planting_flags_for_tasks
@@ -77,6 +80,7 @@ def _items(payload_items) -> list[ItemInput]:
             unit=item.unit,
             product_id=item.product_id,
             product_id_given="product_id" in item.model_fields_set,
+            unit_price=item.unit_price,
         )
         for item in payload_items
     ]
@@ -94,7 +98,11 @@ def _snapshot(activity: Activity) -> dict:
     for item in activity.items:
         name = safe_decrypt_text(item.item_name_encrypted, table="activity_items", row_id=item.id or 0, field="item_name").value
         quantity = safe_decrypt_number(item.quantity_encrypted, table="activity_items", row_id=item.id or 0, field="quantity").value
-        items.append(f"{name} {as_text(quantity)} {item.unit}".strip())
+        text_value = f"{name} {as_text(quantity)} {item.unit}".strip()
+        if item.unit_price_encrypted:
+            price = safe_decrypt_number(item.unit_price_encrypted, table="activity_items", row_id=item.id or 0, field="unit_price").value
+            text_value += f" @{as_text(price)}"
+        items.append(text_value)
     targets = sorted(
         f"cycle:{target.crop_cycle_id}" if target.crop_cycle_id else f"table:{target.table_id}"
         for target in activity.targets
@@ -115,6 +123,9 @@ def _snapshot(activity: Activity) -> dict:
         "note": note,
         "remind": activity.remind,
         "worker_count": activity.worker_count,
+        "supplier_id": activity.supplier_id,
+        "customer_id": activity.customer_id,
+        "waste_reason": activity.waste_reason,
         **cost,
     }
 
@@ -157,15 +168,20 @@ def present_activity(
     for item in activity.items:
         name = present_text_safe(item.item_name_encrypted, role, table="activity_items", row_id=item.id, field="item_name")
         quantity = present_number_safe(item.quantity_encrypted, role, table="activity_items", row_id=item.id, field="quantity")
-        failed = failed or name.decrypt_failed or quantity.decrypt_failed
+        price = present_number_safe(item.unit_price_encrypted, role, table="activity_items", row_id=item.id, field="unit_price")
+        item_failed = name.decrypt_failed or quantity.decrypt_failed or price.decrypt_failed
+        failed = failed or item_failed
         items.append({
             "id": item.id,
             "item_name": name.value,
             "quantity": quantity.value,
             "unit": item.unit,
             "product_id": item.product_id,
-            "decrypt_failed": name.decrypt_failed or quantity.decrypt_failed,
+            "unit_price": price.value if item.unit_price_encrypted else None,
+            "decrypt_failed": item_failed,
         })
+
+    document = db.get(StockDocument, activity.stock_document_id) if activity.stock_document_id else None
 
     return ActivityResponse(
         id=activity.id,
@@ -186,6 +202,10 @@ def present_activity(
         order_line_id=planting[0] if planting else None,
         planting_ready=planting[1] if planting else False,
         stock_alert_product_id=activity.stock_alert_product_id,
+        supplier_id=activity.supplier_id,
+        customer_id=activity.customer_id,
+        waste_reason=activity.waste_reason,
+        stock_document={"id": document.id, "doc_no": document.doc_no, "status": document.status} if document else None,
         warnings=warnings or [],
         is_masked=is_masked,
         created_at=activity.created_at,
@@ -255,6 +275,7 @@ def create_activity(payload: ActivityCreate, db: Session = Depends(get_db), user
     db.add(activity)
     try:
         set_targets(db, activity, payload.cycle_ids, payload.table_ids, {s.crop_cycle_id: s.share for s in payload.shares})
+        set_parties(db, activity, payload.supplier_id, payload.customer_id, payload.waste_reason)
         set_items(db, activity, _items(payload.items))
         apply_status(activity, payload.status, payload.done_on or (planned if payload.status == "done" else None))
         result = sync_activity(db, activity, user.id)
@@ -263,6 +284,24 @@ def create_activity(payload: ActivityCreate, db: Session = Depends(get_db), user
         raise _error(exc) from exc
     db.commit()
     return _respond(db, activity.id, user.role, result.warnings)
+
+
+@router.post("/activities/preview", response_model=ActivityPreviewResponse)
+def preview_activity(payload: ActivityPreviewRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """What the system will do when this activity is marked done. Nothing is saved."""
+    try:
+        return activity_effects.preview(db, payload, user.role)
+    except ActivityError as exc:
+        raise _error(exc) from exc
+
+
+@router.get("/activities/{activity_id}/links", response_model=ActivityLinksResponse)
+def activity_links(activity_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """The crop cycles, stock items and expenses this activity is tied to."""
+    activity = _load(db, activity_id)
+    if activity is None:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    return activity_effects.links(db, activity, user.role)
 
 
 @router.get("/activities/{activity_id}", response_model=ActivityResponse)
@@ -280,7 +319,7 @@ def update_activity(activity_id: int, payload: ActivityUpdate, db: Session = Dep
     changes = payload.model_dump(exclude_unset=True)
     reason = changes.pop("reason", None)
     managed_by_system = activity.kind not in EDITABLE_KINDS
-    if managed_by_system and {"title", "cycle_ids", "table_ids", "shares", "items"} & set(changes):
+    if managed_by_system and {"title", "cycle_ids", "table_ids", "shares", "items", "supplier_id", "customer_id", "waste_reason"} & set(changes):
         raise HTTPException(status_code=422, detail="The system manages this activity's title, crop cycles and items")
     if "done_on" in changes and activity.status != "done":
         raise HTTPException(status_code=422, detail="Only a finished activity has a finish date")
@@ -306,6 +345,13 @@ def update_activity(activity_id: int, payload: ActivityUpdate, db: Session = Dep
                 payload.cycle_ids if payload.cycle_ids is not None else current_cycles,
                 payload.table_ids if payload.table_ids is not None else current_tables,
                 {s.crop_cycle_id: s.share for s in shares},
+            )
+        if {"supplier_id", "customer_id", "waste_reason"} & set(changes):
+            set_parties(
+                db, activity,
+                changes.get("supplier_id", activity.supplier_id),
+                changes.get("customer_id", activity.customer_id),
+                changes.get("waste_reason", activity.waste_reason),
             )
         if payload.items is not None:
             set_items(db, activity, _items(payload.items))
@@ -339,8 +385,25 @@ def change_activity_status(
     if activity is None:
         raise HTTPException(status_code=404, detail="Activity not found")
     before = _snapshot(activity)
-    apply_status(activity, payload.status, payload.on_date)
-    result = sync_activity(db, activity, user.id)
+    actuals = payload.model_dump(exclude_unset=True).keys() & {"items", "labor_cost", "worker_count", "extra_cost"}
+    if actuals and payload.status != "done":
+        raise HTTPException(status_code=422, detail="Actual figures are given only when the work is done")
+    if actuals and activity.kind not in EDITABLE_KINDS:
+        raise HTTPException(status_code=422, detail="The system manages this activity's items and costs")
+    try:
+        if payload.items is not None:
+            set_items(db, activity, _items(payload.items))
+        if "labor_cost" in actuals:
+            activity.labor_cost_encrypted = _token(payload.labor_cost)
+        if "extra_cost" in actuals:
+            activity.extra_cost_encrypted = _token(payload.extra_cost)
+        if "worker_count" in actuals:
+            activity.worker_count = payload.worker_count
+        apply_status(activity, payload.status, payload.on_date)
+        result = sync_activity(db, activity, user.id)
+    except ActivityError as exc:
+        db.rollback()
+        raise _error(exc) from exc
     record_changes(
         db, entity_type=_ENTITY, entity_id=activity.id,
         before=before, after=_snapshot(activity), user_id=user.id, reason=payload.reason,
@@ -354,7 +417,11 @@ def remove_activity(activity_id: int, db: Session = Depends(get_db), _user: User
     activity = _load(db, activity_id)
     if activity is None:
         raise HTTPException(status_code=404, detail="Activity not found")
-    delete_activity(db, activity)
+    try:
+        delete_activity(db, activity)
+    except ActivityError as exc:
+        db.rollback()
+        raise _error(exc) from exc
     db.commit()
 
 

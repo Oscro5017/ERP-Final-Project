@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, Bot, ChevronDown, User } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowUpRight, Bot, ChevronDown, Filter, User, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { buttonClass, Card, ChipGroup, PageHeader } from '../components/ui';
 
 const pageSize = 50;
 const sources = [['', 'ทั้งหมด'], ['request', 'ที่มีคนสั่ง'], ['job', 'ระบบทำเอง']];
 const actionWords = { create: 'สร้าง', update: 'แก้ไข', void: 'ยกเลิก', delete: 'ลบ', status: 'เปลี่ยนสถานะ' };
+const entityWords = { activities: 'กิจกรรม', crop_cycles: 'รอบปลูก', products: 'สินค้า', finance_entries: 'รายการรับ-จ่าย', tables: 'โต๊ะปลูก' };
+const ENTITY = /^[a-z_]+-[0-9]+$/;
 const timeFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 
 function changeText(change) {
@@ -98,6 +100,10 @@ function EventRow({ event }) {
 /** History of what the system changed: after each save, and what the scheduled jobs did. */
 function SystemLog() {
   const [source, setSource] = useState('');
+  // ?entity=activities-12 (from an activity card): only the events that touched that row.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('entity') || '';
+  const entity = ENTITY.test(requested) ? requested : '';
   const [events, setEvents] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -109,6 +115,7 @@ function SystemLog() {
     try {
       const params = new URLSearchParams({ limit: String(pageSize) });
       if (source) params.set('source', source);
+      if (entity) params.set('entity', entity);
       if (beforeId) params.set('before_id', String(beforeId));
       const page = await api(`/system-events?${params}`);
       setEvents((current) => (beforeId ? [...current, ...page] : page));
@@ -118,7 +125,7 @@ function SystemLog() {
     } finally {
       setLoading(false);
     }
-  }, [source]);
+  }, [source, entity]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -131,6 +138,15 @@ function SystemLog() {
         <button type="button" onClick={() => load()} className={buttonClass.secondary}>รีเฟรช</button>
       </PageHeader>
       <ChipGroup label="แสดง" options={sources} value={source} onChange={setSource} />
+      {entity && (
+        <p className="m-0 flex flex-wrap items-center gap-2 rounded-tile bg-insight px-4 py-2.5 text-sm text-insight-ink">
+          <Filter size={15} aria-hidden="true" />
+          เฉพาะที่เกี่ยวกับ{entityWords[entity.split('-')[0]] || 'ข้อมูล'} เลขที่ {entity.split('-')[1]}
+          <button type="button" onClick={() => setSearchParams({})} className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-[13px] font-semibold hover:bg-surface/60">
+            <X size={14} aria-hidden="true" />ดูทั้งหมด
+          </button>
+        </p>
+      )}
       {error && <p className="m-0 rounded-tile bg-rose-50 p-3 text-sm text-low">{error}</p>}
       <Card className="overflow-hidden">
         {events.length === 0 && !loading

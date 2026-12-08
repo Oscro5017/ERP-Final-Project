@@ -15,6 +15,7 @@ import ExpandPanel from '../../components/ExpandPanel';
 import { prefersReducedMotion } from '../../components/motion';
 import ThaiDateInput from '../../components/ThaiDateInput';
 import { useDialog } from '../../components/DialogProvider';
+import CycleCountFields, { blankCounts, countsPayload } from './CycleCountFields';
 
 const emptyForm = {
   table_id: '',
@@ -23,6 +24,7 @@ const emptyForm = {
   nursery_start: '',
   harvest_quantity_kg: '',
   status: 'nursery',
+  counts: blankCounts,
 };
 
 function FarmPlots() {
@@ -109,6 +111,7 @@ function FarmPlots() {
       nursery_start: plot.nursery_start,
       harvest_quantity_kg: plot.harvest_quantity_kg ?? '',
       status: plot.status,
+      counts: { seed_count: plot.seed_count ?? '', plant_count: plot.plant_count ?? '', deduct_seeds: true },
     });
     setIsModalOpen(true);
   };
@@ -118,8 +121,9 @@ function FarmPlots() {
       showToast('กรุณากรอกข้อมูลให้ครบถ้วน');
       return;
     }
+    const { counts, ...fields } = formData;
     const payload = {
-      ...formData,
+      ...fields,
       table_id: Number(formData.table_id),
       batch_id: Number(formData.batch_id),
       crop_type_id: Number(formData.crop_type_id),
@@ -127,6 +131,7 @@ function FarmPlots() {
     };
     const previous = plots.find((plot) => plot.id === editingPlot);
     const crop = references.cropTypes.find((item) => item.id === payload.crop_type_id);
+    const countBody = countsPayload(counts, crop);
     const choices = {};
     if (!editingPlot && ['nursery', 'bushed', 'harvested'].includes(payload.status)) {
       const mode = await ask('cycle_tasks', `รอบปลูกใหม่ ${crop?.name || ''}`);
@@ -142,11 +147,19 @@ function FarmPlots() {
       if (editingPlot) {
         await api(`/crop-cycles/${editingPlot}`, {
           method: 'PATCH',
-          body: JSON.stringify({ status: payload.status, nursery_start: payload.nursery_start, harvest_quantity_kg: payload.harvest_quantity_kg, ...choices }),
+          body: JSON.stringify({
+            status: payload.status,
+            nursery_start: payload.nursery_start,
+            harvest_quantity_kg: payload.harvest_quantity_kg,
+            // Only counts that changed, so an edit does not touch the seed record needlessly.
+            ...(countBody.seed_count !== (previous?.seed_count ?? null) ? { seed_count: countBody.seed_count } : {}),
+            ...(countBody.plant_count !== (previous?.plant_count ?? null) ? { plant_count: countBody.plant_count } : {}),
+            ...choices,
+          }),
         });
         showToast('แก้ไขแปลงสำเร็จ');
       } else {
-        await api('/crop-cycles', { method: 'POST', body: JSON.stringify({ ...payload, ...choices }) });
+        await api('/crop-cycles', { method: 'POST', body: JSON.stringify({ ...payload, ...countBody, ...choices }) });
         showToast('เพิ่มแปลงเพาะปลูกสำเร็จ');
       }
       await loadData();
@@ -424,6 +437,14 @@ function FarmPlots() {
               </select>
             </Field>
           </div>
+          <CycleCountFields
+            counts={formData.counts}
+            onChange={(counts) => setFormData((previous) => ({ ...previous, counts }))}
+            crop={references.cropTypes.find((item) => String(item.id) === String(formData.crop_type_id))}
+            free={editingPlot ? null : tables.find((table) => String(table.id) === String(formData.table_id))?.free_plants ?? null}
+            capacity={tables.find((table) => String(table.id) === String(formData.table_id))?.capacity_plants ?? null}
+            isNew={!editingPlot}
+          />
           {(editingPlot || formData.status === 'harvested') && (
             <Field label="ผลผลิตจริง (กก.)">
               <input type="number" min="0" step="0.1" inputMode="decimal" value={formData.harvest_quantity_kg} onChange={setField('harvest_quantity_kg')} className={inputClass} />

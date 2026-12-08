@@ -1,4 +1,4 @@
-import { Droplets, FlaskConical, PackageOpen, Scissors, Shovel, Sparkles, Sprout, Wrench } from 'lucide-react';
+import { Droplets, FlaskConical, HandCoins, PackageOpen, PackagePlus, Scissors, Shovel, Sparkles, Sprout, Trash2, Waves, Wrench } from 'lucide-react';
 
 // Kind tag and icon. Fertilizer/spray use sand (inputs), stock alerts use warn, the rest sage (UI_GUIDE 6).
 export const ACTIVITY_KINDS = {
@@ -11,6 +11,10 @@ export const ACTIVITY_KINDS = {
   stock_alert: { label: 'ของใกล้หมด', icon: PackageOpen, tone: 'alert' },
   order_planting: { label: 'ปลูกตามออเดอร์', icon: Sprout },
   general: { label: 'งานทั่วไป', icon: Wrench },
+  water: { label: 'รดน้ำ', icon: Waves },
+  purchase: { label: 'ซื้อของเข้า', icon: PackagePlus, tone: 'input' },
+  sale: { label: 'ขายออก', icon: HandCoins },
+  waste: { label: 'ทิ้ง/ของเสีย', icon: Trash2, tone: 'alert' },
 };
 
 /** The kind entry of an activity (or of a bare kind string), falling back to general work. */

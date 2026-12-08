@@ -231,3 +231,20 @@ def test_changes_link_to_the_page_that_shows_them(setup):
         None,
     ]
     assert detail["changes"][3]["field_labels"] == ["เซสชันที่ใช้อยู่", "รหัสผ่าน"]
+
+
+def test_events_can_be_filtered_by_the_row_they_touched(setup):
+    client, headers, _, SessionLocal = setup
+    with SessionLocal() as db:
+        db.add_all([
+            SystemEvent(source="request", action="POST /activities", summary=["a"], changes=[{"table": "activities", "id": 12, "action": "create"}]),
+            SystemEvent(source="request", action="POST /activities", summary=["b"], changes=[{"table": "activities", "id": 120, "action": "create"}]),
+            SystemEvent(source="request", action="PATCH /tasks/{task_id}", summary=["c"], changes=[
+                {"table": "stock_movements", "id": 4, "action": "create"},
+                {"table": "activities", "id": 12, "action": "status", "from": "pending", "to": "done"},
+            ]),
+        ])
+        db.commit()
+    rows = client.get("/system-events?entity=activities-12", headers=headers).json()
+    assert [row["summary"] for row in rows] == [["c"], ["a"]]
+    assert client.get("/system-events?entity=bad value", headers=headers).status_code == 422

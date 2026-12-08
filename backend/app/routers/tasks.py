@@ -1,7 +1,7 @@
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
 from ..models import CropCycle, Role, Activity, User
@@ -60,6 +60,7 @@ def build_task_response(task: Activity, role: Role, planting: tuple[int, bool] |
         extra_cost=extra_result.value,
         created_at=task.created_at,
         cycle_info=cycle_info,
+        cycle_count=sum(1 for target in task.targets if target.crop_cycle_id is not None),
         order_line_id=planting[0] if planting else None,
         planting_ready=planting[1] if planting else False,
         is_masked=(task.is_encrypted or task.labor_cost_encrypted is not None or task.extra_cost_encrypted is not None) and role != Role.owner,
@@ -83,6 +84,7 @@ def list_tasks(
         .options(
             joinedload(Activity.cycle).joinedload(CropCycle.table),
             joinedload(Activity.cycle).joinedload(CropCycle.crop_type),
+            selectinload(Activity.targets),
         )
         .order_by(Activity.planned_date.asc(), Activity.id.asc()),
         Activity,
@@ -153,6 +155,7 @@ def create_task(
             .options(
                 joinedload(Activity.cycle).joinedload(CropCycle.table),
                 joinedload(Activity.cycle).joinedload(CropCycle.crop_type),
+                selectinload(Activity.targets),
             )
             .where(Activity.id == task.id), Activity)
         )
@@ -224,6 +227,7 @@ def update_task(
             .options(
                 joinedload(Activity.cycle).joinedload(CropCycle.table),
                 joinedload(Activity.cycle).joinedload(CropCycle.crop_type),
+                selectinload(Activity.targets),
             )
             .where(Activity.id == task.id), Activity)
         )

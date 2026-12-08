@@ -2,7 +2,9 @@
 
 A finished activity drives what follows from it:
 - items linked to a stock item leave the stock on the day the work was done;
-- labor and other costs become expenses, split across its crop cycles by share.
+- labor and other costs become expenses, split across its crop cycles by share;
+- a purchase or sale issues a trade document (stock in or out, plus income or expense);
+- thrown-away stock (waste) leaves the stock as an adjustment, with no money.
 
 Editing an activity recomputes both. Deleting it, or moving it back to "not done",
 cancels everything it produced.
@@ -15,7 +17,11 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Activity, ActivityItem, ActivityKind, ActivityStatus, ActivityTarget, CropCycle, Product, StockMovement, Table, utc_now
+from ..models import (
+    Activity, ActivityItem, ActivityKind, ActivityStatus, ActivityTarget, CropCycle, Customer, Product, StockMovement,
+    Supplier, Table, utc_now,
+)
+from .activity_trade import TRADE_KINDS, TradeError, sync_activity_trade
 from .input_catalog import upsert_input_catalog
 from .products_stock import convert_quantity, record_movement, same_moment, start_of_day, void_source_movements
 from .secure_fields import decrypt_number, encrypt_number, encrypt_text
@@ -31,7 +37,13 @@ EDITABLE_KINDS = (
     ActivityKind.spray.value,
     ActivityKind.cleanup.value,
     ActivityKind.general.value,
+    ActivityKind.water.value,
+    ActivityKind.purchase.value,
+    ActivityKind.sale.value,
+    ActivityKind.waste.value,
 )
+# Kinds that only move stock (and money for trade): every item must be a stock item, and no labor.
+STOCK_KINDS = (*TRADE_KINDS, ActivityKind.waste.value)
 DEFAULT_TITLES = {
     ActivityKind.nursery.value: "เพาะกล้า",
     ActivityKind.transplant.value: "ย้ายปลูก",
@@ -42,6 +54,10 @@ DEFAULT_TITLES = {
     ActivityKind.general.value: "งานทั่วไป",
     ActivityKind.stock_alert.value: "ของใกล้หมด",
     ActivityKind.order_planting.value: "ปลูกตามออเดอร์",
+    ActivityKind.water.value: "รดน้ำ",
+    ActivityKind.purchase.value: "ซื้อของเข้า",
+    ActivityKind.sale.value: "ขายออก",
+    ActivityKind.waste.value: "ทิ้งของเสีย",
 }
 
 
@@ -56,6 +72,7 @@ class ItemInput:
     unit: str = ""
     product_id: int | None = None
     product_id_given: bool = False
+    unit_price: Decimal | float | None = None
 
 
 @dataclass
@@ -211,20 +228,62 @@ def set_items(db: Session, activity: Activity, items: list[ItemInput]) -> None:
             catalog.product_id = item.product_id
         product_id = item.product_id if item.product_id_given else catalog.product_id
         _validate_product(db, product_id)
+        if product_id is None and activity.kind in STOCK_KINDS:
+            raise ActivityError("Each item must be a stock item")
         unit = (item.unit or "").strip() or (catalog.last_unit or "")
+        priced = item.unit_price is not None and activity.kind in TRADE_KINDS
         activity.items.append(ActivityItem(
             item_name_encrypted=encrypt_text(name).encode("ascii"),
             quantity_encrypted=encrypt_number(item.quantity).encode("ascii"),
             unit=unit,
             product_id=product_id,
+            unit_price_encrypted=encrypt_number(item.unit_price).encode("ascii") if priced else None,
         ))
+
+
+def set_parties(
+    db: Session, activity: Activity, supplier_id: int | None, customer_id: int | None, waste_reason: str | None,
+) -> None:
+    """Who was paid or who bought, and why stock was thrown away; each only where the kind uses it."""
+    kind = activity.kind
+    if supplier_id is not None and kind not in (ActivityKind.purchase.value, ActivityKind.general.value):
+        raise ActivityError("Only a purchase or general work names a supplier")
+    if customer_id is not None and kind != ActivityKind.sale.value:
+        raise ActivityError("Only a sale names a customer")
+    if waste_reason is not None and kind != ActivityKind.waste.value:
+        raise ActivityError("Only waste has a waste reason")
+    if supplier_id is not None:
+        supplier = db.get(Supplier, supplier_id)
+        if supplier is None or supplier.deleted_at is not None or not supplier.is_active:
+            raise ActivityError("Supplier is not available")
+    if customer_id is not None:
+        customer = db.get(Customer, customer_id)
+        if customer is None or customer.deleted_at is not None:
+            raise ActivityError("Customer is not available")
+    activity.supplier_id = supplier_id
+    activity.customer_id = customer_id
+    activity.waste_reason = waste_reason
+
+
+def check_costs(activity: Activity) -> None:
+    """Purchases, sales and waste carry money only through their prices."""
+    if activity.kind in STOCK_KINDS and (
+        activity.labor_cost_encrypted is not None or activity.extra_cost_encrypted is not None or activity.worker_count is not None
+    ):
+        raise ActivityError("This kind of activity has no labor or other cost")
 
 
 # Syncing what an activity produced --------------------------------------------
 
+def movement_type_of(activity: Activity) -> str:
+    return "adjustment" if activity.kind == ActivityKind.waste.value else "application"
+
+
 def _wanted_movements(db: Session, activity: Activity) -> tuple[list[tuple[int, float, str]], list[str]]:
     if activity.deleted_at is not None or activity.status != ActivityStatus.done.value:
         return [], []
+    if activity.kind in TRADE_KINDS:
+        return [], []  # the trade document moves the stock
     wanted, warnings = [], []
     for item in activity.items:
         if item.product_id is None:
@@ -266,7 +325,7 @@ def sync_activity_stock(db: Session, activity: Activity) -> list[str]:
     for product_id, delta, _unit in wanted:
         product = db.get(Product, product_id)
         record_movement(
-            db, product_id, delta, product.unit, "application",
+            db, product_id, delta, product.unit, movement_type_of(activity),
             source_type=ACTIVITY, source_id=activity.id, occurred_at=occurred_at,
         )
     return warnings
@@ -275,15 +334,21 @@ def sync_activity_stock(db: Session, activity: Activity) -> list[str]:
 def sync_activity(db: Session, activity: Activity, user_id: int | None = None) -> SyncResult:
     """Bring stock and expenses in line with the activity as it is now."""
     db.flush()
+    check_costs(activity)
     warnings = sync_activity_stock(db, activity)
     sync_task_finance(db, activity, user_id)
-    return SyncResult(warnings=warnings)
+    try:
+        warnings += sync_activity_trade(db, activity, user_id)
+    except TradeError as exc:
+        raise ActivityError(str(exc)) from exc
+    return SyncResult(warnings=sorted(set(warnings)))
 
 
 def delete_activity(db: Session, activity: Activity, reason: str = "Task removed") -> None:
     activity.deleted_at = utc_now()
     void_source_movements(db, ACTIVITY, activity.id)
     void_task_finance(db, activity.id, reason)
+    sync_activity_trade(db, activity)
 
 
 def default_title(kind: str) -> str:

@@ -2,7 +2,7 @@
 from datetime import UTC
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import String, cast, or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -59,6 +59,7 @@ def list_events(
     source: str | None = Query(None, pattern="^(request|job)$"),
     before_id: int | None = Query(None, ge=1),
     after_id: int | None = Query(None, ge=0),
+    entity: str | None = Query(None, pattern=r"^[a-z_]+-[0-9]+$", description="Only events that touched this row, e.g. activities-12"),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
@@ -71,6 +72,12 @@ def list_events(
         statement = statement.where(SystemEvent.id < before_id)
     if after_id is not None:
         statement = statement.where(SystemEvent.id > after_id)
+    if entity:
+        # changes is stored as JSON text; each change starts {"table": ..., "id": ...}.
+        table, row_id = entity.rsplit("-", 1)
+        text = cast(SystemEvent.changes, String)
+        prefix = f'%"table": "{table}", "id": {int(row_id)}'
+        statement = statement.where(or_(text.like(prefix + ",%"), text.like(prefix + "}%")))
     rows = db.scalars(statement.order_by(SystemEvent.id.desc()).limit(limit)).all()
     names = _names(db, rows)
     return [_present(db, row, names, with_changes=False) for row in rows]

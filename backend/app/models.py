@@ -448,6 +448,10 @@ class ActivityKind(str, Enum):
     general = "general"
     stock_alert = "stock_alert"
     order_planting = "order_planting"
+    water = "water"
+    purchase = "purchase"  # stock in from a supplier; issues an inbound document when done
+    sale = "sale"  # stock out to a customer; issues an outbound document when done
+    waste = "waste"  # stock thrown away; no money
 
 
 class Activity(TimestampMixin, SoftDeleteMixin, Base):
@@ -480,6 +484,12 @@ class Activity(TimestampMixin, SoftDeleteMixin, Base):
     worker_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     extra_cost_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     stock_alert_product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
+    # Purchase, sale and general work may name who was paid or who bought.
+    supplier_id: Mapped[int | None] = mapped_column(ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True)
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id", ondelete="SET NULL"), nullable=True)
+    # The trade document a finished purchase or sale issued (kept, even voided, to tell later edits apart).
+    stock_document_id: Mapped[int | None] = mapped_column(ForeignKey("stock_documents.id", ondelete="SET NULL"), nullable=True)
+    waste_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # The input application this activity was converted from, so the conversion runs once.
     legacy_input_application_id: Mapped[int | None] = mapped_column(Integer, nullable=True, unique=True, index=True)
     cycle: Mapped[CropCycle | None] = relationship(backref="activities")
@@ -513,6 +523,8 @@ class ActivityItem(TimestampMixin, Base):
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"), nullable=True, index=True)
     quantity_encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     unit: Mapped[str] = mapped_column(String(80), nullable=False)
+    # Price per entered unit, for purchases and sales.
+    unit_price_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     activity: Mapped[Activity] = relationship(back_populates="items")
 
 
