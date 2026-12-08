@@ -17,7 +17,7 @@
   --color-slate-100: var(--track);
   --color-slate-200: var(--border);
   --color-slate-300: color-mix(in oklab, var(--muted) 30%, var(--border));
-  --color-slate-400: color-mix(in oklab, var(--muted) 80%, var(--border));
+  --color-slate-400: var(--muted);
   --color-slate-500: var(--muted);
   --color-slate-600: var(--muted);
   --color-slate-700: var(--ink);
@@ -100,6 +100,15 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* Checkboxes: big enough to hit and in the theme's green (the label around them carries the 44px row). */
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 
 body {
@@ -207,6 +216,13 @@ button, a, input, select, textarea {
 .splash { animation: splash-out 420ms ease-in 780ms both; }
 .splash-mark { animation: splash-mark 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
 .splash-name { animation: rise-in 480ms cubic-bezier(0.215, 0.61, 0.355, 1) 160ms backwards; }
+
+/* The row a system-log link points at: a ring that fades, so the eye lands on it. */
+@keyframes focus-flash {
+  0%, 60% { box-shadow: 0 0 0 3px var(--accent); background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+  100% { box-shadow: 0 0 0 3px transparent; background-color: transparent; }
+}
+.focus-flash { animation: focus-flash 2.8s ease-out both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

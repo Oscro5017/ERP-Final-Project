@@ -69,20 +69,20 @@ export function AutomationProvider({ children }) {
       <Modal isOpen={Boolean(question)} title={info?.title || ''} onClose={() => answer(null)}>
         {question && (
           <div className="space-y-3 text-sm">
-            {question.detail && <p className="rounded-xl bg-slate-50 p-3 text-slate-700">{question.detail}</p>}
-            <button type="button" onClick={() => answer('auto')} className="flex w-full items-start gap-3 border border-farm-700 bg-farm-50 text-left hover:bg-farm-100 rounded-full inline-flex h-11 w-11 items-center justify-center">
-              <Bot size={20} className="mt-0.5 shrink-0 text-farm-700" />
-              <span><span className="block font-semibold text-farm-800">ให้ระบบจัดการ</span><span className="text-slate-600">{info.auto}</span></span>
+            {question.detail && <p className="rounded-tile bg-track/40 p-3 text-ink">{question.detail}</p>}
+            <button type="button" onClick={() => answer('auto')} className="flex w-full items-start gap-3 rounded-[18px] border border-accent bg-green-1 p-4 text-left transition-colors hover:brightness-[1.03]">
+              <Bot size={20} className="mt-0.5 shrink-0 text-accent" />
+              <span><span className="block font-semibold text-primary">ให้ระบบจัดการ</span><span className="text-muted">{info.auto}</span></span>
             </button>
-            <button type="button" onClick={() => answer('manual')} className="flex w-full items-start gap-3 border border-slate-200 text-left hover:bg-slate-50 rounded-full inline-flex h-11 w-11 items-center justify-center">
-              <PencilLine size={20} className="mt-0.5 shrink-0 text-slate-500" />
-              <span><span className="block font-semibold text-slate-800">จัดการเอง</span><span className="text-slate-600">{info.manual}</span></span>
+            <button type="button" onClick={() => answer('manual')} className="flex w-full items-start gap-3 rounded-[18px] border border-line bg-surface p-4 text-left transition-colors hover:bg-track/40">
+              <PencilLine size={20} className="mt-0.5 shrink-0 text-muted" />
+              <span><span className="block font-semibold text-ink">จัดการเอง</span><span className="text-muted">{info.manual}</span></span>
             </button>
-            <label className="flex items-center gap-2 pt-1 text-slate-600">
-              <input type="checkbox" checked={remember} onChange={(event) => { setRemember(event.target.checked); setError(''); }} className="h-4 w-4" />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-muted">
+              <input type="checkbox" checked={remember} onChange={(event) => { setRemember(event.target.checked); setError(''); }} />
               ใช้ตัวเลือกนี้เสมอ (เปลี่ยนได้ที่หน้าตั้งค่า)
             </label>
-            {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
+            {error && <p role="alert" className="rounded-[18px] bg-rose-100 px-4 py-3 text-low">{error}</p>}
           </div>
         )}
       </Modal>

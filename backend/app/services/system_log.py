@@ -144,8 +144,9 @@ def note_actor(user_id: int) -> None:
 # --- collecting changes from the ORM -------------------------------------------------------
 
 def _row_id(obj) -> int | None:
-    identity = inspect(obj).identity
-    return identity[0] if identity and len(identity) == 1 else None
+    # Read the key from the row itself: during after_flush new rows have their id but no identity yet.
+    key = inspect(obj).mapper.primary_key_from_instance(obj)
+    return key[0] if len(key) == 1 else None
 
 
 def _text(value) -> str | None:
@@ -298,6 +299,78 @@ def describe_action(source: str, action: str) -> str:
     if word:
         return word if section in word else f"{word} ({section})"
     return f"{_METHOD_VERBS.get(method, method)}{section}"
+
+
+# --- where to look in the app ------------------------------------------------------------
+
+# The page that shows each kind of row. Rows that need the database to find their page
+# (an activity's date, a harvest's cycle) are handled in ``link_for``.
+_PAGES = {
+    "crop_cycles": "/plots/{id}",
+    "tables": "/plots",
+    "stock_movements": "/warehouse/history",
+    "stock_documents": "/warehouse/documents",
+    "stock_waste": "/warehouse/fresh",
+    "product_shelf_life": "/warehouse/fresh",
+    "products": "/warehouse/items",
+    "finance_entries": "/finance",
+    "sales_orders": "/sales/orders",
+    "sales_order_deliveries": "/sales/orders",
+    "customers": "/partners/customers",
+    "suppliers": "/partners/suppliers",
+    "users": "/settings",
+    "automation_preferences": "/settings",
+    "insights": "/insights",
+    "recommendations": "/insights",
+    "input_applications": "/activities",
+    "notifications": "/",
+}
+
+FIELD_LABELS = {
+    "status": "สถานะ", "title": "ชื่องาน", "planned_date": "วันที่กำหนด", "done_on": "วันที่ทำเสร็จ",
+    "kind": "ประเภท", "remind": "การเตือน", "notes": "หมายเหตุ", "note": "หมายเหตุ", "cost": "ค่าใช้จ่าย",
+    "quantity": "จำนวน", "quantity_kg": "น้ำหนัก (กก.)", "harvest_quantity_kg": "ผลผลิตรวม (กก.)",
+    "seed_count": "จำนวนเมล็ด", "plant_count": "จำนวนต้น", "capacity_plants": "ความจุ (ต้น)",
+    "transplant_date": "วันย้ายปลูก", "harvest_date": "วันเก็บเกี่ยว", "nursery_start": "วันเริ่มเพาะ",
+    "expected_transplant_on": "วันย้ายปลูกที่คาด", "expected_ready_on": "วันพร้อมเก็บที่คาด",
+    "table_id": "โต๊ะ", "crop_type_id": "ชนิดพืช", "product_id": "สินค้า", "unit": "หน่วย",
+    "amount": "จำนวนเงิน", "amount_encrypted": "จำนวนเงิน", "category": "หมวด", "entry_date": "วันที่",
+    "delivery_date": "วันส่ง", "closed_at": "วันปิด", "mode": "รูปแบบ", "value": "ค่า",
+    "password_hash": "รหัสผ่าน", "password_changed_at": "เวลาเปลี่ยนรหัส", "token_version": "เซสชันที่ใช้อยู่",
+    "is_active": "การใช้งาน", "role": "บทบาท", "retired_at": "เลิกใช้", "min_stock": "จุดสั่งซื้อ",
+    "warn_days": "วันเตือนก่อนหมดอายุ", "shelf_life_days": "อายุ (วัน)",
+}
+
+
+def field_label(name: str) -> str:
+    if name in FIELD_LABELS:
+        return FIELD_LABELS[name]
+    base = name.removesuffix("_encrypted").removesuffix("_hash")
+    return FIELD_LABELS.get(base, name)
+
+
+def link_for(db: Session, change: dict) -> str | None:
+    """The app page that shows this row, with ``focus`` so the page can scroll to it and mark it."""
+    from ..models import Activity, HarvestEntry
+
+    table, row_id = change["table"], change.get("id")
+    if row_id is None or change["action"] == "delete":
+        return None
+    focus = f"focus={table}-{row_id}"
+    if table == "activities":
+        activity = db.get(Activity, row_id)
+        if activity is None or activity.deleted_at is not None:
+            return None
+        return f"/activities?date={activity.planned_date.isoformat()}&{focus}"
+    if table == "harvest_entries":
+        entry = db.get(HarvestEntry, row_id)
+        return f"/plots/{entry.crop_cycle_id}" if entry is not None else None
+    page = _PAGES.get(table)
+    if page is None:
+        return None
+    if "{id}" in page:
+        return page.format(id=row_id)
+    return f"{page}?{focus}"
 
 
 # --- writing events ----------------------------------------------------------------------

@@ -46,7 +46,7 @@ function SearchSelect({ label, value, onChange, options, placeholder = 'เล�
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-muted">{label}</label>
       <div className="relative">
         <input
           id={id}
@@ -66,11 +66,11 @@ function SearchSelect({ label, value, onChange, options, placeholder = 'เล�
           className="w-full border pl-3 pr-9 text-sm outline-none min-h-12 border-line shadow-sunken bg-surface text-ink rounded-input px-4 focus:border-accent"
         />
         {selected ? (
-          <button type="button" aria-label={`ล้าง${label}`} onMouseDown={(event) => event.preventDefault()} onClick={() => { setIsOpen(false); onChange(''); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 rounded-full inline-flex h-11 w-11 items-center justify-center"><X size={14} /></button>
-        ) : <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />}
+          <button type="button" aria-label={`ล้าง${label}`} onMouseDown={(event) => event.preventDefault()} onClick={() => { setIsOpen(false); onChange(''); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ink rounded-full inline-flex h-11 w-11 items-center justify-center"><X size={14} /></button>
+        ) : <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />}
       </div>
       {isOpen && (
-        <ul id={`${id}-list`} role="listbox" aria-label={label} className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+        <ul id={`${id}-list`} role="listbox" aria-label={label} className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-tile border border-line bg-surface py-1 shadow-lg">
           {rows.map((row, index) => (
             <li
               key={row.create ? 'create' : row.value}
@@ -79,14 +79,14 @@ function SearchSelect({ label, value, onChange, options, placeholder = 'เล�
               aria-selected={row === selected}
               onMouseDown={(event) => { event.preventDefault(); choose(row); inputRef.current?.blur(); }}
               onMouseEnter={() => setActive(index)}
-              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm ${index === active ? 'bg-farm-50' : ''}`}
+              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm ${index === active ? 'bg-green-1' : ''}`}
             >
-              {row.create ? <span className="inline-flex items-center gap-1 font-medium text-farm-700"><Plus size={14} />{createLabel} “{query.trim()}”</span> : (
-                <><span className="min-w-0 break-words text-slate-800">{row.label}</span>{row.hint && <span className="shrink-0 text-xs text-slate-500">{row.hint}</span>}</>
+              {row.create ? <span className="inline-flex items-center gap-1 font-medium text-accent"><Plus size={14} />{createLabel} “{query.trim()}”</span> : (
+                <><span className="min-w-0 break-words text-ink">{row.label}</span>{row.hint && <span className="shrink-0 text-xs text-muted">{row.hint}</span>}</>
               )}
             </li>
           ))}
-          {rows.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">ไม่พบรายการ</li>}
+          {rows.length === 0 && <li className="px-3 py-2 text-sm text-muted">ไม่พบรายการ</li>}
         </ul>
       )}
     </div>

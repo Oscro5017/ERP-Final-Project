@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, CloudRain, Droplets, RefreshCw, RotateCcw, Thermometer } from 'lucide-react';
 import ThaiDateInput from '../../components/ThaiDateInput';
-import { PageHeader } from '../../components/ui';
+import { PageHeader, buttonClass } from '../../components/ui';
 import { api } from '../../lib/api';
 import { formatThaiDate } from '../../utils/dateUtils';
 import { weatherMood } from '../../utils/weatherMood';
@@ -60,7 +60,7 @@ function WeatherHistory() {
             type="button"
             onClick={() => loadHistory()}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 border px-5 text-sm font-medium transition hover:bg-track disabled:opacity-50 rounded-full min-h-11 border-line bg-surface text-ink shadow-raised"
+            className={buttonClass.secondary}
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             รีเฟรชประวัติ
@@ -87,7 +87,7 @@ function WeatherHistory() {
           <button
             type="submit"
             disabled={loading || invalidDateRange}
-            className="px-5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary font-semibold shadow-raised hover:brightness-110"
+            className={buttonClass.primary}
           >
             ค้นหาประวัติ
           </button>
@@ -95,7 +95,7 @@ function WeatherHistory() {
             type="button"
             onClick={handleClearFilters}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 border px-5 text-sm font-medium transition hover:bg-track disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-11 border-line bg-surface text-ink shadow-raised"
+            className={buttonClass.secondary}
           >
             <RotateCcw size={15} />
             ล้างตัวกรอง

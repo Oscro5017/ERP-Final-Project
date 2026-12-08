@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import Modal from './Modal';
+import { buttonClass } from './ui';
 
 const DialogContext = createContext(null);
 
@@ -35,10 +36,10 @@ export function DialogProvider({ children }) {
       <Modal isOpen={Boolean(dialog)} title={title} onClose={() => close(isConfirm ? false : undefined)}>
         {dialog && (
           <div className="space-y-4 text-sm">
-            <p className="whitespace-pre-line text-slate-700">{dialog.message}</p>
+            <p className="whitespace-pre-line text-ink">{dialog.message}</p>
             <div className="flex justify-end gap-2">
               {isConfirm && (
-                <button type="button" onClick={() => close(false)} className="border px-5 font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">
+                <button type="button" onClick={() => close(false)} className={buttonClass.secondary}>
                   ยกเลิก
                 </button>
               )}

@@ -124,7 +124,10 @@ function Harvests() {
             <Card className="rise-in flex flex-col gap-3 p-5" style={stagger(1, 45)}>
               <span className="text-sm text-muted">แยกตามพืช</span>
               {view.byCrop.length === 0 ? (
-                <p className="m-auto text-sm text-muted">ยังไม่มีผลผลิตในเดือนนี้</p>
+                <>
+                  <ShareBar label="สัดส่วนผลผลิตตามพืช" parts={[]} />
+                  <p className="m-0 text-sm text-muted">ยังไม่มีผลผลิตในเดือนนี้ เมื่อบันทึกเก็บเกี่ยว สัดส่วนของแต่ละพืชจะแสดงที่นี่</p>
+                </>
               ) : (
                 <>
                   <ShareBar label="สัดส่วนผลผลิตตามพืช" parts={view.byCrop.map((item) => ({ label: item.name, value: item.kg, color: item.color }))} />

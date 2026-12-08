@@ -5,6 +5,7 @@ import Modal from './Modal';
 import ThaiDateInput from './ThaiDateInput';
 import { api } from '../lib/api';
 import { formatThaiDate } from '../utils/dateUtils';
+import { buttonClass } from './ui';
 
 /** Asks whether to create crop cycles after an order's planting activity is done. */
 function PlantingPrompt({ lineId, onClose, onCreated }) {
@@ -74,20 +75,20 @@ function PlantingPrompt({ lineId, onClose, onCreated }) {
 
   return (
     <Modal isOpen={Boolean(lineId) && isManual} title="สร้างรอบปลูกให้เลยไหม?" onClose={isSaving ? () => {} : onClose}>
-      <div className="max-h-[65vh] space-y-4 overflow-y-auto text-sm text-slate-700">
-        {!plan && !error && <p className="py-4 text-center text-slate-500">กำลังคำนวณแผนปลูก…</p>}
+      <div className="max-h-[65vh] space-y-4 overflow-y-auto text-sm text-ink">
+        {!plan && !error && <p className="py-4 text-center text-muted">กำลังคำนวณแผนปลูก…</p>}
         {plan && (
           <>
-            <div className="flex gap-3 rounded-xl bg-farm-50 p-3">
-              <Sprout size={20} className="mt-0.5 shrink-0 text-farm-700" />
+            <div className="flex gap-3 rounded-tile bg-green-1 p-3">
+              <Sprout size={20} className="mt-0.5 shrink-0 text-accent" />
               <div>
-                <p className="font-semibold text-slate-800">{plan.crop_name} ต้องปลูก {plan.to_plant} จาก {plan.quantity} {plan.unit} · {plan.order_no}</p>
+                <p className="font-semibold text-ink">{plan.crop_name} ต้องปลูก {plan.to_plant} จาก {plan.quantity} {plan.unit} · {plan.order_no}</p>
                 <p>ส่ง {formatThaiDate(plan.delivery_date)}</p>
                 {startDate === plan.nursery_start && <p>เพาะวันนี้ คาดว่าพร้อมเก็บ {formatThaiDate(plan.expected_ready_date)}</p>}
               </div>
             </div>
             {plan.is_late && startDate === plan.nursery_start && (
-              <p className="flex gap-2 p-3 text-amber-800 rounded-[18px] bg-warn">
+              <p className="flex gap-2 p-3 text-warn-ink rounded-[18px] bg-warn">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" /> ถ้าเพาะวันนี้ อาจเก็บเกี่ยวไม่ทันวันส่ง
               </p>
             )}
@@ -97,12 +98,12 @@ function PlantingPrompt({ lineId, onClose, onCreated }) {
             </div>
             <div>
               <p className="mb-1 font-medium">โต๊ะปลูก (เลือกแล้ว {tableIds.length})</p>
-              <p className="mb-2 text-xs text-slate-500">
+              <p className="mb-2 text-xs text-muted">
                 {plan.tables_needed
                   ? `ประมาณจากผลผลิตที่ผ่านมา: ใช้ ${plan.tables_needed} โต๊ะ`
                   : 'ยังไม่มีข้อมูลผลผลิตให้ประมาณจำนวนโต๊ะ กรุณาเลือกเอง'}
               </p>
-              {shortOfTables && <p className="mb-2 text-xs text-amber-700">โต๊ะว่างมีแค่ {plan.free_tables.length} โต๊ะ</p>}
+              {shortOfTables && <p className="mb-2 text-xs text-warn-ink">โต๊ะว่างมีแค่ {plan.free_tables.length} โต๊ะ</p>}
               <div className="flex flex-wrap gap-2">
                 {plan.free_tables.map((table) => (
                   <button
@@ -115,16 +116,16 @@ function PlantingPrompt({ lineId, onClose, onCreated }) {
                     {table.table_number}
                   </button>
                 ))}
-                {plan.free_tables.length === 0 && <span className="text-rose-600">ไม่มีโต๊ะว่าง</span>}
+                {plan.free_tables.length === 0 && <span className="text-low">ไม่มีโต๊ะว่าง</span>}
               </div>
             </div>
           </>
         )}
-        {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-700">{error}</p>}
+        {error && <p role="alert" className="rounded-tile bg-rose-50 p-3 text-low">{error}</p>}
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={onClose} disabled={isSaving} className="border px-5 text-sm rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised">ไว้ทีหลัง</button>
-        <button type="button" onClick={() => create(tableIds, startDate)} disabled={!plan?.can_create || !tableIds.length || !startDate || isSaving} className="px-5 text-sm font-semibold disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110">
+        <button type="button" onClick={onClose} disabled={isSaving} className={buttonClass.secondary}>ไว้ทีหลัง</button>
+        <button type="button" onClick={() => create(tableIds, startDate)} disabled={!plan?.can_create || !tableIds.length || !startDate || isSaving} className={buttonClass.primary}>
           {isSaving ? 'กำลังสร้าง…' : 'สร้างรอบปลูก'}
         </button>
       </div>

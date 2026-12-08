@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Pencil, Plus, Search, Trash2, Truck } from 'lucide-react';
+import { AlertTriangle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import Modal from '../../components/Modal';
 import Toast from '../../components/Toast';
 import { api, getRole } from '../../lib/api';
 import { useDialog } from '../../components/DialogProvider';
 import { partnerName } from '../../utils/itemCategories';
+import { PageHeader, buttonClass, inputClass } from '../../components/ui';
 
 const PAGE_LIMIT = 50;
 
@@ -181,11 +182,11 @@ function Suppliers() {
 
   const renderEncryptedField = (value, isMasked, fallback = '-') => {
     if (!value) {
-      return <span className="text-slate-400">{fallback}</span>;
+      return <span className="text-muted">{fallback}</span>;
     }
     if (isMasked) {
       return (
-        <span className="font-mono text-slate-400 break-all" title={value}>
+        <span className="font-mono text-muted break-all" title={value}>
           {value}
         </span>
       );
@@ -199,69 +200,55 @@ function Suppliers() {
   const hasNext = offset + PAGE_LIMIT < total;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-tile bg-farm-100 text-farm-700">
-            <Truck size={22} />
-          </div>
-          <div>
-            <h1 className="font-display text-[26px] font-bold tracking-[-0.4px] sm:text-[30px]">ซัพพลายเออร์</h1>
-            <p className="text-sm text-slate-500">จัดการข้อมูลผู้จำหน่ายวัตถุดิบ</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold transition rounded-full min-h-11 bg-primary text-on-primary shadow-raised hover:brightness-110"
-        >
-          <Plus size={16} />
+    <div className="flex flex-col gap-5">
+      <PageHeader title="ซัพพลายเออร์" description="จัดการข้อมูลผู้จำหน่ายวัตถุดิบ">
+        <button type="button" onClick={openCreateModal} className={buttonClass.primary}>
+          <Plus size={16} aria-hidden="true" />
           เพิ่มซัพพลายเออร์
         </button>
-      </div>
+      </PageHeader>
 
       {role && !isOwner && (
-        <div className="rounded-card border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+        <div className="flex items-center gap-2.5 rounded-[18px] bg-warn px-4 py-3 text-[13px] text-warn-ink">
           ข้อมูลซัพพลายเออร์ถูกเข้ารหัสสำหรับสิทธิ์การใช้งานปัจจุบัน ({role})
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-card border border-slate-200 bg-white p-4 shadow-card md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-farm-700">
-          <Search size={16} className="shrink-0 text-slate-400" />
+      <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5 shadow-card md:flex-row md:items-center md:justify-between">
+        <label className={`${inputClass} flex flex-1 items-center gap-2 focus-within:border-accent md:max-w-md`}>
+          <Search size={16} className="shrink-0 text-muted" aria-hidden="true" />
           <input
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
+            className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-muted"
             placeholder="ค้นหาชื่อซัพพลายเออร์"
             aria-label="ค้นหาชื่อซัพพลายเออร์"
           />
-        </div>
+        </label>
 
         <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
-          <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-100">
+          <label className="inline-flex min-h-11 cursor-pointer select-none items-center gap-2.5 text-sm">
             <input
               type="checkbox"
               checked={includeInactive}
               onChange={handleToggleInactive}
-              className="h-4 w-4 rounded border-slate-300 accent-farm-700"
             />
             <span>แสดงรายการที่ปิดใช้งาน</span>
           </label>
-          <span className="rounded-full bg-farm-50 px-3 py-1 text-xs font-semibold text-farm-700">
+          <span className="text-[13px] text-muted">
             ทั้งหมด {total} รายการ
           </span>
         </div>
       </div>
 
       {errorMessage && (
-        <div className="bg-rose-50 px-4 py-3 text-sm text-low rounded-[18px]">
+        <div role="alert" className="rounded-[18px] bg-rose-100 px-4 py-3 text-sm text-low">
           {errorMessage}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+      <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="text-[13px] text-muted">
@@ -277,7 +264,7 @@ function Suppliers() {
             <tbody>
               {isLoading && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-muted">
                     กำลังโหลดข้อมูลซัพพลายเออร์...
                   </td>
                 </tr>
@@ -285,7 +272,7 @@ function Suppliers() {
 
               {!isLoading && suppliers.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={6} className="px-4 py-10 text-center text-muted">
                     ไม่พบข้อมูลซัพพลายเออร์
                   </td>
                 </tr>
@@ -296,40 +283,40 @@ function Suppliers() {
                   && supplier.warnings.includes('duplicate_name');
 
                 return (
-                  <tr key={supplier.id} className="border-t border-line hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-800">
+                  <tr key={supplier.id} data-focus={`suppliers-${supplier.id}`} className="border-t border-line hover:bg-track/40">
+                    <td className="px-4 py-3 font-medium text-ink">
                       <div className="flex flex-wrap items-center gap-2">
                         <span>{renderEncryptedField(supplier.name, supplier.is_masked)}</span>
                         {hasDuplicateName && (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium text-amber-700 rounded-[18px] bg-warn">
+                          <span className="inline-flex items-center gap-1 rounded-[10px] bg-warn px-2.5 py-0.5 text-xs font-semibold text-warn-ink">
                             <AlertTriangle size={12} />
                             ชื่อซ้ำ
                           </span>
                         )}
                         {supplier.decrypt_failed && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-low rounded-[18px]">
+                          <span className="inline-flex items-center gap-1 rounded-[10px] bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-low">
                             <AlertTriangle size={12} />
                             ถอดรหัสไม่สำเร็จ
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td className="px-4 py-3 text-muted">
                       {renderEncryptedField(supplier.contact, supplier.is_masked)}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td className="px-4 py-3 text-muted">
                       {renderEncryptedField(supplier.area, supplier.is_masked)}
                     </td>
-                    <td className="max-w-xs px-4 py-3 text-slate-600">
+                    <td className="max-w-xs px-4 py-3 text-muted">
                       {renderEncryptedField(supplier.note, supplier.is_masked)}
                     </td>
                     <td className="px-4 py-3">
                       {supplier.is_active ? (
-                        <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                        <span className="inline-flex rounded-[10px] bg-green-1 px-2.5 py-0.5 text-xs font-semibold text-accent">
                           ใช้งาน
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                        <span className="inline-flex rounded-[10px] bg-track px-2.5 py-0.5 text-xs font-semibold text-muted">
                           ปิดใช้งาน
                         </span>
                       )}
@@ -342,7 +329,7 @@ function Suppliers() {
                           disabled={supplier.is_masked}
                           title={supplier.is_masked ? 'ไม่มีสิทธิ์แก้ไขข้อมูลที่ถูกเข้ารหัส' : 'แก้ไขซัพพลายเออร์'}
                           aria-label="แก้ไขซัพพลายเออร์"
-                          className="border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 rounded-full inline-flex h-11 w-11 items-center justify-center"
+                          className={buttonClass.icon}
                         >
                           <Pencil size={15} />
                         </button>
@@ -351,7 +338,7 @@ function Suppliers() {
                           onClick={() => handleDelete(supplier)}
                           title="ลบซัพพลายเออร์"
                           aria-label="ลบซัพพลายเออร์"
-                          className="border border-slate-200 text-rose-600 transition hover:bg-rose-50 rounded-full inline-flex h-11 w-11 items-center justify-center"
+                          className={`${buttonClass.icon} hover:bg-low/10 hover:text-low`}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -365,7 +352,7 @@ function Suppliers() {
         </div>
 
         {total > PAGE_LIMIT && (
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-line bg-slate-50/70 px-4 py-3 text-xs text-slate-600 sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-muted sm:flex-row">
             <span>
               แสดง {pageStart}–{pageEnd} จาก {total} รายการ
             </span>
@@ -374,7 +361,7 @@ function Suppliers() {
                 type="button"
                 disabled={!hasPrev || isLoading}
                 onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
-                className="border bg-white px-5 font-medium transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.secondary}
               >
                 ก่อนหน้า
               </button>
@@ -382,7 +369,7 @@ function Suppliers() {
                 type="button"
                 disabled={!hasNext || isLoading}
                 onClick={() => setOffset((prev) => prev + PAGE_LIMIT)}
-                className="border bg-white px-5 font-medium transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.secondary}
               >
                 ถัดไป
               </button>
@@ -398,8 +385,8 @@ function Suppliers() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="supplier-name" className="mb-1 block text-sm font-medium text-slate-700">
-              ชื่อซัพพลายเออร์ <span className="text-rose-500">*</span>
+            <label htmlFor="supplier-name" className="mb-1 block text-sm font-medium text-ink">
+              ชื่อซัพพลายเออร์ <span className="text-low">*</span>
             </label>
             <input
               id="supplier-name"
@@ -414,7 +401,7 @@ function Suppliers() {
           </div>
 
           <div>
-            <label htmlFor="supplier-contact" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="supplier-contact" className="mb-1 block text-sm font-medium text-ink">
               ติดต่อ
             </label>
             <input
@@ -429,7 +416,7 @@ function Suppliers() {
           </div>
 
           <div>
-            <label htmlFor="supplier-area" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="supplier-area" className="mb-1 block text-sm font-medium text-ink">
               พื้นที่
             </label>
             <input
@@ -444,7 +431,7 @@ function Suppliers() {
           </div>
 
           <div>
-            <label htmlFor="supplier-note" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="supplier-note" className="mb-1 block text-sm font-medium text-ink">
               หมายเหตุ
             </label>
             <textarea
@@ -458,12 +445,11 @@ function Suppliers() {
             />
           </div>
 
-          <label className="inline-flex cursor-pointer select-none items-center gap-2 text-sm text-slate-700">
+          <label className="inline-flex cursor-pointer select-none items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
               checked={formData.is_active}
               onChange={(event) => setFormData((prev) => ({ ...prev, is_active: event.target.checked }))}
-              className="h-4 w-4 rounded border-slate-300 accent-farm-700"
             />
             <span>เปิดใช้งานซัพพลายเออร์นี้</span>
           </label>
@@ -473,14 +459,14 @@ function Suppliers() {
               type="button"
               onClick={closeModal}
               disabled={isSaving}
-              className="border px-5 text-sm font-medium transition hover:bg-slate-50 disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+              className={buttonClass.secondary}
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 text-sm font-semibold transition disabled:opacity-60 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
+              className={buttonClass.primary}
             >
               {isSaving ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>

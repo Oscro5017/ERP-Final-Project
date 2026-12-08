@@ -6,8 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Eye,
-  FileText,
-  Plus,
+  Lock,
 } from 'lucide-react';
 import Modal from '../../components/Modal';
 import StockDocumentForm from '../../components/StockDocumentForm';
@@ -19,6 +18,7 @@ import { formatThaiDate, formatThaiDateTime } from '../../utils/dateUtils';
 import MaskedText from '../../components/MaskedText';
 import { formatNumber, formatQuantity } from '../../utils/format';
 import { MASKED_NUMBER, readAmount } from '../../utils/masking';
+import { ChipGroup, PageHeader, buttonClass } from '../../components/ui';
 
 const PAGE_LIMIT = 50;
 
@@ -197,7 +197,7 @@ function TradeDocuments({ salesOnly = false }) {
       if (doc.supplier_id) {
         return <span className={isVoid ? 'line-through' : ''}>ซัพพลายเออร์ (ไม่พบชื่อ)</span>;
       }
-      return <span className="text-slate-400">-</span>;
+      return <span className="text-muted">-</span>;
     }
     if (doc.customer_name) {
       return <MaskedText value={doc.customer_name} isMasked={doc.is_masked} strikethrough={isVoid} />;
@@ -205,89 +205,57 @@ function TradeDocuments({ salesOnly = false }) {
     if (doc.customer_id) {
       return <span className={isVoid ? 'line-through' : ''}>ลูกค้า (ไม่พบชื่อ)</span>;
     }
-    return <span className="text-slate-400">-</span>;
+    return <span className="text-muted">-</span>;
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <FileText size={24} className="text-farm-700" />
-            <h1 className="font-display text-[26px] font-bold tracking-[-0.4px] sm:text-[30px]">{salesOnly ? 'รายการขาย' : 'รับเข้า-ส่งออก'}</h1>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">{salesOnly ? 'การส่งขายและส่งตามออเดอร์ พร้อมยอดและสถานะรายรับ' : 'รับของเข้าคลังและส่งของออก'}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!salesOnly && <button
-            type="button"
-            onClick={() => setCreateDocType('inbound')}
-            className="inline-flex items-center gap-2 px-5 text-sm font-semibold transition rounded-full min-h-11 justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
-          >
-            <Plus size={16} />
-            <ArrowDownToLine size={16} />
-            รับเข้า
-          </button>}
-          <button
-            type="button"
-            onClick={() => setCreateDocType('outbound')}
-            className="inline-flex items-center gap-2 border border-farm-700 bg-white px-5 text-sm font-semibold text-farm-700 shadow-card transition hover:bg-farm-50 rounded-full min-h-11 justify-center border-line bg-surface text-ink shadow-raised"
-          >
-            <Plus size={16} />
-            <ArrowUpFromLine size={16} />
-            {salesOnly ? 'บันทึกการขาย' : 'ส่งออก'}
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={salesOnly ? 'รายการขาย' : 'รับเข้า-ส่งออก'}
+        description={salesOnly ? 'การส่งขายและส่งตามออเดอร์ พร้อมยอดและสถานะรายรับ' : 'รับของเข้าคลังและส่งของออก'}
+      >
+        {!salesOnly && (
+          <button type="button" onClick={() => setCreateDocType('inbound')} className={buttonClass.primary}>
+            <ArrowDownToLine size={16} aria-hidden="true" /> รับเข้า
           </button>
-        </div>
-      </div>
+        )}
+        <button type="button" onClick={() => setCreateDocType('outbound')} className={salesOnly ? buttonClass.primary : buttonClass.secondary}>
+          <ArrowUpFromLine size={16} aria-hidden="true" /> {salesOnly ? 'บันทึกการขาย' : 'ส่งออก'}
+        </button>
+      </PageHeader>
 
       {!isOwner && role && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-800">
+        <div className="flex items-center gap-2.5 rounded-[18px] bg-warn px-4 py-3 text-[13px] text-warn-ink">
+          <Lock size={15} aria-hidden="true" />
           สิทธิ์ผู้ใช้งาน ({role}): ข้อมูลราคา ยอดเงิน ชื่อคู่ค้า และหมายเหตุบางส่วนถูกเข้ารหัสแสดงผล (Masked)
         </div>
       )}
 
-      {/* Tabs + Filters */}
-      <div className="space-y-4 rounded-card border border-slate-200 bg-white p-4 shadow-card">
-        <div className="flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className={`${salesOnly ? 'hidden' : 'inline-flex'} rounded-xl bg-slate-100 p-1`} role="tablist" aria-label="ประเภทเอกสาร">
-            {[
-              { value: '', label: 'ทั้งหมด' },
-              { value: 'inbound', label: 'รับเข้า' },
-              { value: 'outbound', label: 'ส่งออก' },
-            ].map((tab) => (
-              <button
-                key={tab.value || 'all'}
-                type="button"
-                role="tab"
-                aria-selected={docTypeTab === tab.value}
-                onClick={() => setDocTypeTab(tab.value)}
-                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-                  docTypeTab === tab.value
-                    ? 'bg-white text-farm-800 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-800'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <span className="text-xs text-slate-500">ทั้งหมด {formatQuantity(total)} รายการ</span>
+      {/* Filters */}
+      <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {salesOnly ? <span /> : (
+            <ChipGroup
+              label="ประเภทเอกสาร"
+              value={docTypeTab}
+              onChange={setDocTypeTab}
+              options={[['', 'ทั้งหมด'], ['inbound', 'รับเข้า'], ['outbound', 'ส่งออก']]}
+            />
+          )}
+          <span className="text-[13px] text-muted">ทั้งหมด {formatQuantity(total)} รายการ</span>
         </div>
 
         <div className="grid gap-3 md:grid-cols-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">ตั้งแต่วันที่</label>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted">ตั้งแต่วันที่</label>
             <ThaiDateInput value={fromDate} onChange={setFromDate} label="ตั้งแต่วันที่" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">ถึงวันที่</label>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted">ถึงวันที่</label>
             <ThaiDateInput value={toDate} onChange={setToDate} label="ถึงวันที่" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">สถานะ</label>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted">สถานะ</label>
             <select
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
@@ -303,7 +271,7 @@ function TradeDocuments({ salesOnly = false }) {
             <button
               type="button"
               onClick={clearFilters}
-              className="w-full border px-5 text-sm font-medium transition hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+              className={`${buttonClass.secondary} w-full`}
             >
               ล้างตัวกรอง
             </button>
@@ -312,13 +280,13 @@ function TradeDocuments({ salesOnly = false }) {
       </div>
 
       {error && (
-        <div role="alert" className="bg-rose-50 px-4 py-3 text-sm text-low rounded-[18px]">
+        <div role="alert" className="rounded-[18px] bg-rose-100 px-4 py-3 text-sm text-low">
           {error}
         </div>
       )}
 
       {/* Documents Table */}
-      <div className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+      <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="text-[13px] text-muted">
@@ -336,14 +304,14 @@ function TradeDocuments({ salesOnly = false }) {
             <tbody>
               {isLoading && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={8} className="px-4 py-10 text-center text-muted">
                     กำลังโหลดข้อมูลเอกสาร...
                   </td>
                 </tr>
               )}
               {!isLoading && documents.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-slate-500">
+                  <td colSpan={8} className="px-4 py-12 text-center text-muted">
                     ไม่พบเอกสารตามเงื่อนไขที่เลือก
                   </td>
                 </tr>
@@ -358,48 +326,49 @@ function TradeDocuments({ salesOnly = false }) {
                   return (
                     <Fragment key={doc.id}>
                       <tr
+                        data-focus={`stock_documents-${doc.id}`}
                         onClick={() => toggleExpand(doc.id)}
-                        className={`cursor-pointer border-t border-line transition hover:bg-slate-50/80 ${
-                          isVoid ? 'bg-slate-50/60 text-slate-400' : ''
+                        className={`cursor-pointer border-t border-line transition-colors hover:bg-track/40 ${
+                          isVoid ? 'text-muted' : ''
                         }`}
                       >
-                        <td className="px-3 py-3 text-slate-400">
-                          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        <td className="px-3 py-3 text-muted">
+                          {isExpanded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
                         </td>
                         <td className="px-4 py-3 font-medium">
-                          <div className={`whitespace-nowrap ${isVoid ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                          <div className={`whitespace-nowrap ${isVoid ? 'line-through' : ''}`}>
                             {doc.doc_no}
                           </div>
                           {doc.reference_no && (
-                            <div className={`text-xs text-slate-400 ${isVoid ? 'line-through' : ''}`}>
-                              อ้างอิง: {doc.reference_no}
+                            <div className={`whitespace-nowrap text-xs font-normal text-muted ${isVoid ? 'line-through' : ''}`}>
+                              อ้างอิง {doc.reference_no}
                             </div>
                           )}
                         </td>
                         <td className="px-4 py-3">
                           {isInbound ? (
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                              <ArrowDownToLine size={12} />
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[10px] bg-green-1 px-2.5 py-0.5 text-xs font-semibold text-accent">
+                              <ArrowDownToLine size={12} aria-hidden="true" />
                               รับเข้า
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700">
-                              <ArrowUpFromLine size={12} />
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[10px] bg-sand px-2.5 py-0.5 text-xs font-semibold text-sand-ink">
+                              <ArrowUpFromLine size={12} aria-hidden="true" />
                               {PURPOSE_LABELS[doc.purpose] || 'ส่งออก (ไม่ระบุ)'}
                             </span>
                           )}
-                          {doc.order_no && <div className="mt-1 text-xs text-slate-500">{doc.order_no}</div>}
+                          {doc.order_no && <div className="mt-1 whitespace-nowrap text-xs text-muted">{doc.order_no}</div>}
                         </td>
-                        <td className={`px-4 py-3 ${isVoid ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
+                        <td className={`whitespace-nowrap px-4 py-3 ${isVoid ? 'line-through' : ''}`}>
                           {formatThaiDate(doc.doc_date)}
                         </td>
-                        <td className={`px-4 py-3 ${isVoid ? 'text-slate-400' : 'text-slate-700'}`}>
+                        <td className="px-4 py-3">
                           {getPartnerDisplay(doc)}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           {totalMeta.value === null ? '-' : totalMeta.isMasked ? MASKED_NUMBER : formatNumber(totalMeta.value)}
                           {totalMeta.value !== null && !isVoid && (
-                            <div className={`text-xs ${doc.finance_recorded ? 'text-emerald-700' : 'text-amber-700'}`}>
+                            <div className={`text-xs ${doc.finance_recorded ? 'text-muted' : 'font-semibold text-warn-ink'}`}>
                               {doc.finance_recorded ? 'ลงบัญชีแล้ว' : 'ยังไม่ลงบัญชี'}
                             </div>
                           )}
@@ -407,16 +376,16 @@ function TradeDocuments({ salesOnly = false }) {
                         <td className="px-4 py-3">
                           <div className="space-y-1">
                             {isVoid ? (
-                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-700 line-through">
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[10px] bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-low">
                                 ยกเลิกแล้ว
                               </span>
                             ) : (
-                              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                              <span className="inline-flex items-center whitespace-nowrap rounded-[10px] bg-track px-2.5 py-0.5 text-xs font-semibold text-muted">
                                 บันทึกแล้ว
                               </span>
                             )}
                             {isVoid && (
-                              <div className="text-xs text-rose-600">
+                              <div className="text-xs text-low">
                                 เหตุผล:{' '}
                                 {doc.void_reason ? (
                                   <MaskedText value={doc.void_reason} isMasked={doc.is_masked} />
@@ -428,19 +397,19 @@ function TradeDocuments({ salesOnly = false }) {
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => toggleExpand(doc.id)}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                              className={`${buttonClass.compact} whitespace-nowrap`}
                               title="ดูรายละเอียด"
                               aria-label={`ดูรายละเอียด ${doc.doc_no}`}
                             >
-                              <Eye size={14} />
+                              <Eye size={15} aria-hidden="true" />
                               <span className="hidden sm:inline">{isExpanded ? 'ซ่อน' : 'ดูรายการ'}</span>
                             </button>
                             {!isVoid && !doc.finance_recorded && totalMeta.value !== null && (
-                              <button type="button" onClick={() => recordFinance(doc)} className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-farm-700 hover:bg-farm-50">
+                              <button type="button" onClick={() => recordFinance(doc)} className={`${buttonClass.compact} whitespace-nowrap text-accent`}>
                                 {isInbound ? 'ลงรายจ่าย' : 'ลงรายรับ'}
                               </button>
                             )}
@@ -448,11 +417,11 @@ function TradeDocuments({ salesOnly = false }) {
                               <button
                                 type="button"
                                 onClick={() => openVoidModal(doc)}
-                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                                className={`${buttonClass.compactDanger} whitespace-nowrap`}
                                 title="ยกเลิกเอกสาร"
                                 aria-label={`ยกเลิกเอกสาร ${doc.doc_no}`}
                               >
-                                <Ban size={14} />
+                                <Ban size={15} aria-hidden="true" />
                                 <span className="hidden sm:inline">ยกเลิก</span>
                               </button>
                             )}
@@ -461,29 +430,29 @@ function TradeDocuments({ salesOnly = false }) {
                       </tr>
 
                       {isExpanded && (
-                        <tr className="border-t border-line bg-slate-50/70">
+                        <tr className="border-t border-line bg-track/40">
                           <td colSpan={8} className="px-6 py-4">
                             <div className="space-y-4">
                               {/* Metadata & Actions */}
-                              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div className="grid flex-1 gap-2 text-xs text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
+                              <div className="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="grid flex-1 gap-2 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
                                   <div>
-                                    <span className="text-slate-400">เลขที่อ้างอิง: </span>
-                                    <span className={isVoid ? 'line-through' : 'font-medium text-slate-700'}>
+                                    <span className="text-muted">เลขที่อ้างอิง: </span>
+                                    <span className={isVoid ? 'line-through' : 'font-medium'}>
                                       {doc.reference_no || '-'}
                                     </span>
                                   </div>
                                   <div>
-                                    <span className="text-slate-400">รอบปลูก: </span>
-                                    <span className="font-medium text-slate-700">{doc.crop_cycle_label || '-'}</span>
+                                    <span className="text-muted">รอบปลูก: </span>
+                                    <span className="font-medium">{doc.crop_cycle_label || '-'}</span>
                                   </div>
                                   <div>
-                                    <span className="text-slate-400">ยอดรวม: </span>
+                                    <span className="text-muted">ยอดรวม: </span>
                                     {totalMeta.value !== null ? (
                                       totalMeta.isMasked ? (
                                         <MaskedText value={totalMeta.value} isMasked strikethrough={isVoid} />
                                       ) : (
-                                        <span className={`font-semibold text-slate-800 ${isVoid ? 'line-through' : ''}`}>
+                                        <span className={`font-semibold ${isVoid ? 'line-through' : ''}`}>
                                           {formatNumber(totalMeta.value)} บาท
                                         </span>
                                       )
@@ -492,11 +461,11 @@ function TradeDocuments({ salesOnly = false }) {
                                     )}
                                   </div>
                                   <div>
-                                    <span className="text-slate-400">สร้างเมื่อ: </span>
+                                    <span className="text-muted">สร้างเมื่อ: </span>
                                     <span>{formatThaiDateTime(doc.created_at)}</span>
                                   </div>
                                   <div className="sm:col-span-2 lg:col-span-4">
-                                    <span className="text-slate-400">หมายเหตุ: </span>
+                                    <span className="text-muted">หมายเหตุ: </span>
                                     {doc.note ? (
                                       <MaskedText value={doc.note} isMasked={doc.is_masked} strikethrough={isVoid} />
                                     ) : (
@@ -504,7 +473,7 @@ function TradeDocuments({ salesOnly = false }) {
                                     )}
                                   </div>
                                   {isVoid && (
-                                    <div className="sm:col-span-2 lg:col-span-4 text-rose-700">
+                                    <div className="text-low sm:col-span-2 lg:col-span-4">
                                       <span className="font-medium">ยกเลิกเมื่อ {formatThaiDateTime(doc.voided_at)}</span>
                                       {' · '}
                                       <span>เหตุผล: </span>
@@ -516,7 +485,7 @@ function TradeDocuments({ salesOnly = false }) {
                                     </div>
                                   )}
                                   {doc.warnings?.length > 0 && (
-                                    <div className="sm:col-span-2 lg:col-span-4 rounded-lg bg-amber-50 px-3 py-1.5 text-amber-700">
+                                    <div className="rounded-tile bg-warn px-3 py-1.5 text-warn-ink sm:col-span-2 lg:col-span-4">
                                       คำเตือน: {doc.warnings.map((warning) => formatStockWarning(warning, doc.is_masked ? {} : Object.fromEntries(doc.lines.map((line) => [line.product_id, line.product_name])))).join(', ')}
                                     </div>
                                   )}
@@ -527,7 +496,7 @@ function TradeDocuments({ salesOnly = false }) {
                                     <button
                                       type="button"
                                       onClick={() => openEditModal(doc)}
-                                      className="border px-3 text-xs font-medium hover:bg-slate-50 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                                      className={buttonClass.compact}
                                     >
                                       แก้ไขอ้างอิง/หมายเหตุ
                                     </button>
@@ -536,9 +505,9 @@ function TradeDocuments({ salesOnly = false }) {
                               </div>
 
                               {/* Line Items Table */}
-                              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                                <table className="min-w-full text-left text-xs">
-                                  <thead className="bg-slate-50 text-slate-500">
+                              <div className="overflow-hidden rounded-[18px] border border-line bg-surface">
+                                <table className="min-w-full text-left text-[13px]">
+                                  <thead className="text-muted">
                                     <tr>
                                       <th className="px-3 py-2 font-semibold">#</th>
                                       <th className="px-3 py-2 font-semibold">รายการ</th>
@@ -551,7 +520,7 @@ function TradeDocuments({ salesOnly = false }) {
                                   <tbody>
                                     {(!doc.lines || doc.lines.length === 0) && (
                                       <tr>
-                                        <td colSpan={6} className="px-3 py-4 text-center text-slate-400">
+                                        <td colSpan={6} className="px-3 py-4 text-center text-muted">
                                           ไม่มีรายการ
                                         </td>
                                       </tr>
@@ -561,7 +530,7 @@ function TradeDocuments({ salesOnly = false }) {
                                       return (
                                         <tr
                                           key={line.id || line.line_no}
-                                          className={`border-t border-line ${isVoid ? 'text-slate-400 line-through' : 'text-slate-700'}`}
+                                          className={`border-t border-line ${isVoid ? 'text-muted line-through' : ''}`}
                                         >
                                           <td className="px-3 py-2">{line.line_no}</td>
                                           <td className="px-3 py-2">
@@ -614,7 +583,7 @@ function TradeDocuments({ salesOnly = false }) {
 
         {/* Pagination */}
         {total > PAGE_LIMIT && (
-          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-muted">
             <span>
               แสดง {offset + 1} - {Math.min(offset + documents.length, total)} จาก {total} รายการ
             </span>
@@ -623,7 +592,7 @@ function TradeDocuments({ salesOnly = false }) {
                 type="button"
                 disabled={offset === 0 || isLoading}
                 onClick={() => handlePageChange(Math.max(0, offset - PAGE_LIMIT))}
-                className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.secondary}
               >
                 ก่อนหน้า
               </button>
@@ -631,7 +600,7 @@ function TradeDocuments({ salesOnly = false }) {
                 type="button"
                 disabled={offset + PAGE_LIMIT >= total || isLoading}
                 onClick={() => handlePageChange(offset + PAGE_LIMIT)}
-                className="border px-5 font-medium hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.secondary}
               >
                 ถัดไป
               </button>
@@ -654,7 +623,7 @@ function TradeDocuments({ salesOnly = false }) {
       >
         <form onSubmit={handleEditSubmit} className="space-y-4 text-sm">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">เลขที่อ้างอิง</label>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted">เลขที่อ้างอิง</label>
             <input
               type="text"
               maxLength={120}
@@ -664,7 +633,7 @@ function TradeDocuments({ salesOnly = false }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">หมายเหตุ</label>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted">หมายเหตุ</label>
             <textarea
               rows={3}
               maxLength={500}
@@ -679,14 +648,14 @@ function TradeDocuments({ salesOnly = false }) {
               type="button"
               onClick={() => setEditTarget(null)}
               disabled={isUpdating}
-              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+              className={buttonClass.secondary}
             >
               ปิด
             </button>
             <button
               type="submit"
               disabled={isUpdating}
-              className="px-5 text-sm font-semibold disabled:opacity-50 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
+              className={buttonClass.primary}
             >
               {isUpdating ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
             </button>
@@ -701,11 +670,11 @@ function TradeDocuments({ salesOnly = false }) {
         onClose={() => !isVoiding && setVoidTarget(null)}
       >
         <form onSubmit={handleVoidSubmit} className="space-y-4 text-sm">
-          <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+          <p className="rounded-[18px] bg-rose-100 px-4 py-3 text-[13px] text-low">
             การยกเลิกเอกสารจะเปลี่ยนสถานะเป็นยกเลิก (Void) และกลับยอดคลังและการเงินที่เกี่ยวข้อง ไม่สามารถย้อนกลับได้
           </p>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">เหตุผลการยกเลิก</label>
+            <label className="mb-1.5 block text-[13px] font-medium text-muted">เหตุผลการยกเลิก</label>
             <textarea
               rows={3}
               maxLength={500}
@@ -720,7 +689,7 @@ function TradeDocuments({ salesOnly = false }) {
               type="button"
               onClick={() => setVoidTarget(null)}
               disabled={isVoiding}
-              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+              className={buttonClass.secondary}
             >
               กลับ
             </button>

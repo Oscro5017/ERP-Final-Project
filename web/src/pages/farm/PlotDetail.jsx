@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, FlaskConical, Lock, Pencil, Plus, Sprout, Trash2 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import AutocompleteInput from '../../components/AutocompleteInput';
@@ -55,11 +55,18 @@ function StockSelect({ value, products, onChange }) {
   );
 }
 
-function PlotDetail() {
+/**
+ * Everything about one crop cycle: stages, harvest, fertilizer/spray log and status history.
+ * The /plots/:id page shows it with a back link and page title; the table panel on the plots page
+ * shows it `embedded` (a smaller heading, an edit button). refreshKey reloads it after the panel
+ * changed the cycle; onChanged tells the panel this one saved something.
+ */
+export function CycleDetail({ cycleId, embedded = false, refreshKey = 0, onChanged, onEdit }) {
   const { confirm, alert } = useDialog();
   const { ask } = useAutomation();
   const [stockItems, setStockItems] = useState([]);
-  const { id } = useParams();
+  const id = String(cycleId);
+  const loadedId = useRef(null);
   const [plot, setPlot] = useState(null);
   const [harvestQuantity, setHarvestQuantity] = useState('');
   const [isSavingHarvestQuantity, setIsSavingHarvestQuantity] = useState(false);
@@ -107,7 +114,8 @@ function PlotDetail() {
   };
 
   useEffect(() => {
-    setIsLoading(true);
+    // A refresh of the same cycle keeps what is shown; only another cycle shows the loading line.
+    if (loadedId.current !== id) setIsLoading(true);
     api('/crop-cycles')
       .then(async (cycles) => {
         const matchingPlot = cycles.find((cycle) => String(cycle.id) === id);
@@ -134,8 +142,11 @@ function PlotDetail() {
         setExpandedIds(initialExpanded);
       })
       .catch((requestError) => setError(requestError.message))
-      .finally(() => setIsLoading(false));
-  }, [id]);
+      .finally(() => {
+        loadedId.current = id;
+        setIsLoading(false);
+      });
+  }, [id, refreshKey]);
 
   const totalApplications = useMemo(() => inputApplications.length, [inputApplications]);
 
@@ -155,6 +166,7 @@ function PlotDetail() {
         body: JSON.stringify({ harvest_quantity_kg: quantity, ...choices }),
       });
       setPlot(updated);
+      onChanged?.();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -220,6 +232,7 @@ function PlotDetail() {
       }));
       setInputApplications((current) => [created, ...current].sort(newestFirst));
       setExpandedIds((prev) => ({ ...prev, [created.id]: true }));
+      onChanged?.();
       setForm({
         applied_date: new Date().toISOString().slice(0, 10),
         category: '',
@@ -241,6 +254,7 @@ function PlotDetail() {
     try {
       await api(`/activities/${appId}`, { method: 'DELETE' });
       setInputApplications((current) => current.filter((app) => app.id !== appId));
+      onChanged?.();
     } catch (deleteError) {
       await alert(`ลบรายการไม่สำเร็จ: ${deleteError.message}`);
     }
@@ -316,6 +330,7 @@ function PlotDetail() {
         current.map((app) => (app.id === editingAppId ? updated : app)).sort(newestFirst)
       );
       setIsEditModalOpen(false);
+      onChanged?.();
     } catch (requestError) {
       setEditError(requestError.message);
     } finally {
@@ -377,9 +392,9 @@ function PlotDetail() {
   if (!plot) return (
     <Card className="mx-auto flex max-w-lg flex-col items-center gap-2 border-dashed p-8 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-1 text-accent"><Sprout size={22} aria-hidden="true" /></span>
-      <h1 className="m-0 font-display text-xl font-bold">{error ? 'โหลดรอบปลูกไม่สำเร็จ' : 'ไม่พบรอบปลูกนี้'}</h1>
+      <h1 className={`m-0 font-display font-bold ${embedded ? 'text-base' : 'text-xl'}`}>{error ? 'โหลดรอบปลูกไม่สำเร็จ' : 'ไม่พบรอบปลูกนี้'}</h1>
       <p className="m-0 text-sm text-muted">{error || 'รอบปลูกนี้อาจถูกลบไปแล้ว หรือลิงก์ไม่ถูกต้อง'}</p>
-      <Link to="/plots" className={`${buttonClass.primary} mt-2`}>กลับไปหน้าโต๊ะปลูก</Link>
+      {!embedded && <Link to="/plots" className={`${buttonClass.primary} mt-2`}>กลับไปหน้าโต๊ะปลูก</Link>}
     </Card>
   );
 
@@ -396,15 +411,32 @@ function PlotDetail() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/plots" className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-full pr-3 text-sm font-semibold text-accent hover:underline">
-        <ArrowLeft size={16} aria-hidden="true" />โต๊ะปลูก
-      </Link>
-      <PageHeader
-        eyebrow={`รอบ ${plot.cycle_code} · ชุดปลูก ${plot.batch.batch_number}`}
-        title={`โต๊ะ ${plot.table.table_number} · ${plot.crop_type.name}`}
-      >
-        <StatusBadge status={cropCycleStatusLabels[plot.status]} />
-      </PageHeader>
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <h3 className="m-0 font-display text-xl font-bold">{plot.crop_type.name}</h3>
+            <span className="text-sm text-muted">รอบ {plot.cycle_code} · ชุดปลูก {plot.batch.batch_number}</span>
+            <StatusBadge status={cropCycleStatusLabels[plot.status]} />
+          </div>
+          {onEdit && (
+            <button type="button" onClick={() => onEdit(plot)} className={buttonClass.compact}>
+              <Pencil size={15} aria-hidden="true" />แก้ไขรอบ
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <Link to="/plots" className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-full pr-3 text-sm font-semibold text-accent hover:underline">
+            <ArrowLeft size={16} aria-hidden="true" />โต๊ะปลูก
+          </Link>
+          <PageHeader
+            eyebrow={`รอบ ${plot.cycle_code} · ชุดปลูก ${plot.batch.batch_number}`}
+            title={`โต๊ะ ${plot.table.table_number} · ${plot.crop_type.name}`}
+          >
+            <StatusBadge status={cropCycleStatusLabels[plot.status]} />
+          </PageHeader>
+        </>
+      )}
 
       {error && <p role="alert" className="m-0 rounded-[18px] bg-rose-50 px-4 py-3 text-sm text-low">{error}</p>}
 
@@ -682,6 +714,12 @@ function PlotDetail() {
       </Modal>
     </div>
   );
+}
+
+/** The /plots/:id page. */
+function PlotDetail() {
+  const { id } = useParams();
+  return <CycleDetail cycleId={id} />;
 }
 
 export default PlotDetail;

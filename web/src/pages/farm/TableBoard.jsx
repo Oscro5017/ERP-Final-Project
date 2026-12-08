@@ -1,8 +1,10 @@
 // The grow-table board on the plots page: a summary bar that filters by status, and a large card for
 // every table (crop, plants, days to harvest, last fertilizer/spray, open work; or why it is empty).
+import { useState } from 'react';
 import { AlertTriangle, ArrowRightLeft, CalendarClock, FlaskConical, Plus, Sparkles } from 'lucide-react';
 import { CleanupForm, NEXT_STEPS, StageForm, StartForm } from './TableActions';
-import { Card, ShareBar } from '../../components/ui';
+import { Card, ChipGroup, ShareBar, buttonClass } from '../../components/ui';
+import { CycleDetail } from './PlotDetail';
 import { CountUp, stagger } from '../../components/motion';
 import { ACTIVE_CYCLE_STATUSES, cropCycleStatusLabels, stageColors, stageRank } from '../../constants/cropCycleStatus';
 import { activityKindOf } from '../../constants/activityKinds';
@@ -178,39 +180,56 @@ function LastCrop({ cycle }) {
   );
 }
 
+/** The card's main action, by what the table needs next (null when nothing can change from here). */
+function nextAction(table) {
+  const { growing, group } = table.view;
+  if (group === 'empty') return { label: 'เริ่มรอบปลูก', icon: Plus };
+  if (group === 'cleaning') return { label: 'ล้างโต๊ะเสร็จแล้ว', icon: Sparkles };
+  return growing.some((cycle) => NEXT_STEPS[cycle.status]) ? { label: 'เปลี่ยนสถานะ', icon: ArrowRightLeft } : null;
+}
+
+/** The last fertilizer/spray, counted only from when the crops now on the table were started. */
+function lastInputFor(growing, work) {
+  const earliestStart = growing.reduce((first, cycle) => (!first || cycle.nursery_start < first ? cycle.nursery_start : first), null);
+  return work?.lastInput && earliestStart && work.lastInput.day >= earliestStart ? work.lastInput : null;
+}
+
+const stageBadge = (stage) => stageColors[stage] && (
+  <span className="rounded-[10px] px-2 py-0.5 text-xs font-semibold" style={{ background: stageColors[stage].bg, color: stageColors[stage].ink }}>
+    {cropCycleStatusLabels[stage]}
+  </span>
+);
+
 /**
  * One table as a large card. Planted: crops with progress to harvest, plants, last fertilizer/spray.
  * Waiting for cleaning: the crop just harvested. Empty: room and the last crop. All show open work.
+ * onOpen(withForm) lifts it into the table panel.
  */
-export function TableCard({ table, work, today, selected, onSelect, index, lastCycle, editing, onEdit, onCloseEdit, actions }) {
+export function TableCard({ table, work, today, index, lastCycle, onOpen }) {
   const { growing, stage, group } = table.view;
   const isEmpty = group === 'empty';
   const isCleaning = group === 'cleaning';
-  const colors = stage ? stageColors[stage] : null;
-  const earliestStart = growing.reduce((first, cycle) => (!first || cycle.nursery_start < first ? cycle.nursery_start : first), null);
-  const lastInput = work?.lastInput && earliestStart && work.lastInput.day >= earliestStart ? work.lastInput : null;
+  const lastInput = lastInputFor(growing, work);
   const shownCycles = growing.slice(0, 2);
   const harvestedHere = table.cycles.filter((cycle) => cycle.awaiting_cleanup);
 
   const frame = isEmpty
     ? 'border-[1.5px] border-dashed border-muted/45 bg-surface/60 hover:border-muted'
-    : `border bg-surface shadow-card ${selected ? 'border-primary' : 'border-line hover:border-green-2'}`;
-  const canStep = growing.some((cycle) => NEXT_STEPS[cycle.status]);
-  const action = isEmpty
-    ? { label: 'เริ่มรอบปลูก', icon: Plus }
-    : isCleaning ? { label: 'ล้างโต๊ะเสร็จแล้ว', icon: Sparkles } : canStep ? { label: 'เปลี่ยนสถานะ', icon: ArrowRightLeft } : null;
+    : 'border border-line bg-surface shadow-card hover:border-green-2';
+  const action = nextAction(table);
   const ActionIcon = action?.icon;
 
   return (
     <article
+      data-focus={`tables-${table.id}`}
       aria-label={`โต๊ะ ${table.table_number}`}
       style={stagger(index, 25)}
-      className={`rise-in flex flex-col rounded-[20px] transition-[transform,border-color] duration-200 ${editing ? '' : 'hover:-translate-y-0.5'} ${frame} ${selected ? 'outline-2 outline-offset-2 outline-[var(--ring)]' : ''}`}
+      className={`rise-in flex flex-col rounded-[20px] transition-[transform,border-color] duration-200 hover:-translate-y-0.5 ${frame}`}
     >
     <button
       type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
+      onClick={() => onOpen(false)}
+      aria-haspopup="dialog"
       className="flex min-h-[150px] flex-1 flex-col gap-3 rounded-[20px] p-4 pb-3 text-left"
     >
       <span className="flex items-start justify-between gap-2">
@@ -218,11 +237,7 @@ export function TableCard({ table, work, today, selected, onSelect, index, lastC
           <span className="text-[13px] text-muted">โต๊ะ</span>
           <span className={`font-display text-[28px] font-bold leading-none tracking-[-0.5px] ${isEmpty ? 'text-muted' : ''}`}>{table.table_number}</span>
         </span>
-        {colors && (
-          <span className="rounded-[10px] px-2 py-0.5 text-xs font-semibold" style={{ background: colors.bg, color: colors.ink }}>
-            {cropCycleStatusLabels[stage]}
-          </span>
-        )}
+        {stage && stageBadge(stage)}
         {isCleaning && <span className="inline-flex items-center gap-1 rounded-[10px] bg-sand px-2 py-0.5 text-xs font-semibold text-sand-ink"><Sparkles size={12} aria-hidden="true" />รอล้างโต๊ะ</span>}
         {isEmpty && <span className="rounded-[10px] border border-dashed border-muted/70 px-2 py-0.5 text-xs font-semibold text-muted">ว่าง</span>}
       </span>
@@ -294,24 +309,97 @@ export function TableCard({ table, work, today, selected, onSelect, index, lastC
 
     {action && (
       <div className="px-4 pb-4">
-        {!editing ? (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface text-sm font-semibold text-ink shadow-raised transition-colors hover:bg-track"
-          >
-            <ActionIcon size={15} aria-hidden="true" />{action.label}
-          </button>
-        ) : isEmpty ? (
-          <StartForm cropTypes={actions.cropTypes} batches={actions.batches} onCancel={onCloseEdit} onSave={(values) => actions.startCycle(table, values)} />
-        ) : isCleaning ? (
-          <CleanupForm onCancel={onCloseEdit} onSave={(day) => actions.finishCleanup(table, day)} />
-        ) : (
-          <StageForm table={table} onCancel={onCloseEdit} onSave={actions.changeStage} />
-        )}
+        <button type="button" onClick={() => onOpen(true)} aria-haspopup="dialog" className={`${buttonClass.secondary} w-full`}>
+          <ActionIcon size={15} aria-hidden="true" />{action.label}
+        </button>
       </div>
     )}
     </article>
+  );
+}
+
+/**
+ * The table lifted into ExpandPanel, as a full view: the table, its work chips and next step (a form,
+ * open at once when the card's action button opened the panel), then the whole detail of the crop on
+ * it (CycleDetail). Chips switch between crops on the table and its last few past rounds.
+ * history: this table's cycles from /crop-cycles, newest first.
+ */
+export function TableDetail({ table, work, today, history, formOpen, onOpenForm, onCloseForm, onEditCycle, onCycleChanged, refreshKey, actions }) {
+  const { growing, stage, group } = table.view;
+  const isEmpty = group === 'empty';
+  const isCleaning = group === 'cleaning';
+  const lastInput = lastInputFor(growing, work);
+  const current = isCleaning ? table.cycles.filter((cycle) => cycle.awaiting_cleanup) : growing;
+  const past = history.filter((cycle) => !ACTIVE_CYCLE_STATUSES.includes(cycle.status) && !current.some((item) => item.id === cycle.id)).slice(0, 4);
+  const [picked, setPicked] = useState(null);
+  const options = [
+    ...current.map((cycle) => [cycle.id, `${cycle.crop_name} · ${isCleaning ? 'รอล้างโต๊ะ' : 'ปลูกอยู่'}`]),
+    ...past.map((cycle) => [cycle.id, `${cycle.crop_type?.name} · รอบ ${cycle.cycle_code}`]),
+  ];
+  // Falls back to the crop on the table now when the picked one is gone (e.g. after a status change).
+  const shownId = options.some(([id]) => id === picked) ? picked : current[0]?.id ?? null;
+  const action = nextAction(table);
+  const ActionIcon = action?.icon;
+
+  return (
+    <div className="flex flex-col gap-5 p-5 sm:p-7">
+      <header className="flex flex-col gap-1.5 pr-14">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="m-0 flex items-baseline gap-2">
+            <span className="font-body text-base font-medium text-muted">โต๊ะ</span>
+            <span className="font-display text-[44px] font-bold leading-none tracking-[-1px]">{table.table_number}</span>
+          </h2>
+          {stage && stageBadge(stage)}
+          {isCleaning && <span className="inline-flex items-center gap-1 rounded-[10px] bg-sand px-2 py-0.5 text-xs font-semibold text-sand-ink"><Sparkles size={12} aria-hidden="true" />รอล้างโต๊ะ</span>}
+          {isEmpty && <span className="rounded-[10px] border border-dashed border-muted/70 px-2 py-0.5 text-xs font-semibold text-muted">ว่าง</span>}
+        </div>
+        <p className="m-0 text-sm text-muted">
+          รับได้ {(table.capacity_plants || 0).toLocaleString('th-TH')} ต้น
+          {table.used_plants ? ` · ปลูกอยู่ ${table.used_plants.toLocaleString('th-TH')} ต้น` : ''}
+          {table.free_plants && table.used_plants ? ` · ว่าง ${table.free_plants.toLocaleString('th-TH')} ต้น` : ''}
+        </p>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-1 flex-wrap gap-1.5 text-xs">
+          {growing.length > 0 && (
+            <span className={`${chip} ${lastInput ? 'bg-sand text-sand-ink' : 'bg-track text-muted'}`}>
+              <FlaskConical size={13} aria-hidden="true" />
+              {lastInput ? `${activityKindOf(lastInput.kind).label} ${relativeDayLabel(lastInput.day, today)}` : 'ยังไม่ให้ปุ๋ย/ยา'}
+            </span>
+          )}
+          <WorkChips work={work} today={today} />
+          {isEmpty && !work?.overdue && !work?.next && <span className={`${chip} bg-green-1 text-accent`}><Plus size={13} aria-hidden="true" />พร้อมปลูก {(table.capacity_plants || 0).toLocaleString('th-TH')} ต้น</span>}
+        </div>
+        {action && !formOpen && (
+          <button type="button" onClick={onOpenForm} className={buttonClass.primary}>
+            <ActionIcon size={16} aria-hidden="true" />{action.label}
+          </button>
+        )}
+      </div>
+
+      {action && formOpen && (
+        <div className="max-w-xl">
+          {isEmpty ? (
+            <StartForm cropTypes={actions.cropTypes} batches={actions.batches} onCancel={onCloseForm} onSave={(values) => actions.startCycle(table, values)} />
+          ) : isCleaning ? (
+            <CleanupForm onCancel={onCloseForm} onSave={(day) => actions.finishCleanup(table, day)} />
+          ) : (
+            <StageForm table={table} onCancel={onCloseForm} onSave={actions.changeStage} />
+          )}
+        </div>
+      )}
+
+      {options.length > 1 && <ChipGroup label="แสดงรอบปลูก" options={options} value={shownId} onChange={setPicked} />}
+
+      {shownId ? (
+        <CycleDetail key={shownId} cycleId={shownId} embedded refreshKey={refreshKey} onChanged={onCycleChanged} onEdit={onEditCycle} />
+      ) : (
+        <p className="m-0 rounded-[20px] border-[1.5px] border-dashed border-line px-5 py-8 text-center text-sm text-muted">
+          โต๊ะนี้ยังไม่เคยปลูก เริ่มรอบปลูกแรกได้จากปุ่มด้านบน
+        </p>
+      )}
+    </div>
   );
 }
 

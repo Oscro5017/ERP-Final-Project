@@ -7,8 +7,11 @@ const weekdays = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
 const dayOf = (iso) => new Date(`${iso.slice(0, 10)}T00:00:00`);
 
-/** forecast: [{ date, temp_min, temp_max, humidity, rainfall, condition, weather_code }], today first. */
-function WeatherHero({ forecast, loading, error, onRetry, place = 'ดอยสะเก็ด', className = '' }) {
+/**
+ * forecast: [{ date, temp_min, temp_max, humidity, rainfall, condition, weather_code }], today first.
+ * showStrip=false drops the 7-day strip, for pages that list the week next to the hero (the weather page).
+ */
+function WeatherHero({ forecast, loading, error, onRetry, place = 'ดอยสะเก็ด', className = '', showStrip = true }) {
   const today = forecast?.[0];
   const tomorrow = forecast?.[1];
   const rainTomorrow = tomorrow && tomorrow.rainfall >= 1;
@@ -55,6 +58,7 @@ function WeatherHero({ forecast, loading, error, onRetry, place = 'ดอยส�
                 </span>
               )}
             </div>
+            {showStrip ? (
             <ol aria-label="พยากรณ์ 7 วัน" className="m-0 grid list-none gap-0 rounded-2xl bg-black/30 p-0 py-2.5 text-center text-[13px]" style={{ gridTemplateColumns: `repeat(${forecast.length}, minmax(0, 1fr))` }}>
               {forecast.map((day, index) => {
                 const dayMood = weatherMood(day);
@@ -67,6 +71,11 @@ function WeatherHero({ forecast, loading, error, onRetry, place = 'ดอยส�
                 );
               })}
             </ol>
+            ) : tomorrow && (
+              <p className="m-0 rounded-2xl bg-black/30 px-4 py-3 text-sm">
+                พรุ่งนี้ {tomorrow.condition} · สูงสุด {Math.round(tomorrow.temp_max)}° ต่ำสุด {Math.round(tomorrow.temp_min)}° · ฝน {tomorrow.rainfall} มม.
+              </p>
+            )}
           </>
         ) : (
           <p className="m-auto text-sm">ยังไม่มีข้อมูลพยากรณ์</p>

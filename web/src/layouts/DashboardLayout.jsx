@@ -3,11 +3,13 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
 import SystemNotices from '../components/SystemNotices';
+import { useFocusTarget } from '../lib/useFocusTarget';
 
 function DashboardLayout({ children, onLogout }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const section = useLocation().pathname.split('/')[1];
+  useFocusTarget();
 
   return (
     <div className="min-h-screen text-ink">

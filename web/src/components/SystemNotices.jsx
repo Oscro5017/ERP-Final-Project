@@ -31,7 +31,7 @@ function SystemNotices() {
     const onEvent = async ({ detail }) => {
       try {
         const event = await api(`/system-events/${detail.id}`);
-        push({ key: `event-${event.id}`, title: event.title, lines: event.summary, error: event.status !== 'ok' });
+        push({ key: `event-${event.id}`, title: event.title, lines: event.summary, error: event.status !== 'ok', link: event.link });
       } catch {
         // A notice is a nicety; the save itself already succeeded.
       }
@@ -79,7 +79,10 @@ function SystemNotices() {
                   {notice.lines.slice(0, 5).map((line) => <li key={line}>{line}</li>)}
                 </ul>
               )}
-              <Link to="/system-log" onClick={() => dismiss(notice.key)} className="mt-1.5 inline-block text-[13px] font-semibold text-accent hover:underline">ดูบันทึกระบบ</Link>
+              <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold">
+                {notice.link && <Link to={notice.link} onClick={() => dismiss(notice.key)} className="text-accent hover:underline">ไปดูที่หน้านั้น</Link>}
+                <Link to="/system-log" onClick={() => dismiss(notice.key)} className="text-accent hover:underline">ดูบันทึกระบบ</Link>
+              </div>
             </div>
             <button type="button" aria-label="ปิดการแจ้งเตือน" onClick={() => dismiss(notice.key)} className="-m-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-track">
               <X size={15} aria-hidden="true" />

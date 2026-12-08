@@ -26,7 +26,7 @@
   /* เขียวหลัก */
   --primary: #2F5A44;                     /* ปุ่มหลัก, ชิปที่เลือก, วันที่ที่เลือก */
   --on-primary: #FFFDF7;
-  --accent: #3F7356;                      /* ตัวเลขเด่น, พร้อมเก็บเกี่ยว, รายรับ */
+  --accent: #376A4E;                      /* ตัวเลขเด่น, พร้อมเก็บเกี่ยว, รายรับ */
   --on-accent: #FFFDF7;
 
   /* เฉดเขียว (สถานะโต๊ะ / กราฟ) */
@@ -44,6 +44,9 @@
   --low: #9A4A2E;                         /* ยอดใกล้หมด */
   --dot: #B5533C;                         /* จุดแจ้งเตือน */
   --ring: #C9A24A;                        /* กรอบของที่เลือก (โต๊ะปลูก) */
+  /* แผ่นโปร่งเต็มจอหลังกล่องที่ขยายลอยขึ้นมา: สีพื้นอมเทานิดๆ ทึบ 80% ข้างหลังจางเหลือแค่โครง (ไม่ใช้เบลอ ประหยัดเครื่อง) */
+  --scrim: color-mix(in srgb, color-mix(in srgb, var(--bg) 90%, var(--ink)) 80%, transparent);
+  --lift: 0 40px 80px -28px rgba(24,40,30,0.5), 0 2px 6px rgba(24,40,30,0.08);
 
   /* การ์ดอากาศ (hero + glass) */
   --hero-bg: #2F5A44;
@@ -79,7 +82,19 @@
   --insight-ink: #F6F3EA;
   --insight-muted: #BFCBBF;
   --insight-border: transparent;
-  --pill: #D3E3BE;                        /* ปุ่ม/ป้ายบนพื้นเข้ม */
+  /* การ์ดเด่น 1 ใบต่อหน้า: สลับสีตามธีม (สว่าง = เขียวป่าตัวขาว, มืด = เขียวเสจอ่อนตัวเข้ม) ให้เด่นที่สุดทั้งสองธีม */
+  --feature-bg: #23503C;
+  --feature-ink: #F6F3EA;
+  --feature-muted: #C6D6CA;
+  --feature-alert: #FFC2A6;
+  /* การ์ดคำแนะนำในหน้าแรก: ธีมสว่างเป็นเขียวอ่อน (การ์ดเด่นเป็นการ์ดเข้มใบเดียว) ธีมมืดใช้สีเดียวกับ insight */
+  --note-bg: #DDE9DC;
+  --note-ink: #1F2B23;
+  --note-muted: #44554A;
+  --note-border: #BFD3BF;
+  --note-chip: #2F5A44;
+  --note-chip-ink: #F6F3EA;
+  --pill: #D3E3BE;                       /* ปุ่ม/ป้ายบนพื้นเข้ม */
   --pill-ink: #1F2B23;
   --ghost-border: #4A6152;
 
@@ -110,28 +125,30 @@
 }
 
 [data-theme="dark"] {
-  /* ชั้นยิ่งสูงยิ่งสว่าง: พื้นหน้าเกือบดำ < แผงเมนู (มีเส้นขอบบางในเงา) < การ์ด < ของในการ์ด */
-  --bg: #121813;
+  /* ธีมมืดเป็นท้องฟ้ายามค่ำ คู่กับธีมสว่างที่เป็นท้องฟ้ารุ่งเช้า: พื้นและการ์ดเป็นฟ้าเทาเข้ม (slate)
+     สีเขียวเหลือไว้ที่ของที่มีความหมาย (ปุ่ม, สถานะ, แผงเมนูเขียวเข้มแบบธีมสว่าง) ตัดด้วยทองอำพัน
+     ชั้นยิ่งสูงยิ่งสว่าง: พื้นหน้า < การ์ด < ของในการ์ด */
+  --bg: #0F141C;
   --bg-grad:
-    radial-gradient(130% 55% at 100% 0%, #1C2C21 0%, rgba(28,44,33,0) 65%),
-    radial-gradient(110% 50% at 0% 100%, #221F18 0%, rgba(34,31,24,0) 60%),
-    linear-gradient(180deg, #141B16 0%, #0F1410 100%);
-  --surface: #28332B;
-  --border: #3C483F;
-  --veil: rgba(18,24,19,0.6);
+    radial-gradient(130% 55% at 100% 0%, #1F2E44 0%, rgba(31,46,68,0) 65%),
+    radial-gradient(110% 50% at 0% 100%, #1B1C2A 0%, rgba(27,28,42,0) 60%),
+    linear-gradient(180deg, #121926 0%, #0C1118 100%);
+  --surface: #1C2430;
+  --border: #303C4A;
+  --veil: rgba(15,20,28,0.6);
 
-  --ink: #E6EBE3;
-  --muted: #A7B2A8;
+  --ink: #E5EAEF;
+  --muted: #A3AEBB;
 
-  --primary: #CFE3B4;
-  --on-primary: #121813;
-  --accent: #8FD0A4;
-  --on-accent: #121813;
+  --primary: #B3CDBF;
+  --on-primary: #111614;
+  --accent: #8CC7A8;
+  --on-accent: #111614;
 
-  --green-1: #38603F;
-  --green-2: #6FA582;
-  --on-green-2: #10170F;
-  --track: #323D35;
+  --green-1: #2E4A3D;
+  --green-2: #6B9883;
+  --on-green-2: #0E1512;
+  --track: #28323E;
 
   --sand: #463A26;
   --sand-ink: #EBD49B;
@@ -140,11 +157,13 @@
   --warn-ink: #F2D88F;
   --low: #F0A287;
   --dot: #D9725B;
-  --ring: #E6C46A;
+  --ring: #B3CDBF;
+  --scrim: color-mix(in srgb, var(--bg) 88%, transparent); /* ธีมมืดสีอ่อนตัดแรงกว่า จึงทึบกว่า */
+  --lift: 0 40px 80px -24px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.06);
 
-  --hero-bg: #1C3326;
+  --hero-bg: #1B3330;
   --hero-c1: #8C7C4A;
-  --hero-c2: #3E7454;
+  --hero-c2: #3F6F5C;
   --hero-ink: #F2F5EF;
   --glass-bg: rgba(255,255,255,0.07);
   --glass-border: rgba(255,255,255,0.16);
@@ -167,25 +186,36 @@
   --wx-storm-sky: radial-gradient(85% 70% at 100% 0%, rgba(255,210,90,0.12) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #1A1630 0%, #241D42 40%, #43357A 100%);
   --wx-storm-c1: #B08F32;  --wx-storm-c2: #5B4A96;
 
-  --insight-bg: #1D4542;
+  --insight-bg: #1E3B34;
   --insight-ink: #EEF2EA;
-  --insight-muted: #B5CFCB;
-  --insight-border: #2F6662;
-  --pill: #CFE3B4;
-  --pill-ink: #121813;
-  --ghost-border: #3F6A66;
+  --insight-muted: #A9C6BC;
+  --insight-border: #33574C;
+  --feature-bg: #A3BEB0;
+  --feature-ink: #111614;
+  --feature-muted: #2C3B32;
+  --feature-alert: #7A2A10;
+  --note-bg: var(--insight-bg);
+  --note-ink: var(--insight-ink);
+  --note-muted: var(--insight-muted);
+  --note-border: var(--insight-border);
+  --note-chip: var(--pill);
+  --note-chip-ink: var(--pill-ink);
+  --pill: #B3CDBF;
+  --pill-ink: #111614;
+  --ghost-border: #3E6358;
 
-  --nav-bg: #1C251F;
-  --nav-grad: linear-gradient(180deg, #202A23 0%, #19211B 100%);
-  --nav-icon: #A9B5AB;
-  --nav-ink: #EEF2EA;
-  --nav-active: #CFE3B4;
-  --nav-active-ink: #121813;
+  /* แผงเมนูเป็นฟ้าเทาโทนเดียวกับการ์ด สว่างกว่าการ์ดนิดหนึ่งให้ลอยขึ้นมา ปุ่มที่เลือกเป็นแคปซูลเขียวเสจ (สีเดียวกับ primary) */
+  --nav-bg: #222C3A;
+  --nav-grad: linear-gradient(180deg, #273244 0%, #1D2633 100%);
+  --nav-icon: #B4BFCB;
+  --nav-ink: #E5EAEF;
+  --nav-active: #B3CDBF;
+  --nav-active-ink: #0F141C;
 
   --shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.4), 0 12px 28px -10px rgba(0,0,0,0.65);
   --shadow-sm: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 10px -4px rgba(0,0,0,0.6);
   --sunken: inset 0 2px 6px rgba(0,0,0,0.5);
-  --nav-shadow: 0 20px 40px -16px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.06);
+  --nav-shadow: 0 20px 40px -16px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.08);
 }
 
 /* ให้ Tailwind v4 สร้าง utility จาก token: bg-surface, text-muted, shadow-card, rounded-card ฯลฯ */
@@ -213,6 +243,16 @@
   --color-insight-ink: var(--insight-ink);
   --color-insight-muted: var(--insight-muted);
   --color-insight-line: var(--insight-border);
+  --color-feature: var(--feature-bg);
+  --color-feature-ink: var(--feature-ink);
+  --color-feature-muted: var(--feature-muted);
+  --color-feature-alert: var(--feature-alert);
+  --color-note: var(--note-bg);
+  --color-note-ink: var(--note-ink);
+  --color-note-muted: var(--note-muted);
+  --color-note-line: var(--note-border);
+  --color-note-chip: var(--note-chip);
+  --color-note-chip-ink: var(--note-chip-ink);
   --color-wx: var(--wx-bg);
   --color-wx-ink: var(--wx-ink);
   --color-wx-icon: var(--wx-icon);
@@ -232,6 +272,8 @@
   --shadow-raised: var(--shadow-sm);
   --shadow-sunken: var(--sunken);
   --shadow-nav: var(--nav-shadow);
+  --shadow-lift: var(--lift);
+  --color-scrim: var(--scrim);
 
   --radius-tile: var(--r-tile);
   --radius-input: var(--r-input);

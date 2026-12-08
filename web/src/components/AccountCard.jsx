@@ -69,7 +69,7 @@ function AccountCard({ onMessage }) {
         <Field label="พิมพ์รหัสผ่านใหม่อีกครั้ง">
           <input type="password" autoComplete="new-password" required value={form.repeat} onChange={update('repeat')} className={inputClass} />
         </Field>
-        {error && <p role="alert" className="m-0 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 lg:col-span-3">{error}</p>}
+        {error && <p role="alert" className="m-0 rounded-[18px] bg-rose-100 px-4 py-3 text-sm text-low lg:col-span-3">{error}</p>}
         <div className="flex flex-wrap gap-3 lg:col-span-3">
           <button type="submit" disabled={busy || !form.current || !form.next} className={buttonClass.primary}>
             {busy ? 'กำลังบันทึก…' : 'เปลี่ยนรหัสผ่าน'}

@@ -511,10 +511,10 @@ function Finance() {
       </section>
 
       {/* Entries Table */}
-      <section className="overflow-hidden rounded-card border border-slate-200 bg-white shadow-card">
+      <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <h2 className="font-display text-lg font-bold">รายการรายรับ-รายจ่าย</h2>
-          <span className="text-xs text-slate-500">ทั้งหมด {total} รายการ</span>
+          <span className="text-xs text-muted">ทั้งหมด {total} รายการ</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -533,7 +533,7 @@ function Finance() {
             <tbody>
               {isLoading && (
                 <tr>
-                  <td colSpan="7" className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan="7" className="px-4 py-8 text-center text-muted">
                     กำลังโหลดข้อมูลการเงิน...
                   </td>
                 </tr>
@@ -541,7 +541,7 @@ function Finance() {
 
               {!isLoading && entries.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan="7" className="px-4 py-8 text-center text-muted">
                     ไม่พบรายการในช่วงเวลาที่เลือก
                   </td>
                 </tr>
@@ -553,31 +553,30 @@ function Finance() {
                   const isIncome = entry.direction === 'income';
                   const canModify = !entry.is_auto && !isVoid && !entry.is_masked;
                   const directionColorClass = isIncome
-                    ? 'text-green-600'
-                    : 'text-red-600';
+                    ? 'text-accent'
+                    : 'text-low';
 
                   return (
                     <tr
                       key={entry.id}
+                      data-focus={`finance_entries-${entry.id}`}
                       className={`border-t border-line ${
-                        isVoid ? 'bg-slate-50/70 text-slate-400' : 'hover:bg-slate-50'
+                        isVoid ? 'bg-track/40 text-muted' : 'hover:bg-track/40'
                       }`}
                     >
-                      <td className={`whitespace-nowrap px-4 py-3 ${isVoid ? 'line-through' : 'text-slate-700'}`}>
+                      <td className={`whitespace-nowrap px-4 py-3 ${isVoid ? 'line-through' : 'text-ink'}`}>
                         {formatThaiDate(entry.entry_date)}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3">
                         <span
-                          className={`font-medium ${directionColorClass} ${
-                            isVoid ? 'line-through opacity-60' : ''
-                          }`}
+                          className={`font-medium ${isVoid ? 'text-muted line-through' : directionColorClass}`}
                         >
                           {DIRECTION_LABELS[entry.direction] || entry.direction}
                         </span>
                       </td>
 
-                      <td className={`whitespace-nowrap px-4 py-3 ${isVoid ? 'line-through' : 'text-slate-700'}`}>
+                      <td className={`whitespace-nowrap px-4 py-3 ${isVoid ? 'line-through' : 'text-ink'}`}>
                         {CATEGORY_LABELS[entry.category] || entry.category}
                       </td>
 
@@ -586,9 +585,7 @@ function Finance() {
                           <MaskedIndicator />
                         ) : (
                           <span
-                            className={`font-semibold ${directionColorClass} ${
-                              isVoid ? 'line-through opacity-60' : ''
-                            }`}
+                            className={`font-semibold ${isVoid ? 'text-muted line-through' : directionColorClass}`}
                           >
                             {formatMoney(entry.amount)}
                           </span>
@@ -599,12 +596,12 @@ function Finance() {
                         {entry.is_masked && entry.description ? (
                           <MaskedIndicator label="ปกปิดรายละเอียด" />
                         ) : (
-                          <div className={isVoid ? 'line-through text-slate-400' : 'text-slate-700'}>
+                          <div className={isVoid ? 'line-through text-muted' : 'text-ink'}>
                             {entry.description || '-'}
                           </div>
                         )}
                         {isVoid && entry.void_reason && (
-                          <div className="mt-1 text-xs text-rose-500">
+                          <div className="mt-1 text-xs text-low">
                             เหตุผลยกเลิก:{' '}
                             {entry.is_masked ? MASKED_TEXT : entry.void_reason}
                           </div>
@@ -616,19 +613,19 @@ function Finance() {
                           <span
                             className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               isVoid
-                                ? 'bg-rose-100 text-rose-700'
-                                : 'bg-emerald-100 text-emerald-700'
+                                ? 'bg-rose-100 text-low'
+                                : 'bg-green-1 text-accent'
                             }`}
                           >
                             {isVoid ? 'ยกเลิก' : 'ปกติ'}
                           </span>
                           {entry.is_auto && (
-                            <span className="inline-flex rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-medium text-sky-700">
+                            <span className="inline-flex rounded-full bg-green-1 px-2.5 py-0.5 text-xs font-medium text-accent">
                               อัตโนมัติ
                             </span>
                           )}
                           {entry.decrypt_failed && (
-                            <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                            <span className="inline-flex rounded-full bg-warn px-2.5 py-0.5 text-xs font-medium text-warn-ink">
                               ถอดรหัสไม่สำเร็จ
                             </span>
                           )}
@@ -641,7 +638,7 @@ function Finance() {
                             <button
                               type="button"
                               onClick={() => openEditModal(entry)}
-                              className="border border-slate-200 text-slate-600 transition hover:bg-slate-100 rounded-full inline-flex h-11 w-11 items-center justify-center"
+                              className={buttonClass.icon}
                               title="แก้ไขรายการ"
                               aria-label="แก้ไขรายการ"
                             >
@@ -650,7 +647,7 @@ function Finance() {
                             <button
                               type="button"
                               onClick={() => openVoidModal(entry)}
-                              className="border border-slate-200 text-rose-600 transition hover:bg-rose-50 rounded-full inline-flex h-11 w-11 items-center justify-center"
+                              className={`${buttonClass.icon} hover:bg-low/10 hover:text-low`}
                               title="ยกเลิกรายการ"
                               aria-label="ยกเลิกรายการ"
                             >
@@ -658,7 +655,7 @@ function Finance() {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-muted">
                             {entry.is_auto ? 'แก้ไขไม่ได้' : '-'}
                           </span>
                         )}
@@ -671,7 +668,7 @@ function Finance() {
         </div>
 
         {total > PAGE_LIMIT && (
-          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-slate-600">
+          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-muted">
             <span>
               หน้า {currentPage} จาก {totalPages}
             </span>
@@ -680,7 +677,7 @@ function Finance() {
                 type="button"
                 disabled={offset === 0}
                 onClick={() => setOffset((current) => Math.max(0, current - PAGE_LIMIT))}
-                className="border px-3 text-xs font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.compact}
               >
                 ก่อนหน้า
               </button>
@@ -688,7 +685,7 @@ function Finance() {
                 type="button"
                 disabled={offset + PAGE_LIMIT >= total}
                 onClick={() => setOffset((current) => current + PAGE_LIMIT)}
-                className="border px-3 text-xs font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.compact}
               >
                 ถัดไป
               </button>
@@ -705,13 +702,13 @@ function Finance() {
       >
         <form onSubmit={handleFormSubmit} className="space-y-4">
           {formError && (
-            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600">
+            <p className="rounded-tile bg-rose-50 px-3 py-2 text-sm text-low">
               {formError}
             </p>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            <label className="flex flex-col gap-1 text-sm font-medium text-ink">
               <span>ประเภท</span>
               <select
                 value={formData.direction}
@@ -719,14 +716,14 @@ function Finance() {
                 onChange={(event) =>
                   setFormData((current) => ({ ...current, direction: event.target.value }))
                 }
-                className="border text-sm outline-none disabled:bg-slate-100 disabled:text-slate-500 min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink"
+                className="border text-sm outline-none disabled:bg-track disabled:text-muted min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink"
               >
                 <option value="income">รายรับ</option>
                 <option value="expense">รายจ่าย</option>
               </select>
             </label>
 
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            <label className="flex flex-col gap-1 text-sm font-medium text-ink">
               <span>หมวดหมู่</span>
               <select
                 value={formData.category}
@@ -745,7 +742,7 @@ function Finance() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            <label className="flex flex-col gap-1 text-sm font-medium text-ink">
               <span>จำนวนเงิน (บาท)</span>
               <input
                 type="number"
@@ -761,9 +758,9 @@ function Finance() {
               />
             </label>
 
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            <label className="flex flex-col gap-1 text-sm font-medium text-ink">
               <span className="inline-flex items-center gap-1.5">
-                <Calendar size={14} className="text-slate-400" />
+                <Calendar size={14} className="text-muted" />
                 วันที่รายการ
               </span>
               <input
@@ -778,7 +775,7 @@ function Finance() {
             </label>
           </div>
 
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             <span>รายละเอียด</span>
             <textarea
               rows={3}
@@ -797,14 +794,14 @@ function Finance() {
               type="button"
               onClick={closeFormModal}
               disabled={isSaving}
-              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+              className={buttonClass.secondary}
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 text-sm font-semibold disabled:opacity-60 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
+              className={buttonClass.primary}
             >
               {isSaving ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>
@@ -820,27 +817,27 @@ function Finance() {
       >
         <form onSubmit={handleVoidSubmit} className="space-y-4">
           {voidingEntry && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+            <div className="rounded-tile border border-line bg-track/40 p-3 text-sm text-muted">
               <p>
-                วันที่: <span className="font-medium text-slate-800">{formatThaiDate(voidingEntry.entry_date)}</span>
+                วันที่: <span className="font-medium text-ink">{formatThaiDate(voidingEntry.entry_date)}</span>
               </p>
               <p className="mt-1">
                 รายการ:{' '}
-                <span className="font-medium text-slate-800">
+                <span className="font-medium text-ink">
                   {DIRECTION_LABELS[voidingEntry.direction]} ·{' '}
                   {CATEGORY_LABELS[voidingEntry.category] || voidingEntry.category}
                 </span>
               </p>
               <p className="mt-1">
                 จำนวนเงิน:{' '}
-                <span className="font-semibold text-slate-800">
+                <span className="font-semibold text-ink">
                   {voidingEntry.is_masked ? MASKED_NUMBER : formatMoney(voidingEntry.amount)}
                 </span>
               </p>
             </div>
           )}
 
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             <span>เหตุผลการยกเลิก</span>
             <input
               type="text"
@@ -857,7 +854,7 @@ function Finance() {
               type="button"
               onClick={closeVoidModal}
               disabled={isVoiding}
-              className="border px-5 text-sm font-medium hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+              className={buttonClass.secondary}
             >
               ปิด
             </button>

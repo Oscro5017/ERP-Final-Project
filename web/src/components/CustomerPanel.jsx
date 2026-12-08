@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Copy, Plus, Trash2, Users } from 'lucide-react';
-import { PageHeader } from './ui';
+import { Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Field, PageHeader, buttonClass, inputClass } from './ui';
+import Modal from './Modal';
 import { api, getRole } from '../lib/api';
 import { useDialog } from './DialogProvider';
 
@@ -13,6 +14,8 @@ function CustomerPanel() {
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [editError, setEditError] = useState('');
 
   const role = getRole();
   const loadCustomers = async () => {
@@ -46,9 +49,9 @@ function CustomerPanel() {
     const shortened = value.length > 24 ? `${value.slice(0, 24)}…` : value;
     return (
       <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
-        <span className="max-w-[16rem] truncate font-mono text-xs text-slate-400" title={value}>{shortened}</span>
-        <button type="button" onClick={() => copyCiphertext(value)} className="text-slate-400 hover:bg-slate-100 hover:text-slate-700 rounded-full inline-flex h-11 w-11 items-center justify-center" title="คัดลอก ciphertext เต็ม" aria-label="คัดลอก ciphertext เต็ม">
-          <Copy size={13} />
+        <span className="max-w-[16rem] truncate font-mono text-xs text-muted" title={value}>{shortened}</span>
+        <button type="button" onClick={() => copyCiphertext(value)} className={buttonClass.icon} title="คัดลอก ciphertext เต็ม" aria-label="คัดลอก ciphertext เต็ม">
+          <Copy size={15} aria-hidden="true" />
         </button>
       </span>
     );
@@ -76,6 +79,26 @@ function CustomerPanel() {
     }
   };
 
+  const handleEditSubmit = async (event) => {
+    event.preventDefault();
+    if (!editing.name.trim()) return;
+    setIsSaving(true);
+    setEditError('');
+    try {
+      const updated = await api(`/customers/${editing.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: editing.name.trim(), contact: editing.contact.trim() }),
+      });
+      setCustomers((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+      setEditing(null);
+      setMessage('บันทึกการแก้ไขลูกค้าแล้ว');
+    } catch (error) {
+      setEditError(error.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleDelete = async (customer) => {
     if (!await confirm('ลบข้อมูลลูกค้าที่เลือกใช่หรือไม่')) return;
     try {
@@ -90,39 +113,85 @@ function CustomerPanel() {
   return (
     <div className="flex flex-col gap-5">
     <PageHeader title="ลูกค้า" description="รายชื่อลูกค้าและช่องทางติดต่อ" />
-    <section className="rise-in rounded-card border border-line bg-surface p-5 shadow-card">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="m-0 inline-flex items-center gap-2 font-display text-lg font-bold">
-          <Users size={19} className="text-accent" aria-hidden="true" />รายชื่อลูกค้า
-        </h2>
-        <span className="rounded-[10px] bg-green-1 px-2.5 py-0.5 text-xs font-semibold">{customers.length} รายการ</span>
-      </div>
-
-      <form onSubmit={handleSubmit} className="mb-5 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-        <input value={name} onChange={(event) => setName(event.target.value)} className="border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink" placeholder="ชื่อลูกค้า" required />
-        <input value={contact} onChange={(event) => setContact(event.target.value)} className="border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink" placeholder="เบอร์ติดต่อ / ช่องทางติดต่อ" />
-        <button disabled={isSaving} className="inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold transition disabled:opacity-60 rounded-full min-h-11 bg-primary text-on-primary shadow-raised hover:brightness-110">
-          <Plus size={16} />
+    <section className="rise-in flex flex-col gap-5 rounded-card border border-line bg-surface p-5 shadow-card">
+      <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <Field label="ชื่อลูกค้า">
+          <input value={name} onChange={(event) => setName(event.target.value)} className={inputClass} required maxLength={160} />
+        </Field>
+        <Field label="ช่องทางติดต่อ">
+          <input value={contact} onChange={(event) => setContact(event.target.value)} className={inputClass} placeholder="เบอร์โทร, LINE หรืออื่น ๆ" maxLength={160} />
+        </Field>
+        <button type="submit" disabled={isSaving} className={buttonClass.primary}>
+          <Plus size={16} aria-hidden="true" />
           {isSaving ? 'กำลังบันทึก' : 'เพิ่มลูกค้า'}
         </button>
       </form>
 
-      {role === 'owner' && <input value={search} onChange={(event) => setSearch(event.target.value)} className="mb-4 w-full border text-sm outline-none min-h-12 rounded-input border-line px-4 shadow-sunken focus:border-accent bg-surface text-ink" placeholder="ค้นหาชื่อลูกค้า" aria-label="ค้นหาชื่อลูกค้า" />}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+        <h2 className="m-0 font-display text-lg font-bold">
+          รายชื่อลูกค้า <span className="font-body text-sm font-normal text-muted">{customers.length} รายการ</span>
+        </h2>
+        {role === 'owner' && (
+          <label className={`${inputClass} flex w-full items-center gap-2 sm:w-72`}>
+            <Search size={16} className="shrink-0 text-muted" aria-hidden="true" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" placeholder="ค้นหาชื่อลูกค้า" aria-label="ค้นหาชื่อลูกค้า" />
+          </label>
+        )}
+      </div>
 
-      {message && <p className="mb-3 text-sm text-slate-500">{message}</p>}
-      <div className="overflow-x-auto">
+      {message && <p role="status" className="m-0 text-sm text-muted">{message}</p>}
+      <div className="-mx-5 -mb-5 overflow-x-auto">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-line text-slate-500">
-            <tr><th className="px-3 py-2 font-semibold">ชื่อลูกค้า</th><th className="px-3 py-2 font-semibold">ติดต่อ</th><th className="px-3 py-2 font-semibold"></th></tr>
+          <thead className="text-[13px] text-muted">
+            <tr>
+              <th scope="col" className="border-t border-line px-5 py-2.5 font-medium">ชื่อลูกค้า</th>
+              <th scope="col" className="border-t border-line px-4 py-2.5 font-medium">ติดต่อ</th>
+              <th scope="col" className="border-t border-line px-5 py-2.5 text-right font-medium"><span className="sr-only">จัดการ</span></th>
+            </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td colSpan="3" className="px-3 py-5 text-center text-slate-500">กำลังโหลดข้อมูล...</td></tr>}
-            {!isLoading && customers.length === 0 && <tr><td colSpan="3" className="px-3 py-5 text-center text-slate-500">ยังไม่มีข้อมูลลูกค้า</td></tr>}
-            {customers.map((customer) => <tr key={customer.id} className="border-b border-slate-50 last:border-0"><td className="px-3 py-3 font-medium text-slate-700">{presentValue(customer.name, customer)}</td><td className="px-3 py-3 text-slate-500">{presentValue(customer.contact, customer)}</td><td className="px-3 py-3 text-right"><button onClick={() => handleDelete(customer)} className="text-rose-500 hover:bg-rose-50 rounded-full inline-flex h-11 w-11 items-center justify-center" title="ลบลูกค้า" aria-label="ลบลูกค้า"><Trash2 size={15} /></button></td></tr>)}
+            {isLoading && <tr><td colSpan="3" className="px-5 py-8 text-center text-muted">กำลังโหลดข้อมูล...</td></tr>}
+            {!isLoading && customers.length === 0 && <tr><td colSpan="3" className="px-5 py-8 text-center text-muted">ยังไม่มีลูกค้า เพิ่มชื่อลูกค้ารายแรกจากช่องด้านบน</td></tr>}
+            {customers.map((customer) => (
+              <tr key={customer.id} data-focus={`customers-${customer.id}`} className="border-t border-line transition-colors hover:bg-track/40">
+                <td className="px-5 py-2.5 font-semibold">{presentValue(customer.name, customer)}</td>
+                <td className="px-4 py-2.5 text-muted">{presentValue(customer.contact, customer)}</td>
+                <td className="px-5 py-2.5">
+                  <div className="flex items-center justify-end gap-1">
+                    {!customer.is_masked && (
+                      <button type="button" onClick={() => { setEditError(''); setEditing({ id: customer.id, name: customer.name || '', contact: customer.contact || '' }); }} className={buttonClass.icon} title="แก้ไข" aria-label={`แก้ไขลูกค้า ${customer.name}`}>
+                        <Pencil size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button type="button" onClick={() => handleDelete(customer)} className={`${buttonClass.icon} hover:bg-low/10 hover:text-low`} title="ลบ" aria-label={customer.is_masked ? 'ลบลูกค้า' : `ลบลูกค้า ${customer.name}`}>
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
     </section>
+
+    <Modal isOpen={Boolean(editing)} title="แก้ไขลูกค้า" onClose={() => !isSaving && setEditing(null)}>
+      {editing && (
+        <form onSubmit={handleEditSubmit} className="flex flex-col gap-4">
+          {editError && <p role="alert" className="m-0 rounded-[18px] bg-rose-100 px-4 py-3 text-sm text-low">{editError}</p>}
+          <Field label="ชื่อลูกค้า">
+            <input value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} className={inputClass} required maxLength={160} />
+          </Field>
+          <Field label="ช่องทางติดต่อ">
+            <input value={editing.contact} onChange={(event) => setEditing({ ...editing, contact: event.target.value })} className={inputClass} maxLength={160} />
+          </Field>
+          <div className="flex justify-end gap-2.5 pt-1">
+            <button type="button" onClick={() => setEditing(null)} disabled={isSaving} className={buttonClass.secondary}>ยกเลิก</button>
+            <button type="submit" disabled={isSaving} className={buttonClass.primary}>{isSaving ? 'กำลังบันทึก' : 'บันทึกการแก้ไข'}</button>
+          </div>
+        </form>
+      )}
+    </Modal>
     </div>
   );
 }

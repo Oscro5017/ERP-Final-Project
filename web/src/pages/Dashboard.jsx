@@ -107,28 +107,29 @@ function Dashboard() {
           </div>
         </Card>
 
-        <Card {...rise(2)} className="rise-in flex flex-col gap-2.5 p-5">
+        {/* The one feature card on this page: inverted colours so the day's work stands out in both themes. */}
+        <section {...rise(2)} aria-label="งานที่ถึงกำหนด" className="rise-in flex flex-col gap-2.5 rounded-card bg-feature p-5 text-feature-ink shadow-card">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted">งานที่ถึงกำหนด</span>
-            <span className="font-display text-xl font-bold">{summary ? dueToday + overdue : '—'}</span>
+            <span className="text-sm text-feature-muted">งานที่ถึงกำหนด</span>
+            <span className="font-display text-[34px] font-bold leading-none">{summary ? dueToday + overdue : '—'}</span>
           </div>
-          {overdue > 0 && <span className="text-[13px] font-semibold text-low">เลยกำหนด {overdue} งาน</span>}
+          {overdue > 0 && <span className="text-[13px] font-semibold text-feature-alert">เลยกำหนด {overdue} งาน</span>}
           {tasks === null ? (
-            <span className="text-sm text-muted">กำลังโหลด…</span>
+            <span className="text-sm text-feature-muted">กำลังโหลด…</span>
           ) : dueTasks.length === 0 ? (
-            <span className="text-sm text-muted">ไม่มีงานค้างวันนี้</span>
+            <span className="text-sm text-feature-muted">ไม่มีงานค้างวันนี้</span>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
               {dueTasks.slice(0, 3).map((task) => (
                 <li key={task.id} className="flex min-h-8 items-baseline justify-between gap-2 text-sm">
                   <span className="line-clamp-1">{task.is_masked ? MASKED_TEXT : task.title}</span>
-                  <span className={`shrink-0 text-xs ${task.due_date < today ? 'text-low' : 'text-muted'}`}>{getRelativeDayLabel(task.due_date)}</span>
+                  <span className={`shrink-0 text-xs ${task.due_date < today ? 'font-semibold text-feature-alert' : 'text-feature-muted'}`}>{getRelativeDayLabel(task.due_date)}</span>
                 </li>
               ))}
             </ul>
           )}
-          <Link to="/activities" className="mt-auto text-sm font-semibold text-accent hover:underline">ไปที่กิจกรรม</Link>
-        </Card>
+          <Link to="/activities" className="mt-auto inline-flex min-h-11 items-center justify-center rounded-full bg-feature-ink px-4 text-sm font-semibold text-feature shadow-raised transition-[filter] hover:brightness-95">ไปที่กิจกรรม</Link>
+        </section>
 
         <Card {...rise(3)} className="rise-in flex flex-col gap-2 p-5">
           <span className="text-sm text-muted">กำไรเดือนนี้</span>
@@ -150,13 +151,14 @@ function Dashboard() {
           <Link to="/warehouse/items" className="mt-auto text-sm font-semibold text-accent hover:underline">ไปที่คลัง</Link>
         </Card>
 
-        <section {...rise(5)} className="rise-in flex flex-col gap-3 rounded-card border border-insight-line bg-insight p-5 text-insight-ink shadow-card md:col-span-2">
+        {/* Light tint in the light theme, so the task card above stays the only dark card on the page. */}
+        <section {...rise(5)} className="rise-in flex flex-col gap-3 rounded-card border border-note-line bg-note p-5 text-note-ink shadow-card md:col-span-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-[10px] bg-pill px-2.5 py-0.5 text-xs font-semibold text-pill-ink">คำแนะนำ</span>
-            <span className="text-[13px] text-insight-muted">{insight?.source === 'rule' ? 'จากกฎของระบบ' : 'จากระบบคำแนะนำ'}</span>
+            <span className="rounded-[10px] bg-note-chip px-2.5 py-0.5 text-xs font-semibold text-note-chip-ink">คำแนะนำ</span>
+            <span className="text-[13px] text-note-muted">{insight?.source === 'rule' ? 'จากกฎของระบบ' : 'จากระบบคำแนะนำ'}</span>
           </div>
           {insight === undefined ? (
-            <span className="text-[15px] text-insight-muted">กำลังโหลด…</span>
+            <span className="text-[15px] text-note-muted">กำลังโหลด…</span>
           ) : insight === null ? (
             <span className="text-base leading-relaxed">ยังไม่มีคำแนะนำใหม่ ระบบจะแจ้งที่นี่เมื่อมีเรื่องที่ควรตัดสินใจ</span>
           ) : insight.is_masked ? (
@@ -164,11 +166,11 @@ function Dashboard() {
           ) : (
             <div className="flex flex-col gap-1">
               <span className="font-display text-lg font-bold">{insight.title}</span>
-              <span className="text-[15px] leading-relaxed text-insight-muted">{insight.body}</span>
+              <span className="text-[15px] leading-relaxed text-note-muted">{insight.body}</span>
             </div>
           )}
           <div className="mt-auto flex flex-wrap gap-2">
-            <Link to="/insights" className={buttonClass.pill}>{insight ? 'ดูและตัดสินใจ' : 'ดูคำแนะนำทั้งหมด'}</Link>
+            <Link to="/insights" className={buttonClass.note}>{insight ? 'ดูและตัดสินใจ' : 'ดูคำแนะนำทั้งหมด'}</Link>
           </div>
         </section>
 

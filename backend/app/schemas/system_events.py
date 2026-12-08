@@ -11,6 +11,8 @@ class SystemChange(BaseModel):
     status_from: str | None = None
     status_to: str | None = None
     fields: list[str] = []
+    field_labels: list[str] = []
+    link: str | None = None
 
 
 class SystemEventResponse(BaseModel):
@@ -25,3 +27,5 @@ class SystemEventResponse(BaseModel):
     summary: list[str]
     change_count: int
     changes: list[SystemChange] | None = None
+    # The page to open for this event: the first change that has one.
+    link: str | None = None

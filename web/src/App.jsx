@@ -8,6 +8,7 @@ import { clearToken, getToken } from './lib/api';
 import { Splash } from './components/motion';
 import { SectionLayout } from './components/SectionTabs';
 import { useAppliedTheme } from './lib/theme';
+import { buttonClass } from './components/ui';
 
 // Each page loads when it is first opened, so the first screen downloads less.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -29,9 +30,10 @@ const CustomerPanel = lazy(() => import('./components/CustomerPanel'));
 
 function NotFound() {
   return (
-    <section className="py-16 text-center">
-      <h1 className="text-xl font-semibold text-slate-800">ไม่พบหน้านี้</h1>
-      <Link to="/" className="mt-4 inline-flex px-5 text-sm font-medium rounded-full min-h-11 items-center justify-center bg-primary text-on-primary font-semibold shadow-raised hover:brightness-110">
+    <section className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-card border border-dashed border-line bg-surface px-6 py-12 text-center">
+      <h1 className="m-0 font-display text-[26px] font-bold">ไม่พบหน้านี้</h1>
+      <p className="m-0 text-sm text-muted">ลิงก์อาจพิมพ์ผิดหรือหน้านี้ถูกย้ายไปแล้ว เลือกเมนูด้านซ้ายหรือกลับไปหน้าภาพรวม</p>
+      <Link to="/" className={`${buttonClass.primary} mt-2`}>
         กลับหน้าภาพรวม
       </Link>
     </section>
@@ -57,7 +59,7 @@ function App() {
     <AutomationProvider>
     <Splash />
     <DashboardLayout onLogout={handleLogout}>
-      <Suspense fallback={<p className="py-16 text-center text-sm text-slate-500">กำลังโหลด…</p>}>
+      <Suspense fallback={<p className="py-16 text-center text-sm text-muted">กำลังโหลด…</p>}>
       <Routes>
         <Route path="/" element={<Dashboard />} />
         {/* Sections with sub-pages: their capsule tabs sit above the page (see components/sections.js). */}

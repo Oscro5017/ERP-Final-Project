@@ -6,6 +6,7 @@ import { formatThaiDate, getLocalDateString, getRelativeDayLabel } from '../util
 import PlantingPrompt from './PlantingPrompt';
 import ThaiDateInput from './ThaiDateInput';
 import { MASKED_TEXT } from '../utils/masking';
+import { buttonClass } from './ui';
 
 export default function TaskWidget({ onToast }) {
   const navigate = useNavigate();
@@ -148,7 +149,7 @@ export default function TaskWidget({ onToast }) {
                 <button
                   type="submit"
                   disabled={submitting || !newTitle.trim()}
-                  className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary shadow-raised disabled:opacity-50"
+                  className={buttonClass.primary}
                 >
                   {submitting ? 'กำลังบันทึก…' : 'บันทึก'}
                 </button>

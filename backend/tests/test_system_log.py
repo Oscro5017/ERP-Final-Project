@@ -63,7 +63,9 @@ def test_a_write_returns_an_event_id_and_the_event_says_what_changed(setup):
     assert event["changes"] == [{
         "table": "users", "table_label": "บัญชีผู้ใช้", "id": 1, "action": "update",
         "status_from": None, "status_to": None, "fields": ["token_version"],
+        "field_labels": ["เซสชันที่ใช้อยู่"], "link": "/settings?focus=users-1",
     }]
+    assert event["link"] == "/settings?focus=users-1"
     assert event["created_at"].endswith(("Z", "+00:00"))
 
     listed = client.get("/system-events", headers=headers).json()
@@ -91,6 +93,8 @@ def test_rolled_back_changes_are_not_logged(setup):
             db.add(_cycle())
             db.commit()
     assert [change["table"] for change in capture.changes] == ["crop_cycles"]
+    # New rows keep their id, so the log can link to them.
+    assert capture.changes[0]["id"] is not None and capture.changes[0]["action"] == "create"
 
 
 def test_status_changes_merge_and_word_well(setup):
@@ -193,3 +197,37 @@ def test_old_job_events_are_pruned(setup):
 def test_tables_read_as_added_and_retired():
     changes = [{"table": "tables", "id": 51, "action": "create"}, {"table": "tables", "id": 3, "action": "void"}]
     assert system_log.summarize(changes) == ["เพิ่มโต๊ะปลูก 1 รายการ", "เลิกใช้โต๊ะปลูก 1 รายการ"]
+
+
+def test_changes_link_to_the_page_that_shows_them(setup):
+    from app.models import Activity
+
+    client, headers, _, SessionLocal = setup
+    with SessionLocal() as db:
+        cycle = _cycle()
+        db.add(cycle)
+        db.flush()
+        activity = Activity(title="x", kind="general", planned_date=date(2026, 12, 9), status="pending")
+        db.add(activity)
+        db.flush()
+        db.add(SystemEvent(source="request", action="POST /activities", summary=["x"], changes=[
+            {"table": "notifications", "id": 3, "action": "create"},
+            {"table": "activities", "id": activity.id, "action": "create"},
+            {"table": "crop_cycles", "id": cycle.id, "action": "status", "from": "nursery", "to": "bushed"},
+            {"table": "users", "id": 1, "action": "update", "fields": ["token_version", "password_hash"]},
+            {"table": "products", "id": 9, "action": "delete"},
+        ]))
+        db.commit()
+        activity_id, cycle_id = activity.id, cycle.id
+
+    listed = client.get("/system-events", headers=headers).json()[0]
+    assert listed["link"] == f"/activities?date=2026-12-09&focus=activities-{activity_id}"
+    detail = client.get(f"/system-events/{listed['id']}", headers=headers).json()
+    assert [change["link"] for change in detail["changes"]] == [
+        "/?focus=notifications-3",
+        f"/activities?date=2026-12-09&focus=activities-{activity_id}",
+        f"/plots/{cycle_id}",
+        "/settings?focus=users-1",
+        None,
+    ]
+    assert detail["changes"][3]["field_labels"] == ["เซสชันที่ใช้อยู่", "รหัสผ่าน"]

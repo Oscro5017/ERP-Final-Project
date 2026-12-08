@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bot, ChevronDown, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Bot, ChevronDown, User } from 'lucide-react';
 import { api } from '../lib/api';
 import { buttonClass, Card, ChipGroup, PageHeader } from '../components/ui';
 
@@ -10,8 +11,20 @@ const timeFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeS
 
 function changeText(change) {
   if (change.action === 'status') return `${change.status_from} → ${change.status_to}`;
-  if (change.action === 'update' && change.fields.length) return `แก้ไข ${change.fields.join(', ')}`;
+  if (change.action === 'update' && change.field_labels.length) return `แก้ไข ${change.field_labels.join(', ')}`;
   return actionWords[change.action] || change.action;
+}
+
+/** "ไปดู": opens the page that shows the changed record; the page scrolls to it and marks it. */
+export function GoLink({ to, small = false, className = '' }) {
+  return (
+    <Link
+      to={to}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface font-semibold text-accent shadow-raised hover:bg-track ${small ? 'min-h-8 px-3 text-xs' : 'min-h-9 px-3.5 text-[13px]'} ${className}`}
+    >
+      ไปดู <ArrowUpRight size={small ? 13 : 14} aria-hidden="true" />
+    </Link>
+  );
 }
 
 function EventRow({ event }) {
@@ -33,7 +46,8 @@ function EventRow({ event }) {
 
   return (
     <li className="border-b border-line last:border-b-0">
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-track/60 sm:px-5">
+      <div className="flex items-start hover:bg-track/60">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-start gap-3 py-3.5 pl-4 text-left sm:pl-5">
         <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${event.status !== 'ok' ? 'bg-rose-100 text-low' : isJob ? 'bg-insight text-insight-ink' : 'bg-green-1 text-ink'}`}>
           <Icon size={16} aria-hidden="true" />
         </span>
@@ -49,6 +63,10 @@ function EventRow({ event }) {
         </span>
         {event.change_count > 0 && <ChevronDown size={18} aria-hidden="true" className={`mt-1 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />}
       </button>
+      {event.link
+        ? <GoLink to={event.link} className="mt-3 mr-4 sm:mr-5" />
+        : <span className="w-4 sm:w-5" />}
+      </div>
       {open && event.change_count > 0 && (
         <div className="px-4 pb-4 sm:pl-[68px] sm:pr-5">
           {error && <p className="m-0 text-sm text-low">{error}</p>}
@@ -56,14 +74,15 @@ function EventRow({ event }) {
           {detail && (
             <table className="w-full text-left text-[13px]">
               <thead className="text-xs text-muted">
-                <tr><th className="py-1 pr-3 font-medium">ข้อมูล</th><th className="py-1 pr-3 font-medium">เลขที่</th><th className="py-1 font-medium">สิ่งที่เกิดขึ้น</th></tr>
+                <tr><th className="py-1 pr-3 font-medium">ข้อมูล</th><th className="py-1 pr-3 font-medium">เลขที่</th><th className="py-1 pr-3 font-medium">สิ่งที่เกิดขึ้น</th><th className="py-1 font-medium"><span className="sr-only">ไปที่หน้า</span></th></tr>
               </thead>
               <tbody>
                 {detail.changes.map((change) => (
                   <tr key={`${change.table}-${change.id}`} className="border-t border-line/70">
                     <td className="py-1.5 pr-3">{change.table_label}</td>
                     <td className="py-1.5 pr-3 tabular-nums text-muted">{change.id ?? '-'}</td>
-                    <td className="py-1.5">{changeText(change)}</td>
+                    <td className="py-1.5 pr-3">{changeText(change)}</td>
+                    <td className="py-1 text-right">{change.link && <GoLink to={change.link} small />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -112,7 +131,7 @@ function SystemLog() {
         <button type="button" onClick={() => load()} className={buttonClass.secondary}>รีเฟรช</button>
       </PageHeader>
       <ChipGroup label="แสดง" options={sources} value={source} onChange={setSource} />
-      {error && <p className="m-0 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {error && <p className="m-0 rounded-tile bg-rose-50 p-3 text-sm text-low">{error}</p>}
       <Card className="overflow-hidden">
         {events.length === 0 && !loading
           ? <p className="m-0 px-5 py-10 text-center text-sm text-muted">ยังไม่มีบันทึก</p>

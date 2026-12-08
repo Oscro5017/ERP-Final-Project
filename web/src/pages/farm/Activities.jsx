@@ -288,7 +288,7 @@ function Activities() {
                   <button type="button" onClick={() => updateTaskStatus(task)} aria-label={`ทำเสร็จ: ${task.is_masked ? MASKED_TEXT : task.title}`} title="ทำเสร็จ" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-green-1 hover:text-accent">
                     <Check size={18} aria-hidden="true" />
                   </button>
-                  <button type="button" onClick={() => { setSearch(''); pickDay(task.due_date); }} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-1 text-left hover:text-accent">
+                  <button type="button" onClick={() => { setSearch(''); pickDay(task.due_date); }} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-tile px-1 text-left hover:text-accent">
                     <span className="line-clamp-1 text-sm font-semibold">{task.is_masked ? MASKED_TEXT : task.title}</span>
                     <span className="text-[13px] text-low">{getRelativeDayLabel(task.due_date)}</span>
                   </button>
@@ -345,7 +345,7 @@ function TimelineItem({ task, isLast, overdue, onToggle, onEdit, onDelete, onPla
   const total = costs.reduce((sum, value) => sum + Number(value), 0);
 
   return (
-    <li className="flex gap-3">
+    <li data-focus={`activities-${task.id}`} className="flex gap-3 rounded-[18px]">
       <div className="hidden w-11 shrink-0 flex-col items-center gap-1.5 pt-2 sm:flex">
         <span className={`flex h-11 w-11 items-center justify-center rounded-full ${toneClass[kind.tone || 'default']}`}>
           <Icon size={18} aria-hidden="true" />

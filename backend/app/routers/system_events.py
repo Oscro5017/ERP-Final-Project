@@ -9,28 +9,41 @@ from ..database import get_db
 from ..models import SystemEvent, User
 from ..schemas.system_events import SystemChange, SystemEventResponse
 from ..security import get_current_user
-from ..services.system_log import TABLES, describe_action, status_label
+from ..services.system_log import TABLES, describe_action, field_label, link_for, status_label
 
 router = APIRouter(prefix="/system-events", tags=["system log"])
 
 
-def _present(row: SystemEvent, names: dict[int, str], with_changes: bool) -> SystemEventResponse:
+def _main_link(db: Session, changes: list[dict]) -> str | None:
+    # Reminders are a side note; prefer the row the event was really about.
+    for change in sorted(changes, key=lambda change: change["table"] == "notifications"):
+        link = link_for(db, change)
+        if link:
+            return link
+    return None
+
+
+def _present(db: Session, row: SystemEvent, names: dict[int, str], with_changes: bool) -> SystemEventResponse:
     created_at = row.created_at if row.created_at.tzinfo else row.created_at.replace(tzinfo=UTC)
+    stored = row.changes or []
     changes = None
     if with_changes:
         changes = [
             SystemChange(
                 table=change["table"], table_label=TABLES.get(change["table"], change["table"]), id=change.get("id"),
                 action=change["action"], fields=change.get("fields", []),
+                field_labels=[field_label(name) for name in change.get("fields", [])],
                 status_from=status_label(change["table"], change.get("from")) if change["action"] == "status" else None,
                 status_to=status_label(change["table"], change.get("to")) if change["action"] == "status" else None,
+                link=link_for(db, change),
             )
-            for change in row.changes or []
+            for change in stored
         ]
     return SystemEventResponse(
         id=row.id, created_at=created_at, source=row.source, title=describe_action(row.source, row.action),
         action=row.action, username=names.get(row.user_id), status=row.status, error=row.error,
-        summary=row.summary or [], change_count=len(row.changes or []), changes=changes,
+        summary=row.summary or [], change_count=len(stored), changes=changes,
+        link=_main_link(db, stored),
     )
 
 
@@ -60,7 +73,7 @@ def list_events(
         statement = statement.where(SystemEvent.id > after_id)
     rows = db.scalars(statement.order_by(SystemEvent.id.desc()).limit(limit)).all()
     names = _names(db, rows)
-    return [_present(row, names, with_changes=False) for row in rows]
+    return [_present(db, row, names, with_changes=False) for row in rows]
 
 
 @router.get("/{event_id}", response_model=SystemEventResponse)
@@ -68,4 +81,4 @@ def get_event(event_id: int, db: Session = Depends(get_db), _user: User = Depend
     row = db.get(SystemEvent, event_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    return _present(row, _names(db, [row]), with_changes=True)
+    return _present(db, row, _names(db, [row]), with_changes=True)

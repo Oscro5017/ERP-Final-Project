@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import StatusBadge from '../../components/StatusBadge';
@@ -7,11 +7,11 @@ import { Card, ChipGroup, Field, PageHeader, buttonClass, inputClass } from '../
 import { useAutomation } from '../../components/AutomationPrompt';
 import Toast from '../../components/Toast';
 import { ACTIVE_CYCLE_STATUSES, cropCycleStatuses, cropCycleStatusLabels } from '../../constants/cropCycleStatus';
-import { formatQuantity } from '../../utils/format';
 import { api } from '../../lib/api';
 import { formatThaiDate, getLocalDateString, getNextTuesday } from '../../utils/dateUtils';
-import { addDays, daysBetween } from '../../utils/calendarDays';
-import { BOARD_GROUPS, BoardSummary, GROWING_GROUPS, TableCard, cropsOnTable, describeTable, sortTables, tableWorkFrom } from './TableBoard';
+import { addDays } from '../../utils/calendarDays';
+import { BoardSummary, GROWING_GROUPS, TableCard, TableDetail, cropsOnTable, describeTable, sortTables, tableWorkFrom } from './TableBoard';
+import ExpandPanel from '../../components/ExpandPanel';
 import { prefersReducedMotion } from '../../components/motion';
 import ThaiDateInput from '../../components/ThaiDateInput';
 import { useDialog } from '../../components/DialogProvider';
@@ -40,14 +40,15 @@ function FarmPlots() {
   const [references, setReferences] = useState({ tables: [], batches: [], cropTypes: [] });
   const [editingPlot, setEditingPlot] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
-  const [selectedTableId, setSelectedTableId] = useState(null);
+  // The table lifted into the panel: { id, withForm }.
+  const [lifted, setLifted] = useState(null);
+  // Bumped after the panel or the edit dialog saves, so the cycle detail in the panel reloads.
+  const [detailVersion, setDetailVersion] = useState(0);
   const [boardLoaded, setBoardLoaded] = useState(false);
   const [boardFilter, setBoardFilter] = useState('all');
   const [cropFilter, setCropFilter] = useState('all');
   const [boardOrder, setBoardOrder] = useState('number');
-  const [editingTableId, setEditingTableId] = useState(null);
   const [activityRows, setActivityRows] = useState({ inputs: [], open: [] });
-  const detailRef = useRef(null);
   const cyclesRef = useRef(null);
   const today = getLocalDateString();
 
@@ -149,6 +150,7 @@ function FarmPlots() {
         showToast('เพิ่มแปลงเพาะปลูกสำเร็จ');
       }
       await loadData();
+      setDetailVersion((version) => version + 1);
       setIsModalOpen(false);
     } catch (error) {
       showToast(error.message);
@@ -194,30 +196,15 @@ function FarmPlots() {
     && cycle.expected_ready_on >= today && cycle.expected_ready_on <= addDays(today, 7))).length;
   const overdueCount = [...work.values()].reduce((sum, item) => sum + item.overdue, 0);
 
-  // The detail follows the filters: a picked table that is filtered out gives way to the first one shown.
-  const pickable = shownTables.length ? shownTables : tables;
-  const defaultTableId = (pickable.find((table) => table.view.group === 'ready')
-    || pickable.find((table) => GROWING_GROUPS.includes(table.view.group))
-    || pickable[0])?.id;
-  const shownTableId = pickable.some((table) => table.id === selectedTableId) ? selectedTableId : defaultTableId;
-  const shownTable = tables.find((table) => table.id === shownTableId);
-  const shownCycles = tableCycles.get(shownTableId) || [];
-  const growingHere = shownCycles.filter((cycle) => ACTIVE_CYCLE_STATUSES.includes(cycle.status));
-  const pastHere = shownCycles.filter((cycle) => !ACTIVE_CYCLE_STATUSES.includes(cycle.status));
   const activeCount = plots.filter((cycle) => ACTIVE_CYCLE_STATUSES.includes(cycle.status)).length;
-  const shownGroup = BOARD_GROUPS.find((group) => group.key === shownTable?.view.group);
-
-  // Below xl the detail sits under the board, so bring it into view when a table is picked.
-  const selectTable = (tableId) => {
-    setSelectedTableId(tableId);
-    if (window.matchMedia('(max-width: 1279px)').matches) {
-      window.requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' }));
-    }
-  };
+  const liftedTable = lifted && tables.find((table) => table.id === lifted.id);
+  const liftOrigin = useCallback(() => document.querySelector(`[data-focus="tables-${lifted?.id}"]`), [lifted?.id]);
+  const closeLift = useCallback(() => setLifted(null), []);
 
   // In-card actions. Each throws on failure so the card form keeps its fields and shows the message.
   const afterSave = async (message, result) => {
     await loadData();
+    setDetailVersion((version) => version + 1);
     const warnings = result?.warnings || [];
     showToast(warnings.length ? warnings.join(' · ') : message);
   };
@@ -271,11 +258,6 @@ function FarmPlots() {
 
   const cardActions = { changeStage, finishCleanup, startCycle, cropTypes: references.cropTypes, batches: references.batches };
 
-  const startOnTable = (tableId) => {
-    openCreateModal();
-    setFormData((previous) => ({ ...previous, table_id: tableId }));
-  };
-
   const setField = (field) => (event) => setFormData((previous) => ({ ...previous, [field]: event.target.value }));
 
   return (
@@ -291,110 +273,67 @@ function FarmPlots() {
 
       <BoardSummary tables={tables} filter={boardFilter} onFilter={setBoardFilter} soon={soonCount} overdue={overdueCount} />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {!boardLoaded ? (
-            <Card className="px-5 py-10 text-center text-sm text-muted">กำลังโหลดโต๊ะ…</Card>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {boardCrops.length > 0 && (
-                    <ChipGroup label="กรองตามพืช" value={activeCrop} onChange={setCropFilter} options={[['all', 'ทุกพืช'], ...boardCrops.map((crop) => [crop, crop])]} />
-                  )}
-                </div>
-                <div className="flex items-center gap-2 text-sm text-muted">
-                  <span aria-live="polite">{shownTables.length} จาก {tables.length} โต๊ะ</span>
-                  <ChipGroup label="เรียงโต๊ะ" value={boardOrder} onChange={setBoardOrder} options={[['number', 'เลขโต๊ะ'], ['harvest', 'ใกล้เก็บก่อน']]} />
-                </div>
-              </div>
-              {shownTables.length === 0 ? (
-                <Card className="px-5 py-10 text-center text-sm text-muted">ไม่มีโต๊ะที่ตรงกับตัวกรอง</Card>
-              ) : (
-                // While a card has its form open, the others in its row keep their own height.
-                <div className={`grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-3 ${editingTableId ? 'items-start' : ''}`}>
-                  {shownTables.map((table, index) => (
-                    <TableCard
-                      key={table.id}
-                      table={table}
-                      work={work.get(table.id)}
-                      today={today}
-                      index={index}
-                      lastCycle={(tableCycles.get(table.id) || []).find((cycle) => !ACTIVE_CYCLE_STATUSES.includes(cycle.status))}
-                      selected={table.id === shownTableId}
-                      onSelect={() => selectTable(table.id)}
-                      editing={editingTableId === table.id}
-                      onEdit={() => { setEditingTableId(table.id); setSelectedTableId(table.id); }}
-                      onCloseEdit={() => setEditingTableId(null)}
-                      actions={cardActions}
-                    />
-                  ))}
-                </div>
+      <div className="flex min-w-0 flex-col gap-4">
+      {!boardLoaded ? (
+        <Card className="px-5 py-10 text-center text-sm text-muted">กำลังโหลดโต๊ะ…</Card>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {boardCrops.length > 0 && (
+                <ChipGroup label="กรองตามพืช" value={activeCrop} onChange={setCropFilter} options={[['all', 'ทุกพืช'], ...boardCrops.map((crop) => [crop, crop])]} />
               )}
-            </>
-          )}
-        </div>
-
-        <section ref={detailRef} key={shownTableId} aria-live="polite" className="rise-in flex scroll-mt-20 flex-col gap-4 rounded-card border border-insight-line bg-insight p-5 text-insight-ink shadow-card md:scroll-mt-4 xl:sticky xl:top-4">
-          {!shownTable ? (
-            <span className="text-insight-muted">กำลังโหลดโต๊ะ…</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <span aria-live="polite">{shownTables.length} จาก {tables.length} โต๊ะ</span>
+              <ChipGroup label="เรียงโต๊ะ" value={boardOrder} onChange={setBoardOrder} options={[['number', 'เลขโต๊ะ'], ['harvest', 'ใกล้เก็บก่อน']]} />
+            </div>
+          </div>
+          {shownTables.length === 0 ? (
+            <Card className="px-5 py-10 text-center text-sm text-muted">ไม่มีโต๊ะที่ตรงกับตัวกรอง</Card>
           ) : (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
-                  <h2 className="m-0 font-display text-[22px] font-bold">
-                    โต๊ะ {shownTable.table_number}{growingHere.length ? ` · ${growingHere.map((cycle) => cycle.crop_type.name).join(', ')}` : ''}
-                  </h2>
-                  <span className="text-[13px] text-insight-muted">
-                    {shownTable.capacity_plants ? `รับได้ ${shownTable.capacity_plants} ต้น` : 'ไม่ได้ระบุความจุ'}
-                    {pastHere.length ? ` · ปลูกมาแล้ว ${pastHere.length} รอบ` : ''}
-                  </span>
-                </div>
-                <span className="shrink-0 rounded-xl bg-pill px-2.5 py-1 text-xs font-semibold text-pill-ink">
-                  {shownTable.view.stage ? cropCycleStatusLabels[shownTable.view.stage] : shownGroup?.label}
-                </span>
-              </div>
-
-              {growingHere.length === 0 ? (
-                <p className="m-0 text-[15px] text-insight-muted">
-                  {shownTable.view.group === 'cleaning' ? 'เก็บเกี่ยวแล้ว ทำความสะอาดโต๊ะก่อนเริ่มรอบใหม่' : 'โต๊ะนี้ว่างอยู่ เริ่มรอบปลูกใหม่ได้เลย'}
-                </p>
-              ) : growingHere.map((cycle) => <CycleProgress key={cycle.id} cycle={cycle} />)}
-
-              <div className="flex flex-wrap gap-2">
-                {growingHere.length === 0 ? (
-                  <button type="button" onClick={() => startOnTable(shownTable.id)} className={`${buttonClass.pill} flex-1`}>
-                    <Plus size={16} aria-hidden="true" />เริ่มรอบปลูกที่โต๊ะนี้
-                  </button>
-                ) : (
-                  <Link to={`/plots/${growingHere[0].id}`} className={`${buttonClass.pill} flex-1`}>
-                    เปิดรอบ {growingHere[0].cycle_code}
-                  </Link>
-                )}
-                {growingHere[0] && (
-                  <button type="button" onClick={() => openEditModal(growingHere[0])} className={buttonClass.ghost}>
-                    <Pencil size={15} aria-hidden="true" />แก้ไข
-                  </button>
-                )}
-              </div>
-
-              {pastHere.length > 0 && (
-                <div className="flex flex-col border-t border-[var(--ghost-border)] pt-3">
-                  <span className="mb-1 text-[13px] text-insight-muted">รอบก่อนหน้า</span>
-                  {pastHere.slice(0, 4).map((cycle) => (
-                    <Link key={cycle.id} to={`/plots/${cycle.id}`} className="flex min-h-10 items-center justify-between gap-3 rounded-xl px-2 text-sm transition-colors hover:bg-insight-ink/10">
-                      <span>{cycle.crop_type.name} · รอบ {cycle.cycle_code}</span>
-                      <span className="text-insight-muted">
-                        {cycle.harvest_quantity_kg != null ? `${formatQuantity(cycle.harvest_quantity_kg)} กก.` : formatThaiDate(cycle.harvest_date || cycle.nursery_start)}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-3">
+              {shownTables.map((table, index) => (
+                <TableCard
+                  key={table.id}
+                  table={table}
+                  work={work.get(table.id)}
+                  today={today}
+                  index={index}
+                  lastCycle={(tableCycles.get(table.id) || []).find((cycle) => !ACTIVE_CYCLE_STATUSES.includes(cycle.status))}
+                  onOpen={(withForm) => setLifted({ id: table.id, withForm })}
+                />
+              ))}
+            </div>
           )}
-        </section>
+        </>
+      )}
       </div>
+
+      <ExpandPanel
+        open={Boolean(liftedTable)}
+        origin={liftOrigin}
+        onClose={closeLift}
+        label={liftedTable ? `โต๊ะ ${liftedTable.table_number}` : ''}
+        className="h-full max-w-6xl"
+        surface="bg-bg"
+      >
+        {liftedTable && (
+          <TableDetail
+            table={liftedTable}
+            work={work.get(liftedTable.id)}
+            today={today}
+            history={tableCycles.get(liftedTable.id) || []}
+            formOpen={lifted.withForm}
+            onOpenForm={() => setLifted({ ...lifted, withForm: true })}
+            onCloseForm={() => setLifted({ ...lifted, withForm: false })}
+            onEditCycle={openEditModal}
+            onCycleChanged={() => loadData().catch((error) => showToast(error.message))}
+            refreshKey={detailVersion}
+            actions={cardActions}
+          />
+        )}
+      </ExpandPanel>
 
       <Card ref={cyclesRef} className="rise-in flex scroll-mt-20 flex-col md:scroll-mt-4" style={{ animationDelay: '90ms' }}>
         <div className="flex flex-col gap-3 px-5 pt-5 pb-4">
@@ -497,36 +436,6 @@ function FarmPlots() {
         </form>
       </Modal>
       <Toast message={toast} visible={Boolean(toast)} />
-    </div>
-  );
-}
-
-/** One growing crop on the selected table: dates and how far it is toward harvest. */
-function CycleProgress({ cycle }) {
-  // Whole calendar days, the same count the board cards use.
-  const today = getLocalDateString();
-  const totalDays = cycle.expected_ready_on ? Math.max(1, daysBetween(cycle.nursery_start, cycle.expected_ready_on)) : null;
-  const elapsed = Math.max(0, daysBetween(cycle.nursery_start, today));
-  const percent = totalDays ? Math.min(100, Math.round((elapsed / totalDays) * 100)) : null;
-  const daysLeft = totalDays ? daysBetween(today, cycle.expected_ready_on) : null;
-
-  return (
-    <div className="flex flex-col gap-2 rounded-[18px] bg-insight-ink/8 p-3.5">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="font-semibold">{cycle.crop_type.name} · รอบ {cycle.cycle_code}</span>
-        <span className="text-[13px] text-insight-muted">{cropCycleStatusLabels[cycle.status]}</span>
-      </div>
-      {percent !== null && (
-        <div role="progressbar" aria-label={`ความคืบหน้าถึงวันเก็บเกี่ยว ${cycle.crop_type.name}`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-insight-ink/15">
-          <span className="fill-x block h-full rounded-full bg-pill" style={{ width: `${percent}%` }} />
-        </div>
-      )}
-      <div className="flex flex-wrap justify-between gap-x-3 text-[13px] text-insight-muted">
-        <span>เริ่ม {formatThaiDate(cycle.nursery_start)}</span>
-        {cycle.expected_ready_on && (
-          <span>{daysLeft > 0 ? `พร้อมเก็บใน ${daysLeft} วัน` : daysLeft === 0 ? 'พร้อมเก็บวันนี้' : `เลยวันเก็บ ${-daysLeft} วัน`} · {formatThaiDate(cycle.expected_ready_on)}</span>
-        )}
-      </div>
     </div>
   );
 }

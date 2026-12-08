@@ -1,6 +1,6 @@
 // Farm calendar: a month grid to look back at what was done each day, the weather that day and money in/out.
 // Layout follows the day timeline template (Activities.dc.html) with a bento side column (UI_GUIDE 8).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Cloud,
@@ -11,7 +11,7 @@ import { fetchAll } from '../../lib/lookups';
 import { getLocalDateString } from '../../utils/dateUtils';
 import { weatherMood } from '../../utils/weatherMood';
 import {
-  ISO_DAY, daysBetween, monthGridDays, monthStart, parseDay, relativeDayLabel, shiftMonth,
+  ISO_DAY, addDays as shiftDay, daysBetween, monthGridDays, monthStart, parseDay, relativeDayLabel, shiftMonth,
 } from '../../utils/calendarDays';
 import { formatMoney } from '../../utils/format';
 import { MASKED_NUMBER, readAmount } from '../../utils/masking';
@@ -19,6 +19,7 @@ import { activityKindOf, toneOf } from '../../constants/activityKinds';
 import { FINANCE_CATEGORY_LABELS } from '../../constants/financeCategories';
 import MaskedText from '../../components/MaskedText';
 import { Card, ChipGroup, PageHeader, buttonClass } from '../../components/ui';
+import ExpandPanel from '../../components/ExpandPanel';
 
 const weekdayHeads = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
 const monthLong = new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' });
@@ -49,6 +50,30 @@ const STATUS = {
 };
 const statusOf = (task, today) => (task.status === 'pending' && task.due_date < today ? STATUS.missed : STATUS[task.status] || STATUS.pending);
 
+const dayStepButton = 'inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track';
+
+/** done, to do (not yet due, or in progress) or late (planned for a day already past). */
+const taskState = (task, today) => (task.status === 'done' ? 'done' : task.due_date < today ? 'late' : 'open');
+const STATE_ORDER = { late: 0, open: 1, done: 2 };
+
+/** Tag/icon look per state. Done keeps the kind's colour; to do is a dashed outline; late is a red outline. */
+function stateTone(state, kind, isSelected) {
+  if (isSelected) {
+    if (state === 'done') return 'border-transparent bg-on-primary/15 text-on-primary';
+    return `${state === 'open' ? 'border-dashed' : ''} border-on-primary/70 text-on-primary`;
+  }
+  if (state === 'done') return `border-transparent ${toneOf(kind)}`;
+  if (state === 'late') return 'border-low/60 text-low';
+  return 'border-dashed border-muted/70 text-muted';
+}
+
+function dotTone(state, isSelected) {
+  if (isSelected) return state === 'done' ? 'bg-on-primary' : 'border border-on-primary';
+  if (state === 'done') return 'bg-accent';
+  if (state === 'late') return 'bg-low';
+  return 'border border-muted';
+}
+
 const RAIN_MM = 1; // a day with at least this much rain counts as a rain day
 
 const round = (value) => Math.round(Number(value));
@@ -75,7 +100,8 @@ function FarmCalendar() {
   const [loading, setLoading] = useState(true);
   const [cycles, setCycles] = useState([]);
   const [forecast, setForecast] = useState([]);
-  const detailRef = useRef(null);
+  // The day lifted into the panel.
+  const [openDay, setOpenDay] = useState(null);
 
   useEffect(() => {
     api('/crop-cycles').then(setCycles).catch(() => setCycles([]));
@@ -167,11 +193,16 @@ function FarmCalendar() {
   };
   const selectDay = (iso) => {
     update({ date: iso === today ? null : iso });
-    // On narrow screens the detail card sits under the grid: bring it into view.
-    if (window.matchMedia('(max-width: 1279px)').matches) {
-      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    }
+    setOpenDay(iso);
   };
+  // Previous/next day from inside the panel; the grid follows into the next month when needed.
+  const stepDay = (days) => {
+    const next = shiftDay(openDay, days);
+    update({ date: next === today ? null : next });
+    setOpenDay(next);
+  };
+  const dayOrigin = useCallback(() => document.querySelector(`[data-day="${openDay}"]`), [openDay]);
+  const closeDay = useCallback(() => setOpenDay(null), []);
   const goMonth = (months) => {
     const first = shiftMonth(selected, months);
     update({ date: first.slice(0, 7) === today.slice(0, 7) ? null : first });
@@ -201,88 +232,102 @@ function FarmCalendar() {
         </p>
       )}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
-        <Card className="@container flex flex-col gap-4 p-3 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => goMonth(-1)} aria-label="เดือนก่อน" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
-                <ChevronLeft size={18} aria-hidden="true" />
-              </button>
-              <h2 className="m-0 min-w-[9.5rem] text-center font-display text-xl font-bold" aria-live="polite">
-                {monthLong.format(parseDay(monthStart(selected)))}
-              </h2>
-              <button type="button" onClick={() => goMonth(1)} aria-label="เดือนถัดไป" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <ChipGroup label="แสดงกิจกรรม" options={FILTER_OPTIONS} value={filter} onChange={(value) => update({ show: value === 'all' ? null : value })} />
+      <MonthSummary month={selected} summary={summary} loading={loading} />
+
+      <Card className="@container flex flex-col gap-4 p-3 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => goMonth(-1)} aria-label="เดือนก่อน" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <h2 className="m-0 min-w-[9.5rem] text-center font-display text-xl font-bold" aria-live="polite">
+              {monthLong.format(parseDay(monthStart(selected)))}
+            </h2>
+            <button type="button" onClick={() => goMonth(1)} aria-label="เดือนถัดไป" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
           </div>
-
-          <div className={`transition-opacity duration-200 ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-            <div className="mb-1.5 grid grid-cols-7 gap-1 @md:gap-1.5" aria-hidden="true">
-              {weekdayHeads.map((head) => (
-                <span key={head} className="text-center text-xs font-semibold text-muted">{head}</span>
-              ))}
-            </div>
-            <div className="grid grid-cols-7 gap-1 @md:gap-1.5">
-              {gridDays.map((iso) => (
-                <DayCell
-                  key={iso}
-                  iso={iso}
-                  info={byDay.get(iso)}
-                  inMonth={iso.slice(0, 7) === month}
-                  isToday={iso === today}
-                  isSelected={iso === selected}
-                  onSelect={() => selectDay(iso)}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />งานที่ทำแล้ว</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-muted" aria-hidden="true" />งานรอทำ/ค้าง</span>
-            <span className="inline-flex items-center gap-1.5"><Sun size={13} aria-hidden="true" />อากาศจากบันทึกย้อนหลัง (วันข้างหน้าเป็นพยากรณ์)</span>
-          </div>
-
-          {failed.length > 0 && (
-            <p role="alert" className="m-0 flex items-start gap-2 rounded-[14px] bg-warn px-3.5 py-2.5 text-sm text-warn-ink">
-              <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-              โหลดข้อมูล{failed.map(([key]) => failedNames[key]).join(', ')}ไม่สำเร็จ ข้อมูลส่วนนั้นจึงยังไม่แสดง
-            </p>
-          )}
-        </Card>
-
-        <div className="grid scroll-mt-20 items-start gap-4 md:scroll-mt-4 md:grid-cols-2 xl:grid-cols-1" ref={detailRef}>
-          <DayDetail iso={selected} today={today} info={byDay.get(selected)} loading={loading} />
-          <MonthSummary month={selected} summary={summary} loading={loading} />
+          <ChipGroup label="แสดงกิจกรรม" options={FILTER_OPTIONS} value={filter} onChange={(value) => update({ show: value === 'all' ? null : value })} />
         </div>
-      </div>
+
+        <div className={`transition-opacity duration-200 ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+          <div className="mb-1.5 grid grid-cols-7 gap-1 @md:gap-1.5" aria-hidden="true">
+            {weekdayHeads.map((head) => (
+              <span key={head} className="text-center text-xs font-semibold text-muted">{head}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1 @md:gap-1.5">
+            {gridDays.map((iso) => (
+              <DayCell
+                key={iso}
+                iso={iso}
+                info={byDay.get(iso)}
+                inMonth={iso.slice(0, 7) === month}
+                isToday={iso === today}
+                today={today}
+                isSelected={iso === selected}
+                onSelect={() => selectDay(iso)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px] bg-green-1" aria-hidden="true" />ทำแล้ว (สีตามชนิดงาน)</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px] border border-dashed border-muted" aria-hidden="true" />รอทำ</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px] border border-low/60" aria-hidden="true" /><span className="text-low">ค้าง</span> (เลยวันแล้วยังไม่ทำ)</span>
+          <span className="inline-flex items-center gap-1.5"><Sun size={13} aria-hidden="true" />อากาศจากบันทึกย้อนหลัง (วันข้างหน้าเป็นพยากรณ์)</span>
+        </div>
+
+        {failed.length > 0 && (
+          <p role="alert" className="m-0 flex items-start gap-2 rounded-[14px] bg-warn px-3.5 py-2.5 text-sm text-warn-ink">
+            <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+            โหลดข้อมูล{failed.map(([key]) => failedNames[key]).join(', ')}ไม่สำเร็จ ข้อมูลส่วนนั้นจึงยังไม่แสดง
+          </p>
+        )}
+      </Card>
+
+      <ExpandPanel
+        open={Boolean(openDay)}
+        origin={dayOrigin}
+        onClose={closeDay}
+        label={openDay ? dayLong.format(parseDay(openDay)) : ''}
+      >
+        {openDay && <DayDetail iso={openDay} today={today} info={byDay.get(openDay)} loading={loading} onStep={stepDay} />}
+      </ExpandPanel>
     </div>
   );
 }
 
-function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
+function DayCell({ iso, info, inMonth, isToday, today, isSelected, onSelect }) {
   const date = parseDay(iso);
   const weather = info?.weather || info?.forecast;
   const mood = weather ? weatherMood(weather) : null;
   const WeatherIcon = mood?.Icon;
   const tasks = info?.tasks || [];
   const milestones = info?.milestones || [];
-  const count = tasks.length + milestones.length;
-  const doneCount = tasks.filter((task) => task.status === 'done').length + milestones.length;
+  // Every item with its state; crop milestones (dates on the cycle) count as done.
+  const items = [
+    ...tasks.map((task) => ({ kind: task.kind, state: taskState(task, today) })),
+    ...milestones.map((item) => ({ kind: item.kind, state: 'done' })),
+  ];
+  const count = items.length;
+  const doneCount = items.filter((item) => item.state === 'done').length;
+  const lateCount = items.filter((item) => item.state === 'late').length;
 
-  // Group by kind so a busy day reads "เก็บเกี่ยว ×3" instead of three tags.
-  const groups = [...tasks, ...milestones].reduce((list, item) => {
-    const found = list.find((group) => group.kind === item.kind);
+  // Group by kind and state so a busy day reads "เก็บเกี่ยว ×3" instead of three tags; late work first.
+  const groups = items.reduce((list, item) => {
+    const found = list.find((group) => group.kind === item.kind && group.state === item.state);
     if (found) found.count += 1;
-    else list.push({ kind: item.kind, count: 1 });
+    else list.push({ ...item, count: 1 });
     return list;
-  }, []);
+  }, []).sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state]);
+  // Dots on narrow cells follow the same order: late, to do, done.
+  const dots = [...items].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state]).slice(0, 4);
 
   const labelParts = [dayLong.format(date)];
   if (weather) labelParts.push(`${weather.condition} สูงสุด ${round(weather.temp_max)} องศา${info?.weather ? '' : ' (พยากรณ์)'}`);
-  labelParts.push(count ? `${count} รายการ ทำแล้ว ${doneCount}` : 'ไม่มีกิจกรรม');
+  labelParts.push(count ? `${count} รายการ ทำแล้ว ${doneCount}${lateCount ? ` ค้าง ${lateCount}` : ''}` : 'ไม่มีกิจกรรม');
 
   const base = 'flex min-h-[68px] min-w-0 flex-col items-center gap-1 rounded-tile p-1 text-left @md:items-stretch transition-colors duration-150 @md:min-h-[84px] @md:p-2 @3xl:min-h-[104px]';
   const tone = isSelected
@@ -292,7 +337,7 @@ function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
       : 'border border-transparent text-muted hover:bg-track';
 
   return (
-    <button type="button" onClick={onSelect} aria-pressed={isSelected} aria-label={labelParts.join(' · ')} className={`${base} ${tone}`}>
+    <button type="button" data-day={iso} onClick={onSelect} aria-haspopup="dialog" aria-current={isToday ? 'date' : undefined} aria-label={labelParts.join(' · ')} className={`${base} ${tone}`}>
       <span className="flex flex-col items-center gap-0.5 @md:flex-row @md:justify-between @md:gap-1">
         <span
           className={`flex h-6 min-w-6 items-center justify-center rounded-full font-display text-sm font-bold ${
@@ -309,12 +354,13 @@ function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
         )}
       </span>
 
-      {/* Wide grid: kind tags. Medium: one icon per kind. Narrow: one dot per item (filled = done). */}
+      {/* Wide grid: kind tags. Medium: one icon per kind. Narrow: one dot per item. All three show the
+          state the legend explains: filled = done, dashed = to do, red outline = late. */}
       <span className="hidden min-w-0 flex-col gap-0.5 @3xl:flex">
         {groups.slice(0, 2).map((group) => {
           const kind = activityKindOf(group.kind);
           return (
-            <span key={group.kind} className={`truncate rounded-[7px] px-1.5 py-px text-xs font-medium ${isSelected ? 'bg-on-primary/15 text-on-primary' : toneOf(kind)}`}>
+            <span key={`${group.kind}-${group.state}`} className={`truncate rounded-[7px] border px-1.5 text-xs font-medium ${stateTone(group.state, kind, isSelected)}`}>
               {kind.label}{group.count > 1 ? ` ×${group.count}` : ''}
             </span>
           );
@@ -327,7 +373,7 @@ function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
             const kind = activityKindOf(group.kind);
             const Icon = kind.icon;
             return (
-              <span key={group.kind} className={`flex h-5 w-5 items-center justify-center rounded-[6px] ${isSelected ? 'bg-on-primary/15 text-on-primary' : toneOf(kind)}`}>
+              <span key={`${group.kind}-${group.state}`} className={`flex h-5 w-5 items-center justify-center rounded-[6px] border ${stateTone(group.state, kind, isSelected)}`}>
                 <Icon size={12} />
               </span>
             );
@@ -337,15 +383,8 @@ function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
       )}
       {count > 0 && (
         <span className="mt-auto flex flex-wrap justify-center gap-0.5 @md:hidden" aria-hidden="true">
-          {Array.from({ length: Math.min(count, 4) }, (_, index) => (
-            <span
-              key={index}
-              className={`h-1.5 w-1.5 rounded-full ${
-                index < doneCount
-                  ? isSelected ? 'bg-on-primary' : 'bg-accent'
-                  : isSelected ? 'border border-on-primary' : 'border border-muted'
-              }`}
-            />
+          {dots.map((item, index) => (
+            <span key={index} className={`h-1.5 w-1.5 rounded-full ${dotTone(item.state, isSelected)}`} />
           ))}
         </span>
       )}
@@ -353,17 +392,35 @@ function DayCell({ iso, info, inMonth, isToday, isSelected, onSelect }) {
   );
 }
 
-function DayDetail({ iso, today, info, loading }) {
+/** The day lifted into ExpandPanel. ←/→ (or the arrow buttons) move to the day before/after. */
+function DayDetail({ iso, today, info, loading, onStep }) {
   const tasks = info?.tasks || [];
   const milestones = info?.milestones || [];
   const entries = info?.entries || [];
   const nothing = !tasks.length && !milestones.length && !entries.length;
 
   return (
-    <Card className="flex flex-col gap-4 p-4 sm:p-5" aria-labelledby="calendar-day-title">
-      <div>
-        <span className="text-sm font-medium text-accent">{relativeDayLabel(iso, today)}</span>
-        <h2 id="calendar-day-title" className="m-0 font-display text-lg font-bold">{dayLong.format(parseDay(iso))}</h2>
+    <div
+      className="flex flex-col gap-4 p-6 sm:p-7"
+      onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'ArrowLeft') { event.preventDefault(); onStep(-1); }
+        if (event.key === 'ArrowRight') { event.preventDefault(); onStep(1); }
+      }}
+    >
+      <div className="flex items-center gap-3 pr-14">
+        <div className="min-w-0 flex-1">
+          <span className="text-sm font-medium text-accent">{relativeDayLabel(iso, today)}</span>
+          <h2 className="m-0 font-display text-[22px] font-bold">{dayLong.format(parseDay(iso))}</h2>
+        </div>
+        <div className="flex shrink-0 gap-1.5">
+          <button type="button" onClick={() => onStep(-1)} aria-label="วันก่อนหน้า" title="วันก่อนหน้า (←)" className={dayStepButton}>
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => onStep(1)} aria-label="วันถัดไป" title="วันถัดไป (→)" className={dayStepButton}>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <DayWeather iso={iso} today={today} log={info?.weather} forecast={info?.forecast} loading={loading} />
@@ -393,7 +450,7 @@ function DayDetail({ iso, today, info, loading }) {
           <Link to={`/activities?date=${iso}`} className={buttonClass.secondary}>ไปหน้ากิจกรรม</Link>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -525,37 +582,34 @@ function MoneyTile({ label, value, className = '' }) {
   );
 }
 
+/** The month at a glance, as one row of tiles above the grid. */
 function MonthSummary({ month, summary, loading }) {
   const name = monthOnly.format(parseDay(monthStart(month)));
   const decimals = { maximumFractionDigits: 1 };
-  const rows = [
-    ['งานที่ทำแล้ว', `${summary.done} จาก ${summary.total} งาน`, summary.missed ? `ค้าง ${summary.missed}` : null],
-    ['เก็บเกี่ยว', `${summary.harvests} ครั้ง`],
-    ['ให้ปุ๋ย / พ่นยา', `${summary.inputs} ครั้ง`],
-    ['วันฝนตก', summary.weatherDays ? `${summary.rainDays} วัน · ${summary.rainTotal.toLocaleString('th-TH', decimals)} มม.` : 'ไม่มีบันทึก'],
-    ['อุณหภูมิเฉลี่ย', summary.avgMax === null ? 'ไม่มีบันทึก' : `${round(summary.avgMax)}° / ${round(summary.avgMin)}°`],
+  const tiles = [
+    ['งานที่ทำแล้ว', `${summary.done} / ${summary.total}`, summary.missed ? `ค้าง ${summary.missed} งาน` : 'งาน'],
+    ['เก็บเกี่ยว', summary.harvests, 'ครั้ง'],
+    ['ให้ปุ๋ย / พ่นยา', summary.inputs, 'ครั้ง'],
+    ['วันฝนตก', summary.weatherDays ? summary.rainDays : '–', summary.weatherDays ? `วัน · ${summary.rainTotal.toLocaleString('th-TH', decimals)} มม.` : 'ไม่มีบันทึก'],
+    ['อุณหภูมิเฉลี่ย', summary.avgMax === null ? '–' : `${round(summary.avgMax)}° / ${round(summary.avgMin)}°`, summary.avgMax === null ? 'ไม่มีบันทึก' : 'สูงสุด / ต่ำสุด'],
+    ['รายรับ', summary.moneyMasked ? MASKED_NUMBER : formatMoney(summary.income), 'บาท', 'text-accent'],
+    ['รายจ่าย', summary.moneyMasked ? MASKED_NUMBER : formatMoney(summary.expense), 'บาท'],
   ];
   return (
     <Card className="flex flex-col gap-3 p-4 sm:p-5" aria-labelledby="calendar-month-title">
-      <h2 id="calendar-month-title" className="m-0 font-display text-lg font-bold">สรุปเดือน{name}</h2>
-      <dl className={`m-0 flex flex-col divide-y divide-line transition-opacity ${loading ? 'opacity-60' : ''}`}>
-        {rows.map(([label, value, note]) => (
-          <div key={label} className="flex items-baseline justify-between gap-3 py-2 first:pt-0">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="m-0 text-right text-sm font-semibold">
-              {value}
-              {note && <span className="ml-1.5 text-low">· {note}</span>}
-            </dd>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="calendar-month-title" className="m-0 font-display text-lg font-bold">สรุปเดือน{name}</h2>
+        <span className="text-xs text-muted">มีบันทึกอากาศ {summary.weatherDays} จาก {summary.monthDays} วัน · รายการเงิน {summary.entryCount} รายการ</span>
+      </div>
+      <dl className={`m-0 grid grid-cols-2 gap-2 transition-opacity sm:grid-cols-4 xl:grid-cols-7 ${loading ? 'opacity-60' : ''}`}>
+        {tiles.map(([label, value, note, tone = '']) => (
+          <div key={label} className="flex min-w-0 flex-col gap-0.5 rounded-tile bg-track/60 px-3 py-2.5">
+            <dt className="truncate text-xs text-muted">{label}</dt>
+            <dd className={`m-0 truncate font-display text-xl font-bold ${tone}`}>{value}</dd>
+            <dd className={`m-0 truncate text-xs ${label === 'งานที่ทำแล้ว' && summary.missed ? 'font-semibold text-low' : 'text-muted'}`}>{note}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid grid-cols-2 gap-2">
-        <MoneyTile label="รายรับ" value={summary.moneyMasked ? MASKED_NUMBER : formatMoney(summary.income)} className="text-accent" />
-        <MoneyTile label="รายจ่าย" value={summary.moneyMasked ? MASKED_NUMBER : formatMoney(summary.expense)} />
-      </div>
-      <p className="m-0 text-xs text-muted">
-        มีบันทึกอากาศ {summary.weatherDays} จาก {summary.monthDays} วัน · รายการเงิน {summary.entryCount} รายการ
-      </p>
     </Card>
   );
 }

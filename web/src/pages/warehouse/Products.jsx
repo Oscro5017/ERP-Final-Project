@@ -408,13 +408,13 @@ function Products() {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan="7" className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan="7" className="px-4 py-8 text-center text-muted">
                     กำลังโหลดข้อมูล...
                   </td>
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan="7" className="px-4 py-10 text-center text-muted">
                     ไม่พบรายการ
                   </td>
                 </tr>
@@ -422,7 +422,7 @@ function Products() {
                 products.map((item) => {
                   const status = getStockStatus(item);
                   return (
-                    <tr key={item.id} className="border-t border-line transition-colors hover:bg-track/40">
+                    <tr key={item.id} data-focus={`products-${item.id}`} className="border-t border-line transition-colors hover:bg-track/40">
                       <td className="px-5 py-2.5">
                         <div className="flex flex-wrap items-center gap-2.5">
                           <span aria-hidden="true" className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-tile ${item.category === 'vegetable' ? 'bg-green-1 text-accent' : 'bg-sand text-sand-ink'}`}>
@@ -436,25 +436,25 @@ function Products() {
                             <span className="font-semibold">{item.name}</span>
                           )}
                           {item.decrypt_failed && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                            <span className="rounded-full bg-warn px-2 py-0.5 text-xs font-medium text-warn-ink">
                               ถอดรหัสไม่สำเร็จ
                             </span>
                           )}
                           {item.is_active === false && (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+                            <span className="rounded-full bg-track px-2 py-0.5 text-xs font-medium text-muted">
                               ปิดใช้งาน
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">
+                      <td className="px-4 py-3 text-ink">
                         {CATEGORY_LABELS[item.category] || item.category}
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{item.unit}</td>
+                      <td className="px-4 py-3 text-ink">{item.unit}</td>
                       <td className={`px-4 py-3 text-right font-display text-base font-bold ${item.is_negative ? 'text-low' : ''}`}>
                         {formatQuantity(item.on_hand)}
                       </td>
-                      <td className="px-4 py-3 text-right text-slate-600">
+                      <td className="px-4 py-3 text-right text-muted">
                         {formatQuantity(item.reorder_point)}
                       </td>
                       <td className="px-4 py-3">
@@ -503,7 +503,7 @@ function Products() {
         </div>
 
         {(canGoPrev || canGoNext) && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
+          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-muted">
             <span>
               แสดง {total === 0 ? 0 : offset + 1} - {Math.min(offset + PAGE_LIMIT, total)} จาก {total}
             </span>
@@ -512,7 +512,7 @@ function Products() {
                 type="button"
                 disabled={!canGoPrev}
                 onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
-                className="border px-3 text-xs font-medium transition hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.compact}
               >
                 ก่อนหน้า
               </button>
@@ -520,7 +520,7 @@ function Products() {
                 type="button"
                 disabled={!canGoNext}
                 onClick={() => setOffset((prev) => prev + PAGE_LIMIT)}
-                className="border px-3 text-xs font-medium transition hover:bg-slate-50 disabled:opacity-40 rounded-full min-h-9 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.compact}
               >
                 ถัดไป
               </button>
@@ -542,7 +542,7 @@ function Products() {
           )}
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">ประเภท</label>
+            <label className="mb-1 block text-sm font-medium text-ink">ประเภท</label>
             <select
               value={productForm.category}
               onChange={(event) => setProductForm((prev) => ({ ...prev, category: event.target.value }))}
@@ -557,16 +557,16 @@ function Products() {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">ชื่อ</label>
+            <label className="mb-1 block text-sm font-medium text-ink">ชื่อ</label>
             {editingProduct?.is_masked ? (
               <div className="space-y-1">
                 <input
                   type="text"
                   value={editingProduct.name}
                   disabled
-                  className="w-full border bg-slate-50 font-mono text-sm min-h-12 border-line shadow-sunken outline-none text-muted rounded-input px-4 focus:border-accent"
+                  className="w-full border bg-track/40 font-mono text-sm min-h-12 border-line shadow-sunken outline-none text-muted rounded-input px-4 focus:border-accent"
                 />
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-muted">
                   ข้อมูลชื่อถูกเข้ารหัส จึงไม่สามารถแก้ไขชื่อในสิทธิ์นี้ได้
                 </p>
               </div>
@@ -585,7 +585,7 @@ function Products() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">หน่วยนับ</label>
+              <label className="mb-1 block text-sm font-medium text-ink">หน่วยนับ</label>
               <input
                 type="text"
                 required
@@ -598,7 +598,7 @@ function Products() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">จุดสั่งซื้อ</label>
+              <label className="mb-1 block text-sm font-medium text-ink">จุดสั่งซื้อ</label>
               <input
                 type="number"
                 min="0"
@@ -611,12 +611,12 @@ function Products() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
               checked={productForm.is_active}
               onChange={(event) => setProductForm((prev) => ({ ...prev, is_active: event.target.checked }))}
-              className="h-4 w-4 rounded border-slate-300 text-farm-700"
+              className=""
             />
             เปิดใช้งานรายการ
           </label>
@@ -625,14 +625,14 @@ function Products() {
             <button
               type="button"
               onClick={closeProductModal}
-              className="border px-5 text-sm font-medium transition hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+              className={buttonClass.secondary}
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={isSavingProduct}
-              className="px-5 text-sm font-semibold transition disabled:opacity-60 rounded-full min-h-11 inline-flex items-center justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
+              className={buttonClass.primary}
             >
               {isSavingProduct ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>
@@ -647,22 +647,22 @@ function Products() {
       >
         {adjustingProduct && (
           <form onSubmit={handleAdjustSubmit} className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+            <div className="rounded-tile border border-line bg-track/40 p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">รายการ</span>
+                <span className="text-muted">รายการ</span>
                 <span
                   className={
                     adjustingProduct.is_masked
-                      ? 'font-mono text-slate-400 break-all'
-                      : 'font-semibold text-slate-800'
+                      ? 'font-mono text-muted break-all'
+                      : 'font-semibold text-ink'
                   }
                 >
                   {adjustingProduct.name}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="text-slate-500">คงเหลือในระบบ</span>
-                <span className="font-semibold text-slate-800">
+                <span className="text-muted">คงเหลือในระบบ</span>
+                <span className="font-semibold text-ink">
                   {formatQuantity(adjustingProduct.on_hand)} {adjustingProduct.unit}
                 </span>
               </div>
@@ -676,7 +676,7 @@ function Products() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">จำนวนที่นับได้จริง</label>
+                <label className="mb-1 block text-sm font-medium text-ink">จำนวนที่นับได้จริง</label>
                 <input
                   type="number"
                   min="0"
@@ -688,7 +688,7 @@ function Products() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">หน่วย</label>
+                <label className="mb-1 block text-sm font-medium text-ink">หน่วย</label>
                 <input
                   type="text"
                   maxLength={80}
@@ -701,16 +701,16 @@ function Products() {
             </div>
 
             {adjustDiff !== null && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 ผลต่างจากยอดเดิม:{' '}
-                <span className={adjustDiff < 0 ? 'font-semibold text-rose-600' : 'font-semibold text-farm-700'}>
+                <span className={adjustDiff < 0 ? 'font-semibold text-low' : 'font-semibold text-accent'}>
                   {adjustDiff > 0 ? `+${formatQuantity(adjustDiff)}` : formatQuantity(adjustDiff)} {adjustingProduct.unit}
                 </span>
               </p>
             )}
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">วันเวลาที่ตรวจนับ (ไม่บังคับ)</label>
+              <label className="mb-1 block text-sm font-medium text-ink">วันเวลาที่ตรวจนับ (ไม่บังคับ)</label>
               <input
                 type="datetime-local"
                 value={adjustForm.occurred_at}
@@ -720,7 +720,7 @@ function Products() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">หมายเหตุ (ไม่บังคับ)</label>
+              <label className="mb-1 block text-sm font-medium text-ink">หมายเหตุ (ไม่บังคับ)</label>
               <textarea
                 rows={2}
                 maxLength={500}
@@ -735,14 +735,14 @@ function Products() {
               <button
                 type="button"
                 onClick={closeAdjustModal}
-                className="border px-5 text-sm font-medium transition hover:bg-slate-50 rounded-full min-h-11 inline-flex items-center justify-center border-line bg-surface text-ink shadow-raised"
+                className={buttonClass.secondary}
               >
                 ยกเลิก
               </button>
               <button
                 type="submit"
                 disabled={isSavingAdjust}
-                className="inline-flex items-center gap-1.5 px-5 text-sm font-semibold transition disabled:opacity-60 rounded-full min-h-11 justify-center bg-primary text-on-primary shadow-raised hover:brightness-110"
+                className={buttonClass.primary}
               >
                 <Scale size={15} />
                 {isSavingAdjust ? 'กำลังบันทึก...' : 'ยืนยันปรับยอด'}

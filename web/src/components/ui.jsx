@@ -40,6 +40,17 @@ export const buttonClass = {
   primary: `${buttonBase} bg-primary text-on-primary shadow-raised hover:brightness-110`,
   secondary: `${buttonBase} border border-line bg-surface text-ink shadow-raised hover:bg-track`,
   pill: `${buttonBase} bg-pill text-pill-ink shadow-raised hover:brightness-105`,
+  note: `${buttonBase} bg-note-chip text-note-chip-ink shadow-raised hover:brightness-110`,
+  /** Secondary button that warns: same shape as secondary, `low` ink, for cancel/void/delete. */
+  danger: `${buttonBase} border border-line bg-surface text-low shadow-raised hover:bg-low/10`,
+  /** Smaller secondary for actions inside table rows and list cards (40px high). */
+  compact: 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink shadow-raised transition-colors duration-150 hover:bg-track disabled:cursor-not-allowed disabled:opacity-55',
+  /** Compact primary: the one main action of a list card (e.g. ส่งของ on an order). */
+  compactPrimary: 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-semibold text-on-primary shadow-raised transition-[filter] duration-150 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55',
+  /** Compact and warning, for void/delete inside rows. */
+  compactDanger: 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-low shadow-raised transition-colors duration-150 hover:bg-low/10 disabled:cursor-not-allowed disabled:opacity-55',
+  /** Round icon-only button (40px); give it an aria-label. */
+  icon: 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-track hover:text-ink disabled:cursor-not-allowed disabled:opacity-55',
   ghost: `${buttonBase} border border-[var(--ghost-border)] bg-transparent text-insight-ink hover:bg-insight-ink/10`,
 };
 

@@ -45,6 +45,10 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
     loadForecast();
   }, []);
 
+  // Round the axis out to whole 5° steps around the week's temperatures, so the lines use the height.
+  const temps = forecast.flatMap((day) => [day.temp_min, day.temp_max]).filter(Number.isFinite);
+  const tempRange = temps.length ? { min: Math.floor((Math.min(...temps) - 1) / 5) * 5, max: Math.ceil((Math.max(...temps) + 1) / 5) * 5 } : undefined;
+
   const chartData = {
     labels: forecast.map((day) => formatThaiWeekdayDate(day.date)),
     datasets: [
@@ -70,7 +74,7 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <WeatherHero forecast={forecast} loading={loading} error={error} onRetry={loadForecast} className="rise-in" />
+        <WeatherHero forecast={forecast} loading={loading} error={error} onRetry={loadForecast} showStrip={false} className="rise-in" />
 
         <Card className="rise-in flex flex-col py-2" style={{ animationDelay: '45ms' }}>
           {forecast.length === 0 ? (
@@ -114,8 +118,8 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
               <LegendDot color="var(--wx-partly-ink)">ต่ำสุด</LegendDot>
             </div>
           </div>
-          <div className="h-52">
-            <LineChart data={chartData} beginAtZero={false} />
+          <div className="h-60">
+            <LineChart data={chartData} beginAtZero={false} yRange={tempRange} />
           </div>
         </Card>
       )}
