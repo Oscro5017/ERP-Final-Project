@@ -54,7 +54,7 @@ cd web && npm test                                # unit test ของเว็
 |---|---|---|
 | แบบเสนอโครงงาน | [docs/srs/proposal.pdf](docs/srs/proposal.pdf) | ส่งแล้ว 29 พ.ย. 2569 |
 | SRS และ RTM | [docs/srs/SRS-T13.pdf](docs/srs/SRS-T13.pdf) · [.docx](docs/srs/SRS-T13.docx) (RTM อยู่ในหัวข้อ 7) | 1.0 · 6 ธ.ค. 2569 · tag `srs-v1.0` |
-| เอกสารออกแบบ | `docs/design/` · API spec [docs/api/openapi.json](docs/api/openapi.json) | ยังไม่มี SDD ส่ง 15 ธ.ค. 2569 |
+| เอกสารออกแบบ | `docs/design/` · API spec [docs/design/openapi.yaml](docs/design/openapi.yaml) | ยังไม่มี SDD ส่ง 15 ธ.ค. 2569 |
 | นโยบายการเข้ารหัสและปิดบังข้อมูล | [docs/MASKING_POLICY.md](docs/MASKING_POLICY.md) | ใช้งานอยู่ |
 | V&V Profile | [docs/vv/00-vv-profile.md](docs/vv/00-vv-profile.md) | แม่แบบ 1.2 · 6 ธ.ค. 2569 |
 | ใบงานครั้งที่ 1 | [docs/vv/01-case-analysis.pdf](docs/vv/01-case-analysis.pdf) | ส่งแล้ว 29 พ.ย. 2569 |

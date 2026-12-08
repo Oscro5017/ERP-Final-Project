@@ -1,0 +1,7118 @@
+openapi: 3.1.0
+info:
+  title: Organic Farm ERP API
+  version: 0.1.0
+paths:
+  /auth/login:
+    post:
+      tags:
+      - auth
+      summary: Login
+      operationId: login_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tables:
+    get:
+      tags:
+      - reference
+      summary: List Tables
+      operationId: list_tables_tables_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TableResponse'
+                type: array
+                title: Response List Tables Tables Get
+      security:
+      - HTTPBearer: []
+  /tables/board:
+    get:
+      tags:
+      - reference
+      summary: Table Board
+      description: 'Every table: what grows on it, how many plants, its stage, and the room left.'
+      operationId: table_board_tables_board_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TableBoardResponse'
+                type: array
+                title: Response Table Board Tables Board Get
+      security:
+      - HTTPBearer: []
+  /tables/{table_id}:
+    patch:
+      tags:
+      - reference
+      summary: Update Table
+      operationId: update_table_tables__table_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: table_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Table Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /batches:
+    get:
+      tags:
+      - reference
+      summary: List Batches
+      operationId: list_batches_batches_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/BatchResponse'
+                type: array
+                title: Response List Batches Batches Get
+      security:
+      - HTTPBearer: []
+  /crop-types:
+    get:
+      tags:
+      - reference
+      summary: List Crop Types
+      operationId: list_crop_types_crop_types_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CropTypeResponse'
+                type: array
+                title: Response List Crop Types Crop Types Get
+      security:
+      - HTTPBearer: []
+  /crop-types/{crop_type_id}/product-mapping:
+    patch:
+      tags:
+      - reference
+      summary: Update Crop Type Product Mapping
+      operationId: update_crop_type_product_mapping_crop_types__crop_type_id__product_mapping_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: crop_type_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Crop Type Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropTypeProductMappingUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropTypeResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /crop-types/{crop_type_id}:
+    patch:
+      tags:
+      - reference
+      summary: Update Crop Type
+      description: Stage lengths and the seed item; cycles still growing follow the new lengths.
+      operationId: update_crop_type_crop_types__crop_type_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: crop_type_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Crop Type Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropTypeUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropTypeResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /crop-cycles:
+    get:
+      tags:
+      - crop cycles
+      summary: List Cycles
+      operationId: list_cycles_crop_cycles_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CropCycleResponse'
+                type: array
+                title: Response List Cycles Crop Cycles Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - crop cycles
+      summary: Create Cycle
+      operationId: create_cycle_crop_cycles_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropCycleCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropCycleResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /crop-cycles/{cycle_id}:
+    patch:
+      tags:
+      - crop cycles
+      summary: Update Cycle
+      operationId: update_cycle_crop_cycles__cycle_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropCycleUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropCycleResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - crop cycles
+      summary: Delete Cycle
+      operationId: delete_cycle_crop_cycles__cycle_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /crop-cycles/{cycle_id}/status:
+    post:
+      tags:
+      - crop cycles
+      summary: Change Cycle Status
+      description: Move a cycle to a stage straight from a list, with only what that stage needs.
+      operationId: change_cycle_status_crop_cycles__cycle_id__status_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropCycleStatusChange'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropCycleResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /crop-cycles/{cycle_id}/harvests:
+    get:
+      tags:
+      - crop cycles
+      summary: List Harvests
+      operationId: list_harvests_crop_cycles__cycle_id__harvests_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HarvestEntryResponse'
+                title: Response List Harvests Crop Cycles  Cycle Id  Harvests Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - crop cycles
+      summary: Add Harvest
+      operationId: add_harvest_crop_cycles__cycle_id__harvests_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HarvestEntryCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropCycleResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /crop-cycles/harvests/{entry_id}:
+    delete:
+      tags:
+      - crop cycles
+      summary: Remove Harvest
+      operationId: remove_harvest_crop_cycles_harvests__entry_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: entry_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Entry Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /crop-cycles/{cycle_id}/status-log:
+    get:
+      tags:
+      - crop cycles
+      summary: List Cycle Status Log
+      operationId: list_cycle_status_log_crop_cycles__cycle_id__status_log_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CropCycleStatusLogResponse'
+                title: Response List Cycle Status Log Crop Cycles  Cycle Id  Status Log Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /crop-cycles/{cycle_id}/changes:
+    get:
+      tags:
+      - crop cycles
+      summary: List Cycle Changes
+      operationId: list_cycle_changes_crop_cycles__cycle_id__changes_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeNoteResponse'
+                title: Response List Cycle Changes Crop Cycles  Cycle Id  Changes Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /dashboard/summary:
+    get:
+      tags:
+      - dashboard
+      summary: Dashboard Summary
+      operationId: dashboard_summary_dashboard_summary_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /customers:
+    get:
+      tags:
+      - customers
+      summary: List Customers
+      operationId: list_customers_customers_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 160
+          - type: 'null'
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerResponse'
+                title: Response List Customers Customers Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - customers
+      summary: Create Customer
+      operationId: create_customer_customers_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /customers/{customer_id}:
+    patch:
+      tags:
+      - customers
+      summary: Update Customer
+      operationId: update_customer_customers__customer_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Customer Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - customers
+      summary: Delete Customer
+      operationId: delete_customer_customers__customer_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Customer Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /finance/entries:
+    post:
+      tags:
+      - finance
+      summary: Create Manual Entry
+      operationId: create_manual_entry_finance_entries_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceEntryCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceEntryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - finance
+      summary: List Entries
+      operationId: list_entries_finance_entries_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: To
+      - name: direction
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Direction
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      - name: crop_cycle_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Crop Cycle Id
+      - name: customer_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Customer Id
+      - name: supplier_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Supplier Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceEntryListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /finance/entries/{entry_id}:
+    patch:
+      tags:
+      - finance
+      summary: Update Manual Entry
+      operationId: update_manual_entry_finance_entries__entry_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: entry_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Entry Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceEntryUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceEntryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /finance/entries/{entry_id}/void:
+    post:
+      tags:
+      - finance
+      summary: Void Entry
+      operationId: void_entry_finance_entries__entry_id__void_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: entry_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Entry Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceEntryVoidRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceEntryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /finance/summary:
+    get:
+      tags:
+      - finance
+      summary: Finance Summary
+      operationId: finance_summary_finance_summary_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: From
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: To
+      - name: group_by
+        in: query
+        required: false
+        schema:
+          type: string
+          default: none
+          title: Group By
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /finance/cycles/{cycle_id}/pnl:
+    get:
+      tags:
+      - finance
+      summary: Cycle Profit And Loss
+      operationId: cycle_profit_and_loss_finance_cycles__cycle_id__pnl_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: cycle_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Cycle Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /finance/prices:
+    get:
+      tags:
+      - finance
+      summary: Price Trends
+      operationId: price_trends_finance_prices_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: From
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: To
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Product Id
+      - name: group_by
+        in: query
+        required: false
+        schema:
+          type: string
+          default: month
+          title: Group By
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /finance/customers/revenue:
+    get:
+      tags:
+      - finance
+      summary: Customer Revenue
+      operationId: customer_revenue_finance_customers_revenue_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: From
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: To
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /freshness/lots:
+    get:
+      tags:
+      - freshness
+      summary: List Lots
+      operationId: list_lots_freshness_lots_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Product Id
+      - name: include_empty
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Empty
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FreshnessOverviewResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /freshness/products/{product_id}:
+    put:
+      tags:
+      - freshness
+      summary: Set Shelf Life
+      operationId: set_shelf_life_freshness_products__product_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Product Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShelfLifeUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShelfLifeResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - freshness
+      summary: Remove Shelf Life
+      operationId: remove_shelf_life_freshness_products__product_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Product Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /freshness/products/{product_id}/lots/{lot_key}/expiry:
+    put:
+      tags:
+      - freshness
+      summary: Set Lot Expiry
+      operationId: set_lot_expiry_freshness_products__product_id__lots__lot_key__expiry_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Product Id
+      - name: lot_key
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Lot Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LotExpiryUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FreshnessOverviewResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /freshness/waste:
+    get:
+      tags:
+      - freshness
+      summary: List Waste
+      operationId: list_waste_freshness_waste_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockWasteListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - freshness
+      summary: Create Waste
+      operationId: create_waste_freshness_waste_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockWasteCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockWasteResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /freshness/waste/{waste_id}/void:
+    post:
+      tags:
+      - freshness
+      summary: Void Waste
+      operationId: void_waste_freshness_waste__waste_id__void_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: waste_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Waste Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockWasteResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /insights:
+    get:
+      tags:
+      - insights
+      summary: List Insights
+      operationId: list_insights_insights_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Kind
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /insights/{insight_id}:
+    get:
+      tags:
+      - insights
+      summary: Get Insight
+      operationId: get_insight_insights__insight_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: insight_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Insight Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsightResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /insights/{insight_id}/status:
+    patch:
+      tags:
+      - insights
+      summary: Update Insight Status
+      operationId: update_insight_status_insights__insight_id__status_patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: insight_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Insight Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InsightStatusUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsightResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /activities:
+    get:
+      tags:
+      - activities
+      summary: List Activities
+      operationId: list_activities_activities_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Kind
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: To
+      - name: cycle_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Cycle Id
+      - name: table_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Table Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityResponse'
+                title: Response List Activities Activities Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - activities
+      summary: Create Activity
+      operationId: create_activity_activities_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /activities/{activity_id}:
+    get:
+      tags:
+      - activities
+      summary: Get Activity
+      operationId: get_activity_activities__activity_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: activity_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Activity Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - activities
+      summary: Update Activity
+      operationId: update_activity_activities__activity_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: activity_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Activity Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - activities
+      summary: Remove Activity
+      operationId: remove_activity_activities__activity_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: activity_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Activity Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /activities/{activity_id}/status:
+    post:
+      tags:
+      - activities
+      summary: Change Activity Status
+      operationId: change_activity_status_activities__activity_id__status_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: activity_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Activity Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityStatusChange'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /activities/{activity_id}/changes:
+    get:
+      tags:
+      - activities
+      summary: List Activity Changes
+      operationId: list_activity_changes_activities__activity_id__changes_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: activity_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Activity Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeNoteResponse'
+                title: Response List Activity Changes Activities  Activity Id  Changes Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /input-catalog/suggestions:
+    get:
+      tags:
+      - activities
+      summary: Get Input Catalog Suggestions
+      operationId: get_input_catalog_suggestions_input_catalog_suggestions_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 20
+          minimum: 1
+          default: 10
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputCatalogSuggestionsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /notifications:
+    get:
+      tags:
+      - notifications
+      summary: List Notifications
+      operationId: list_notifications_notifications_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: unread
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Unread
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationResponse'
+                title: Response List Notifications Notifications Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /notifications/{notification_id}/read:
+    post:
+      tags:
+      - notifications
+      summary: Mark Read
+      operationId: mark_read_notifications__notification_id__read_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: notification_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Notification Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /notifications/read-all:
+    post:
+      tags:
+      - notifications
+      summary: Mark All Read
+      operationId: mark_all_read_notifications_read_all_post
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+  /push-devices:
+    post:
+      tags:
+      - notifications
+      summary: Add Push Device
+      description: The phone app sends its Firebase token after login.
+      operationId: add_push_device_push_devices_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceRegister'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /push-devices/remove:
+    post:
+      tags:
+      - notifications
+      summary: Remove Push Device
+      description: Called on logout so the phone stops receiving pushes.
+      operationId: remove_push_device_push_devices_remove_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceRegister'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /preferences/automation:
+    get:
+      tags:
+      - preferences
+      summary: List Automation
+      operationId: list_automation_preferences_automation_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response List Automation Preferences Automation Get
+      security:
+      - HTTPBearer: []
+  /preferences/automation/{key}:
+    put:
+      tags:
+      - preferences
+      summary: Set Automation
+      operationId: set_automation_preferences_automation__key__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          enum:
+          - order_planting
+          - planting_cycles
+          - cycle_tasks
+          - harvest_stock
+          - order_fill
+          - outbound_finance
+          - inbound_finance
+          - order_close
+          - seed_stock
+          - auto_stage
+          type: string
+          title: Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomationPreferenceUpdate'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - preferences
+      summary: Clear Automation
+      operationId: clear_automation_preferences_automation__key__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          enum:
+          - order_planting
+          - planting_cycles
+          - cycle_tasks
+          - harvest_stock
+          - order_fill
+          - outbound_finance
+          - inbound_finance
+          - order_close
+          - seed_stock
+          - auto_stage
+          type: string
+          title: Key
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /products:
+    get:
+      tags:
+      - products
+      summary: List Products
+      operationId: list_products_products_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 160
+          - type: 'null'
+          title: Q
+      - name: include_inactive
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Inactive
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - products
+      summary: Create Product
+      operationId: create_product_products_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /products/{product_id}:
+    patch:
+      tags:
+      - products
+      summary: Update Product
+      operationId: update_product_products__product_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Product Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - products
+      summary: Delete Product
+      operationId: delete_product_products__product_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Product Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /products/{product_id}/movements:
+    get:
+      tags:
+      - products
+      summary: List Product Movements
+      operationId: list_product_movements_products__product_id__movements_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Product Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductMovementResponse'
+                title: Response List Product Movements Products  Product Id  Movements Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /products/{product_id}/adjustments:
+    post:
+      tags:
+      - products
+      summary: Adjust Product
+      operationId: adjust_product_products__product_id__adjustments_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Product Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductAdjustmentCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sales-orders:
+    get:
+      tags:
+      - sales orders
+      summary: List Orders
+      operationId: list_orders_sales_orders_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(open|delivered|cancelled)$
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrderListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - sales orders
+      summary: Create Order
+      operationId: create_order_sales_orders_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesOrderCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrderResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sales-orders/{order_id}:
+    get:
+      tags:
+      - sales orders
+      summary: Get Order
+      operationId: get_order_sales_orders__order_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrderResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - sales orders
+      summary: Update Order
+      operationId: update_order_sales_orders__order_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesOrderUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrderResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sales-orders/{order_id}/close:
+    post:
+      tags:
+      - sales orders
+      summary: Close Order
+      operationId: close_order_sales_orders__order_id__close_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesOrderClose'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrderResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sales-orders/{order_id}/deliver:
+    post:
+      tags:
+      - sales orders
+      summary: Deliver Order
+      operationId: deliver_order_sales_orders__order_id__deliver_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesOrderDeliver'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrderDeliverResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sales-orders/lines/{line_id}/planting:
+    get:
+      tags:
+      - sales orders
+      summary: Get Planting
+      operationId: get_planting_sales_orders_lines__line_id__planting_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: line_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Line Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlantingProposalResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - sales orders
+      summary: Create Planting
+      operationId: create_planting_sales_orders_lines__line_id__planting_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: line_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Line Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlantingCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlantingCreateResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /suppliers:
+    get:
+      tags:
+      - suppliers
+      summary: List Suppliers
+      operationId: list_suppliers_suppliers_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 160
+          - type: 'null'
+          title: Q
+      - name: include_inactive
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Inactive
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - suppliers
+      summary: Create Supplier
+      operationId: create_supplier_suppliers_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /suppliers/{supplier_id}:
+    get:
+      tags:
+      - suppliers
+      summary: Get Supplier
+      operationId: get_supplier_suppliers__supplier_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: supplier_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Supplier Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - suppliers
+      summary: Update Supplier
+      operationId: update_supplier_suppliers__supplier_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: supplier_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Supplier Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - suppliers
+      summary: Delete Supplier
+      operationId: delete_supplier_suppliers__supplier_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: supplier_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Supplier Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /stock/balances:
+    get:
+      tags:
+      - stock
+      summary: Stock Balances
+      operationId: stock_balances_stock_balances_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Product Id
+      - name: as_of
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: As Of
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 200
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockBalanceListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /stock/movements:
+    get:
+      tags:
+      - stock
+      summary: Stock Movements
+      operationId: stock_movements_stock_movements_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Product Id
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: To
+      - name: movement_type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Movement Type
+      - name: source_type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Type
+      - name: source_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Source Id
+      - name: include_void
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Void
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /trade/inbound:
+    post:
+      tags:
+      - trade documents
+      summary: Post Inbound
+      operationId: post_inbound_trade_inbound_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboundDocumentCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDocumentResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /trade/outbound:
+    post:
+      tags:
+      - trade documents
+      summary: Post Outbound
+      operationId: post_outbound_trade_outbound_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboundDocumentCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDocumentResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /trade/documents:
+    get:
+      tags:
+      - trade documents
+      summary: List Documents
+      operationId: list_documents_trade_documents_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Doc Type
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: To
+      - name: supplier_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Supplier Id
+      - name: customer_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Customer Id
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Product Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - name: sales_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Sales Only
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDocumentListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /trade/last-prices:
+    get:
+      tags:
+      - trade documents
+      summary: List Last Prices
+      operationId: list_last_prices_trade_last_prices_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: doc_type
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(inbound|outbound)$
+          default: outbound
+          title: Doc Type
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LastPriceResponse'
+                title: Response List Last Prices Trade Last Prices Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /trade/documents/{document_id}/finance:
+    post:
+      tags:
+      - trade documents
+      summary: Record Document Finance
+      operationId: record_document_finance_trade_documents__document_id__finance_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Document Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDocumentResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /trade/documents/{document_id}:
+    get:
+      tags:
+      - trade documents
+      summary: Get Document
+      operationId: get_document_trade_documents__document_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Document Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDocumentResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - trade documents
+      summary: Update Document
+      operationId: update_document_trade_documents__document_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Document Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockDocumentUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDocumentResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /trade/documents/{document_id}/void:
+    post:
+      tags:
+      - trade documents
+      summary: Void Document
+      operationId: void_document_trade_documents__document_id__void_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Document Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockDocumentVoidRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDocumentResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tasks:
+    get:
+      tags:
+      - tasks
+      summary: List Tasks
+      operationId: list_tasks_tasks_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: To
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskResponse'
+                title: Response List Tasks Tasks Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - tasks
+      summary: Create Task
+      operationId: create_task_tasks_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tasks/{task_id}:
+    patch:
+      tags:
+      - tasks
+      summary: Update Task
+      operationId: update_task_tasks__task_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - tasks
+      summary: Delete Task
+      operationId: delete_task_tasks__task_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /weather/forecast:
+    get:
+      tags:
+      - weather
+      summary: Weather Forecast
+      operationId: weather_forecast_weather_forecast_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 14
+          minimum: 5
+          default: 7
+          title: Days
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeatherForecastDay'
+                title: Response Weather Forecast Weather Forecast Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /weather/history:
+    get:
+      tags:
+      - weather
+      summary: Weather History
+      operationId: weather_history_weather_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: To
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeatherLogResponse'
+                title: Response Weather History Weather History Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /weather/sync-yesterday:
+    post:
+      tags:
+      - weather
+      summary: Sync Weather
+      operationId: sync_weather_weather_sync_yesterday_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherSyncResponse'
+      security:
+      - HTTPBearer: []
+  /sensors/readings:
+    post:
+      tags:
+      - sensors
+      summary: Receive Sensor Readings
+      operationId: receive_sensor_readings_sensors_readings_post
+      parameters:
+      - name: x-device-token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Device-Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorReadingsCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorReadingsAccepted'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - sensors
+      summary: List Sensor Readings
+      operationId: list_sensor_readings_sensors_readings_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sensor_type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sensor Type
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: To
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SensorReadingResponse'
+                title: Response List Sensor Readings Sensors Readings Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ActivityCreate:
+      properties:
+        kind:
+          type: string
+          enum:
+          - fertilize
+          - spray
+          - cleanup
+          - general
+          title: Kind
+          default: general
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Title
+        status:
+          type: string
+          enum:
+          - pending
+          - in_progress
+          - done
+          title: Status
+          default: done
+        planned_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Planned Date
+        done_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Done On
+        cycle_ids:
+          items:
+            type: integer
+          type: array
+          title: Cycle Ids
+        table_ids:
+          items:
+            type: integer
+          type: array
+          title: Table Ids
+        shares:
+          items:
+            $ref: '#/components/schemas/ActivityShareInput'
+          type: array
+          title: Shares
+        items:
+          items:
+            $ref: '#/components/schemas/ActivityItemInput'
+          type: array
+          title: Items
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        remind:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Remind
+        labor_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Labor Cost
+        worker_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Worker Count
+        extra_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Extra Cost
+      type: object
+      title: ActivityCreate
+    ActivityItemInput:
+      properties:
+        item_name:
+          type: string
+          maxLength: 140
+          minLength: 1
+          title: Item Name
+        quantity:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+        unit:
+          type: string
+          maxLength: 80
+          title: Unit
+          default: ''
+        product_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Product Id
+      type: object
+      required:
+      - item_name
+      - quantity
+      title: ActivityItemInput
+    ActivityItemResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        item_name:
+          type: string
+          title: Item Name
+        quantity:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: string
+          - type: 'null'
+          title: Quantity
+        unit:
+          type: string
+          title: Unit
+        product_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Product Id
+      type: object
+      required:
+      - id
+      - item_name
+      - quantity
+      - unit
+      title: ActivityItemResponse
+    ActivityResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        kind:
+          type: string
+          title: Kind
+        title:
+          type: string
+          title: Title
+        status:
+          type: string
+          title: Status
+        source:
+          type: string
+          title: Source
+        planned_date:
+          type: string
+          format: date
+          title: Planned Date
+        started_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Started On
+        done_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Done On
+        remind:
+          type: boolean
+          title: Remind
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        labor_cost:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: string
+          - type: 'null'
+          title: Labor Cost
+        worker_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Worker Count
+        extra_cost:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: string
+          - type: 'null'
+          title: Extra Cost
+        targets:
+          items:
+            $ref: '#/components/schemas/ActivityTargetResponse'
+          type: array
+          title: Targets
+        items:
+          items:
+            $ref: '#/components/schemas/ActivityItemResponse'
+          type: array
+          title: Items
+        order_line_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Order Line Id
+        planting_ready:
+          type: boolean
+          title: Planting Ready
+          default: false
+        stock_alert_product_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Stock Alert Product Id
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+        is_masked:
+          type: boolean
+          title: Is Masked
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - kind
+      - title
+      - status
+      - source
+      - planned_date
+      - remind
+      - targets
+      - items
+      - is_masked
+      - created_at
+      title: ActivityResponse
+    ActivityShareInput:
+      properties:
+        crop_cycle_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Crop Cycle Id
+        share:
+          type: number
+          maximum: 1.0
+          exclusiveMinimum: 0.0
+          title: Share
+      type: object
+      required:
+      - crop_cycle_id
+      - share
+      title: ActivityShareInput
+    ActivityStatusChange:
+      properties:
+        status:
+          type: string
+          enum:
+          - pending
+          - in_progress
+          - done
+          title: Status
+        on_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: On Date
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Reason
+      type: object
+      required:
+      - status
+      title: ActivityStatusChange
+    ActivityTargetResponse:
+      properties:
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Crop Cycle Id
+        table_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Table Id
+        table_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Table Number
+        cycle_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cycle Code
+        crop_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Crop Name
+        share:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Share
+        share_is_manual:
+          type: boolean
+          title: Share Is Manual
+          default: false
+      type: object
+      title: ActivityTargetResponse
+    ActivityUpdate:
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Title
+        planned_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Planned Date
+        done_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Done On
+        cycle_ids:
+          anyOf:
+          - items:
+              type: integer
+            type: array
+          - type: 'null'
+          title: Cycle Ids
+        table_ids:
+          anyOf:
+          - items:
+              type: integer
+            type: array
+          - type: 'null'
+          title: Table Ids
+        shares:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ActivityShareInput'
+            type: array
+          - type: 'null'
+          title: Shares
+        items:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ActivityItemInput'
+            type: array
+          - type: 'null'
+          title: Items
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        remind:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Remind
+        labor_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Labor Cost
+        worker_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Worker Count
+        extra_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Extra Cost
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Reason
+      type: object
+      title: ActivityUpdate
+    AutomationPreferenceUpdate:
+      properties:
+        mode:
+          type: string
+          enum:
+          - auto
+          - manual
+          title: Mode
+      type: object
+      required:
+      - mode
+      title: AutomationPreferenceUpdate
+    BatchResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        batch_number:
+          type: integer
+          title: Batch Number
+        start_date:
+          type: string
+          format: date
+          title: Start Date
+        week_offset:
+          type: integer
+          title: Week Offset
+      type: object
+      required:
+      - id
+      - batch_number
+      - start_date
+      - week_offset
+      title: BatchResponse
+    ChangeNoteResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        field:
+          type: string
+          title: Field
+        old_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Old Value
+        new_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: New Value
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        auto_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Auto Note
+        user_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: User Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - id
+      - field
+      - created_at
+      - is_masked
+      title: ChangeNoteResponse
+    CropCycleCreate:
+      properties:
+        table_id:
+          type: integer
+          title: Table Id
+        batch_id:
+          type: integer
+          title: Batch Id
+        crop_type_id:
+          type: integer
+          title: Crop Type Id
+        nursery_start:
+          type: string
+          format: date
+          title: Nursery Start
+        transplant_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Transplant Date
+        harvest_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Harvest Date
+        harvest_quantity_kg:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Harvest Quantity Kg
+        status:
+          $ref: '#/components/schemas/CycleStatus'
+          default: nursery
+        seed_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Seed Count
+        plant_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Plant Count
+        expected_transplant_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Transplant On
+        expected_ready_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Ready On
+        create_tasks:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Create Tasks
+        record_harvest_stock:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Record Harvest Stock
+        deduct_seeds:
+          type: boolean
+          title: Deduct Seeds
+          default: true
+      type: object
+      required:
+      - table_id
+      - batch_id
+      - crop_type_id
+      - nursery_start
+      title: CropCycleCreate
+    CropCycleResponse:
+      properties:
+        table_id:
+          type: integer
+          title: Table Id
+        batch_id:
+          type: integer
+          title: Batch Id
+        crop_type_id:
+          type: integer
+          title: Crop Type Id
+        nursery_start:
+          type: string
+          format: date
+          title: Nursery Start
+        transplant_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Transplant Date
+        harvest_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Harvest Date
+        harvest_quantity_kg:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Harvest Quantity Kg
+        status:
+          $ref: '#/components/schemas/CycleStatus'
+          default: nursery
+        seed_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Seed Count
+        plant_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Plant Count
+        expected_transplant_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Transplant On
+        expected_ready_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Ready On
+        id:
+          type: integer
+          title: Id
+        cycle_code:
+          type: string
+          title: Cycle Code
+        table:
+          $ref: '#/components/schemas/TableResponse'
+        batch:
+          $ref: '#/components/schemas/BatchResponse'
+        crop_type:
+          $ref: '#/components/schemas/CropTypeResponse'
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - table_id
+      - batch_id
+      - crop_type_id
+      - nursery_start
+      - id
+      - cycle_code
+      - table
+      - batch
+      - crop_type
+      title: CropCycleResponse
+    CropCycleStatusChange:
+      properties:
+        status:
+          $ref: '#/components/schemas/CycleStatus'
+        on_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: On Date
+        plant_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Plant Count
+        quantity_kg:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Quantity Kg
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Reason
+      type: object
+      required:
+      - status
+      title: CropCycleStatusChange
+      description: Change the stage from a list in one step, giving only what that stage needs.
+    CropCycleStatusLogResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        cycle_id:
+          type: integer
+          title: Cycle Id
+        from_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Status
+        to_status:
+          type: string
+          title: To Status
+        changed_at:
+          type: string
+          format: date-time
+          title: Changed At
+      type: object
+      required:
+      - id
+      - cycle_id
+      - to_status
+      - changed_at
+      title: CropCycleStatusLogResponse
+    CropCycleUpdate:
+      properties:
+        create_tasks:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Create Tasks
+        record_harvest_stock:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Record Harvest Stock
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/CycleStatus'
+          - type: 'null'
+        nursery_start:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Nursery Start
+        transplant_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Transplant Date
+        harvest_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Harvest Date
+        harvest_quantity_kg:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Harvest Quantity Kg
+        seed_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Seed Count
+        plant_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Plant Count
+        expected_transplant_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Transplant On
+        expected_ready_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Ready On
+        deduct_seeds:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Deduct Seeds
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Reason
+      type: object
+      title: CropCycleUpdate
+    CropTypeProductMappingUpdate:
+      properties:
+        product_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Product Id
+      additionalProperties: false
+      type: object
+      title: CropTypeProductMappingUpdate
+    CropTypeResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        nursery_days:
+          type: integer
+          title: Nursery Days
+        growth_days:
+          type: integer
+          title: Growth Days
+        product_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Product Id
+        seed_product_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Seed Product Id
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - id
+      - name
+      - nursery_days
+      - growth_days
+      title: CropTypeResponse
+    CropTypeUpdate:
+      properties:
+        nursery_days:
+          anyOf:
+          - type: integer
+            maximum: 365.0
+            minimum: 0.0
+          - type: 'null'
+          title: Nursery Days
+        growth_days:
+          anyOf:
+          - type: integer
+            maximum: 365.0
+            minimum: 0.0
+          - type: 'null'
+          title: Growth Days
+        seed_product_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Seed Product Id
+      additionalProperties: false
+      type: object
+      title: CropTypeUpdate
+    CustomerCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 160
+          minLength: 1
+          title: Name
+        contact:
+          type: string
+          maxLength: 160
+          title: Contact
+          default: ''
+        area:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Area
+      type: object
+      required:
+      - name
+      title: CustomerCreate
+    CustomerResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        contact:
+          type: string
+          title: Contact
+        area:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Area
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - id
+      - name
+      - contact
+      - is_masked
+      title: CustomerResponse
+    CustomerUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Name
+        contact:
+          anyOf:
+          - type: string
+            maxLength: 160
+          - type: 'null'
+          title: Contact
+        area:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Area
+      additionalProperties: false
+      type: object
+      title: CustomerUpdate
+    CycleStatus:
+      type: string
+      enum:
+      - nursery
+      - bushed
+      - ready_to_harvest
+      - harvesting
+      - harvested
+      title: CycleStatus
+    FinanceEntryCreate:
+      properties:
+        entry_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Entry Date
+        direction:
+          type: string
+          enum:
+          - income
+          - expense
+          title: Direction
+        category:
+          type: string
+          enum:
+          - sale
+          - purchase
+          - labor
+          - utilities
+          - equipment
+          - transport
+          - other
+          title: Category
+        amount:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Amount
+        description:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Description
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Crop Cycle Id
+        customer_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Customer Id
+        supplier_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Supplier Id
+      type: object
+      required:
+      - direction
+      - category
+      - amount
+      title: FinanceEntryCreate
+    FinanceEntryListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/FinanceEntryResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: FinanceEntryListResponse
+    FinanceEntryResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        entry_date:
+          type: string
+          format: date
+          title: Entry Date
+        direction:
+          type: string
+          enum:
+          - income
+          - expense
+          title: Direction
+        category:
+          type: string
+          title: Category
+        amount:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: string
+          title: Amount
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        source_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Type
+        source_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Id
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Crop Cycle Id
+        customer_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Customer Id
+        supplier_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Supplier Id
+        is_auto:
+          type: boolean
+          title: Is Auto
+        status:
+          type: string
+          enum:
+          - posted
+          - void
+          title: Status
+        void_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Void Reason
+        voided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Voided At
+        is_masked:
+          type: boolean
+          title: Is Masked
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - entry_date
+      - direction
+      - category
+      - amount
+      - is_auto
+      - status
+      - is_masked
+      - created_at
+      - updated_at
+      title: FinanceEntryResponse
+    FinanceEntryUpdate:
+      properties:
+        entry_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Entry Date
+        category:
+          anyOf:
+          - type: string
+            enum:
+            - sale
+            - purchase
+            - labor
+            - utilities
+            - equipment
+            - transport
+            - other
+          - type: 'null'
+          title: Category
+        amount:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Amount
+        description:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Description
+      additionalProperties: false
+      type: object
+      title: FinanceEntryUpdate
+    FinanceEntryVoidRequest:
+      properties:
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Reason
+      type: object
+      title: FinanceEntryVoidRequest
+    FreshLotResponse:
+      properties:
+        lot_key:
+          type: string
+          title: Lot Key
+        product_id:
+          type: integer
+          title: Product Id
+        product_name:
+          type: string
+          title: Product Name
+        unit:
+          type: string
+          title: Unit
+        cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Cycle Id
+        received_on:
+          type: string
+          format: date
+          title: Received On
+        expires_on:
+          type: string
+          format: date
+          title: Expires On
+        days_left:
+          type: integer
+          title: Days Left
+        received_quantity:
+          type: number
+          title: Received Quantity
+        remaining_quantity:
+          type: number
+          title: Remaining Quantity
+        wasted_quantity:
+          type: number
+          title: Wasted Quantity
+        expiry_overridden:
+          type: boolean
+          title: Expiry Overridden
+        status:
+          type: string
+          enum:
+          - fresh
+          - expiring
+          - expired
+          - empty
+          title: Status
+      type: object
+      required:
+      - lot_key
+      - product_id
+      - product_name
+      - unit
+      - cycle_id
+      - received_on
+      - expires_on
+      - days_left
+      - received_quantity
+      - remaining_quantity
+      - wasted_quantity
+      - expiry_overridden
+      - status
+      title: FreshLotResponse
+    FreshProductResponse:
+      properties:
+        product_id:
+          type: integer
+          title: Product Id
+        product_name:
+          type: string
+          title: Product Name
+        unit:
+          type: string
+          title: Unit
+        shelf_life_days:
+          type: integer
+          title: Shelf Life Days
+        warn_days:
+          type: integer
+          title: Warn Days
+        uncovered_quantity:
+          type: number
+          title: Uncovered Quantity
+      type: object
+      required:
+      - product_id
+      - product_name
+      - unit
+      - shelf_life_days
+      - warn_days
+      - uncovered_quantity
+      title: FreshProductResponse
+    FreshnessOverviewResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/FreshLotResponse'
+          type: array
+          title: Items
+        products:
+          items:
+            $ref: '#/components/schemas/FreshProductResponse'
+          type: array
+          title: Products
+        expired:
+          type: integer
+          title: Expired
+        expiring:
+          type: integer
+          title: Expiring
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - items
+      - products
+      - expired
+      - expiring
+      - is_masked
+      title: FreshnessOverviewResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HarvestEntryCreate:
+      properties:
+        harvested_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Harvested On
+        quantity_kg:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Quantity Kg
+        final:
+          type: boolean
+          title: Final
+          default: false
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Reason
+      type: object
+      required:
+      - quantity_kg
+      title: HarvestEntryCreate
+    HarvestEntryResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        crop_cycle_id:
+          type: integer
+          title: Crop Cycle Id
+        activity_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Activity Id
+        harvested_on:
+          type: string
+          format: date
+          title: Harvested On
+        quantity_kg:
+          type: number
+          title: Quantity Kg
+        voided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Voided At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - crop_cycle_id
+      - harvested_on
+      - quantity_kg
+      - created_at
+      title: HarvestEntryResponse
+    InboundDocumentCreate:
+      properties:
+        record_finance:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Record Finance
+        doc_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Doc Date
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Crop Cycle Id
+        reference_no:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Reference No
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        lines:
+          items:
+            $ref: '#/components/schemas/StockDocumentLineCreate'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Lines
+        supplier_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Supplier Id
+        doc_type:
+          type: string
+          const: inbound
+          title: Doc Type
+          default: inbound
+      additionalProperties: false
+      type: object
+      required:
+      - lines
+      title: InboundDocumentCreate
+    InputCatalogSuggestionResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        item_name:
+          type: string
+          title: Item Name
+        last_unit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Unit
+        last_category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Category
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+        use_count:
+          type: integer
+          title: Use Count
+        product_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Product Id
+      type: object
+      required:
+      - id
+      - item_name
+      - use_count
+      title: InputCatalogSuggestionResponse
+    InputCatalogSuggestionsResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        items:
+          items:
+            $ref: '#/components/schemas/InputCatalogSuggestionResponse'
+          type: array
+          title: Items
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - items
+      - is_masked
+      title: InputCatalogSuggestionsResponse
+    InsightResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        kind:
+          type: string
+          enum:
+          - insight
+          - recommendation
+          - alert
+          title: Kind
+        source:
+          type: string
+          enum:
+          - rule
+          - model
+          - manual
+          title: Source
+        title:
+          type: string
+          title: Title
+        body:
+          type: string
+          title: Body
+        severity:
+          type: string
+          title: Severity
+        valid_from:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid From
+        valid_until:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid Until
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Crop Cycle Id
+        task_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Task Id
+        status:
+          type: string
+          enum:
+          - new
+          - seen
+          - dismissed
+          - done
+          title: Status
+        is_masked:
+          type: boolean
+          title: Is Masked
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - kind
+      - source
+      - title
+      - body
+      - severity
+      - status
+      - is_masked
+      - created_at
+      - updated_at
+      title: InsightResponse
+    InsightStatusUpdate:
+      properties:
+        status:
+          type: string
+          enum:
+          - new
+          - seen
+          - dismissed
+          - done
+          title: Status
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      title: InsightStatusUpdate
+    LastPriceResponse:
+      properties:
+        product_id:
+          type: integer
+          title: Product Id
+        unit:
+          type: string
+          title: Unit
+        unit_price:
+          type: string
+          pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Unit Price
+      type: object
+      required:
+      - product_id
+      - unit
+      - unit_price
+      title: LastPriceResponse
+    LoginRequest:
+      properties:
+        username:
+          type: string
+          title: Username
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+      - username
+      - password
+      title: LoginRequest
+    LotExpiryUpdate:
+      properties:
+        expires_on:
+          type: string
+          format: date
+          title: Expires On
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: \S
+          title: Reason
+      type: object
+      required:
+      - expires_on
+      - reason
+      title: LotExpiryUpdate
+    NotificationResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        kind:
+          type: string
+          title: Kind
+        title:
+          type: string
+          title: Title
+        body:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Body
+        activity_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Activity Id
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Crop Cycle Id
+        product_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Product Id
+        scheduled_for:
+          type: string
+          format: date-time
+          title: Scheduled For
+        sent_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Sent At
+        read_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Read At
+        push_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Push Error
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - id
+      - kind
+      - title
+      - scheduled_for
+      - is_masked
+      title: NotificationResponse
+    OutboundDocumentCreate:
+      properties:
+        record_finance:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Record Finance
+        doc_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Doc Date
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Crop Cycle Id
+        reference_no:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Reference No
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        lines:
+          items:
+            $ref: '#/components/schemas/StockDocumentLineCreate'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Lines
+        customer_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Customer Id
+        purpose:
+          anyOf:
+          - type: string
+            enum:
+            - sale
+            - other
+          - type: 'null'
+          title: Purpose
+        doc_type:
+          type: string
+          const: outbound
+          title: Doc Type
+          default: outbound
+      additionalProperties: false
+      type: object
+      required:
+      - lines
+      title: OutboundDocumentCreate
+    PlantingCreate:
+      properties:
+        table_ids:
+          items:
+            type: integer
+          type: array
+          maxItems: 49
+          minItems: 1
+          title: Table Ids
+        nursery_start:
+          type: string
+          format: date
+          title: Nursery Start
+        create_tasks:
+          type: boolean
+          title: Create Tasks
+          default: true
+      type: object
+      required:
+      - table_ids
+      - nursery_start
+      title: PlantingCreate
+    PlantingCreateResponse:
+      properties:
+        cycle_ids:
+          items:
+            type: integer
+          type: array
+          title: Cycle Ids
+      type: object
+      required:
+      - cycle_ids
+      title: PlantingCreateResponse
+    PlantingProposalResponse:
+      properties:
+        line_id:
+          type: integer
+          title: Line Id
+        order_no:
+          type: string
+          title: Order No
+        crop_name:
+          type: string
+          title: Crop Name
+        quantity:
+          type: number
+          title: Quantity
+        unit:
+          type: string
+          title: Unit
+        to_plant:
+          type: number
+          title: To Plant
+        delivery_date:
+          type: string
+          format: date
+          title: Delivery Date
+        nursery_start:
+          type: string
+          format: date
+          title: Nursery Start
+        expected_ready_date:
+          type: string
+          format: date
+          title: Expected Ready Date
+        is_late:
+          type: boolean
+          title: Is Late
+        tables_needed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Tables Needed
+        plants_needed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plants Needed
+        free_tables:
+          items:
+            $ref: '#/components/schemas/TableResponse'
+          type: array
+          title: Free Tables
+        suggested_table_ids:
+          items:
+            type: integer
+          type: array
+          title: Suggested Table Ids
+        can_create:
+          type: boolean
+          title: Can Create
+      type: object
+      required:
+      - line_id
+      - order_no
+      - crop_name
+      - quantity
+      - unit
+      - to_plant
+      - delivery_date
+      - nursery_start
+      - expected_ready_date
+      - is_late
+      - tables_needed
+      - free_tables
+      - suggested_table_ids
+      - can_create
+      title: PlantingProposalResponse
+    ProductAdjustmentCreate:
+      properties:
+        counted_quantity:
+          type: number
+          minimum: 0.0
+          title: Counted Quantity
+        unit:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Unit
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        occurred_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Occurred At
+      type: object
+      required:
+      - counted_quantity
+      title: ProductAdjustmentCreate
+    ProductCreate:
+      properties:
+        category:
+          type: string
+          title: Category
+        name:
+          type: string
+          maxLength: 160
+          minLength: 1
+          title: Name
+        unit:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Unit
+        reorder_point:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Reorder Point
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+      type: object
+      required:
+      - category
+      - name
+      - unit
+      title: ProductCreate
+    ProductListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: ProductListResponse
+    ProductMovementResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        product_id:
+          type: integer
+          title: Product Id
+        quantity_delta:
+          type: number
+          title: Quantity Delta
+        movement_type:
+          type: string
+          title: Movement Type
+        source_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Type
+        source_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Id
+        source_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Label
+        occurred_at:
+          type: string
+          format: date-time
+          title: Occurred At
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        voided:
+          type: boolean
+          title: Voided
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - id
+      - product_id
+      - quantity_delta
+      - movement_type
+      - source_type
+      - source_id
+      - occurred_at
+      - note
+      - voided
+      - created_at
+      - updated_at
+      - is_masked
+      title: ProductMovementResponse
+    ProductResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        category:
+          type: string
+          title: Category
+        name:
+          type: string
+          title: Name
+        unit:
+          type: string
+          title: Unit
+        reorder_point:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Reorder Point
+        on_hand:
+          type: number
+          title: On Hand
+        is_low:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Low
+        is_negative:
+          type: boolean
+          title: Is Negative
+        is_active:
+          type: boolean
+          title: Is Active
+        is_masked:
+          type: boolean
+          title: Is Masked
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - category
+      - name
+      - unit
+      - reorder_point
+      - on_hand
+      - is_low
+      - is_negative
+      - is_active
+      - is_masked
+      - created_at
+      - updated_at
+      title: ProductResponse
+    ProductUpdate:
+      properties:
+        category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+        name:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Name
+        unit:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Unit
+        reorder_point:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Reorder Point
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+      type: object
+      title: ProductUpdate
+    PushDeviceRegister:
+      properties:
+        token:
+          type: string
+          maxLength: 4096
+          minLength: 20
+          title: Token
+      type: object
+      required:
+      - token
+      title: PushDeviceRegister
+    Role:
+      type: string
+      enum:
+      - owner
+      - developer
+      title: Role
+    SalesOrderClose:
+      properties:
+        status:
+          type: string
+          enum:
+          - delivered
+          - cancelled
+          title: Status
+      type: object
+      required:
+      - status
+      title: SalesOrderClose
+    SalesOrderCreate:
+      properties:
+        customer_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Customer Id
+        order_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Order Date
+        safety_days:
+          type: integer
+          maximum: 60.0
+          minimum: 0.0
+          title: Safety Days
+          default: 0
+        delivery_location:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Delivery Location
+        note:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Note
+        auto_planting:
+          type: boolean
+          title: Auto Planting
+          default: true
+        lines:
+          items:
+            $ref: '#/components/schemas/SalesOrderLineInput'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Lines
+      type: object
+      required:
+      - customer_id
+      - lines
+      title: SalesOrderCreate
+    SalesOrderDeliver:
+      properties:
+        doc_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Doc Date
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        record_finance:
+          type: boolean
+          title: Record Finance
+          default: true
+        close_when_complete:
+          type: boolean
+          title: Close When Complete
+          default: true
+        lines:
+          items:
+            $ref: '#/components/schemas/SalesOrderDeliverLine'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Lines
+      type: object
+      required:
+      - lines
+      title: SalesOrderDeliver
+    SalesOrderDeliverLine:
+      properties:
+        line_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Line Id
+        quantity:
+          anyOf:
+          - type: number
+            maximum: 1000000.0
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+        unit_price:
+          anyOf:
+          - type: number
+            maximum: 99999999.99
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Unit Price
+        use_order_price:
+          type: boolean
+          title: Use Order Price
+          default: false
+      type: object
+      required:
+      - line_id
+      - quantity
+      title: SalesOrderDeliverLine
+    SalesOrderDeliverResponse:
+      properties:
+        order:
+          $ref: '#/components/schemas/SalesOrderResponse'
+        document_id:
+          type: integer
+          title: Document Id
+        doc_no:
+          type: string
+          title: Doc No
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - order
+      - document_id
+      - doc_no
+      - warnings
+      title: SalesOrderDeliverResponse
+    SalesOrderLineInput:
+      properties:
+        product_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Product Id
+        quantity:
+          anyOf:
+          - type: number
+            maximum: 1000000.0
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+        unit:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Unit
+        delivery_date:
+          type: string
+          format: date
+          title: Delivery Date
+        unit_price:
+          anyOf:
+          - type: number
+            maximum: 99999999.99
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Unit Price
+      type: object
+      required:
+      - product_id
+      - quantity
+      - delivery_date
+      title: SalesOrderLineInput
+    SalesOrderLineResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        product_id:
+          type: integer
+          title: Product Id
+        product_name:
+          type: string
+          title: Product Name
+        crop_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Crop Name
+        quantity:
+          type: number
+          title: Quantity
+        unit:
+          type: string
+          title: Unit
+        delivery_date:
+          type: string
+          format: date
+          title: Delivery Date
+        latest_sow_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Latest Sow Date
+        planting_status:
+          type: string
+          enum:
+          - unmapped
+          - not_required
+          - waiting
+          - late
+          - ready
+          - planted
+          - covered
+          - manual
+          - delivered
+          title: Planting Status
+        delivered_quantity:
+          type: number
+          title: Delivered Quantity
+        unit_price:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: string
+          - type: 'null'
+          title: Unit Price
+        has_price:
+          type: boolean
+          title: Has Price
+        planting_ready:
+          type: boolean
+          title: Planting Ready
+        from_stock:
+          type: number
+          title: From Stock
+        from_growing:
+          type: number
+          title: From Growing
+        to_plant:
+          type: number
+          title: To Plant
+        planting_task_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Planting Task Id
+        tables_needed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Tables Needed
+        cycle_ids:
+          items:
+            type: integer
+          type: array
+          title: Cycle Ids
+      type: object
+      required:
+      - id
+      - product_id
+      - product_name
+      - crop_name
+      - quantity
+      - unit
+      - delivery_date
+      - latest_sow_date
+      - planting_status
+      - delivered_quantity
+      - unit_price
+      - has_price
+      - planting_ready
+      - from_stock
+      - from_growing
+      - to_plant
+      - planting_task_id
+      - tables_needed
+      - cycle_ids
+      title: SalesOrderLineResponse
+    SalesOrderLineUpdate:
+      properties:
+        product_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Product Id
+        quantity:
+          anyOf:
+          - type: number
+            maximum: 1000000.0
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+        unit:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Unit
+        delivery_date:
+          type: string
+          format: date
+          title: Delivery Date
+        unit_price:
+          anyOf:
+          - type: number
+            maximum: 99999999.99
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Unit Price
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Id
+      type: object
+      required:
+      - product_id
+      - quantity
+      - delivery_date
+      title: SalesOrderLineUpdate
+    SalesOrderListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SalesOrderResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: SalesOrderListResponse
+    SalesOrderResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        order_no:
+          type: string
+          title: Order No
+        customer_id:
+          type: integer
+          title: Customer Id
+        customer_name:
+          type: string
+          title: Customer Name
+        order_date:
+          type: string
+          format: date
+          title: Order Date
+        safety_days:
+          type: integer
+          title: Safety Days
+        delivery_location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Delivery Location
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        status:
+          type: string
+          title: Status
+        auto_planting:
+          type: boolean
+          title: Auto Planting
+        lines:
+          items:
+            $ref: '#/components/schemas/SalesOrderLineResponse'
+          type: array
+          title: Lines
+        is_masked:
+          type: boolean
+          title: Is Masked
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - order_no
+      - customer_id
+      - customer_name
+      - order_date
+      - safety_days
+      - delivery_location
+      - note
+      - status
+      - auto_planting
+      - lines
+      - is_masked
+      - decrypt_failed
+      - created_at
+      title: SalesOrderResponse
+    SalesOrderUpdate:
+      properties:
+        customer_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Customer Id
+        safety_days:
+          anyOf:
+          - type: integer
+            maximum: 60.0
+            minimum: 0.0
+          - type: 'null'
+          title: Safety Days
+        delivery_location:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Delivery Location
+        note:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Note
+        auto_planting:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Auto Planting
+        lines:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/SalesOrderLineUpdate'
+            type: array
+            maxItems: 100
+            minItems: 1
+          - type: 'null'
+          title: Lines
+      type: object
+      title: SalesOrderUpdate
+    SensorReadingInput:
+      properties:
+        device_id:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Device Id
+        sensor_type:
+          type: string
+          maxLength: 40
+          minLength: 1
+          title: Sensor Type
+        value:
+          type: number
+          title: Value
+        unit:
+          type: string
+          maxLength: 20
+          minLength: 1
+          title: Unit
+        recorded_at:
+          type: string
+          format: date-time
+          title: Recorded At
+      type: object
+      required:
+      - device_id
+      - sensor_type
+      - value
+      - unit
+      - recorded_at
+      title: SensorReadingInput
+    SensorReadingResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        device_id:
+          type: string
+          title: Device Id
+        sensor_type:
+          type: string
+          title: Sensor Type
+        value:
+          type: number
+          title: Value
+        unit:
+          type: string
+          title: Unit
+        recorded_at:
+          type: string
+          format: date-time
+          title: Recorded At
+        received_at:
+          type: string
+          format: date-time
+          title: Received At
+      type: object
+      required:
+      - id
+      - device_id
+      - sensor_type
+      - value
+      - unit
+      - recorded_at
+      - received_at
+      title: SensorReadingResponse
+    SensorReadingsAccepted:
+      properties:
+        accepted_count:
+          type: integer
+          title: Accepted Count
+        updated_count:
+          type: integer
+          title: Updated Count
+      type: object
+      required:
+      - accepted_count
+      - updated_count
+      title: SensorReadingsAccepted
+    SensorReadingsCreate:
+      properties:
+        readings:
+          items:
+            $ref: '#/components/schemas/SensorReadingInput'
+          type: array
+          maxItems: 1000
+          minItems: 1
+          title: Readings
+      type: object
+      required:
+      - readings
+      title: SensorReadingsCreate
+    ShelfLifeResponse:
+      properties:
+        shelf_life_days:
+          type: integer
+          maximum: 3650.0
+          minimum: 0.0
+          title: Shelf Life Days
+        warn_days:
+          type: integer
+          maximum: 3650.0
+          minimum: 0.0
+          title: Warn Days
+          default: 1
+        product_id:
+          type: integer
+          title: Product Id
+      type: object
+      required:
+      - shelf_life_days
+      - product_id
+      title: ShelfLifeResponse
+    ShelfLifeUpdate:
+      properties:
+        shelf_life_days:
+          type: integer
+          maximum: 3650.0
+          minimum: 0.0
+          title: Shelf Life Days
+        warn_days:
+          type: integer
+          maximum: 3650.0
+          minimum: 0.0
+          title: Warn Days
+          default: 1
+      type: object
+      required:
+      - shelf_life_days
+      title: ShelfLifeUpdate
+    StockBalanceListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/StockBalanceResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: StockBalanceListResponse
+    StockBalanceResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        product_id:
+          type: integer
+          title: Product Id
+        product_name:
+          type: string
+          title: Product Name
+        unit:
+          type: string
+          title: Unit
+        quantity:
+          type: number
+          title: Quantity
+        negative:
+          type: boolean
+          title: Negative
+        as_of:
+          type: string
+          format: date
+          title: As Of
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - product_id
+      - product_name
+      - unit
+      - quantity
+      - negative
+      - as_of
+      - is_masked
+      title: StockBalanceResponse
+    StockDocumentLineCreate:
+      properties:
+        product_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Product Id
+        quantity:
+          anyOf:
+          - type: number
+            maximum: 9999999.999
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+        unit:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Unit
+        unit_price:
+          anyOf:
+          - type: number
+            maximum: 99999999.99
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Unit Price
+        line_amount:
+          anyOf:
+          - type: number
+            maximum: 99999999.99
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Line Amount
+      additionalProperties: false
+      type: object
+      required:
+      - product_id
+      - quantity
+      title: StockDocumentLineCreate
+    StockDocumentLineResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        line_no:
+          type: integer
+          title: Line No
+        product_id:
+          type: integer
+          title: Product Id
+        product_name:
+          type: string
+          title: Product Name
+        quantity:
+          type: number
+          title: Quantity
+        unit:
+          type: string
+          title: Unit
+        unit_price:
+          anyOf:
+          - type: string
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Unit Price
+        line_amount:
+          anyOf:
+          - type: string
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Line Amount
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - id
+      - line_no
+      - product_id
+      - product_name
+      - quantity
+      - unit
+      - is_masked
+      title: StockDocumentLineResponse
+    StockDocumentListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/StockDocumentResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: StockDocumentListResponse
+    StockDocumentResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        doc_no:
+          type: string
+          title: Doc No
+        doc_type:
+          type: string
+          title: Doc Type
+        doc_date:
+          type: string
+          format: date
+          title: Doc Date
+        supplier_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Supplier Id
+        supplier_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Supplier Name
+        customer_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Customer Id
+        customer_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Customer Name
+        crop_cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Crop Cycle Id
+        crop_cycle_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Crop Cycle Label
+        purpose:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Purpose
+        order_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Order Id
+        order_no:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Order No
+        finance_recorded:
+          type: boolean
+          title: Finance Recorded
+          default: false
+        reference_no:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reference No
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        void_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Void Reason
+        total_amount:
+          anyOf:
+          - additionalProperties:
+              anyOf:
+              - type: string
+                pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+              - type: string
+              - type: boolean
+            type: object
+          - type: 'null'
+          title: Total Amount
+        status:
+          type: string
+          title: Status
+        voided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Voided At
+        lines:
+          items:
+            $ref: '#/components/schemas/StockDocumentLineResponse'
+          type: array
+          title: Lines
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+        is_masked:
+          type: boolean
+          title: Is Masked
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - doc_no
+      - doc_type
+      - doc_date
+      - supplier_id
+      - supplier_name
+      - customer_id
+      - customer_name
+      - crop_cycle_id
+      - reference_no
+      - note
+      - void_reason
+      - status
+      - voided_at
+      - lines
+      - is_masked
+      - created_at
+      - updated_at
+      title: StockDocumentResponse
+    StockDocumentUpdate:
+      properties:
+        reference_no:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Reference No
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+      additionalProperties: false
+      type: object
+      title: StockDocumentUpdate
+    StockDocumentVoidRequest:
+      properties:
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Reason
+      additionalProperties: false
+      type: object
+      title: StockDocumentVoidRequest
+    StockMovementListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductMovementResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: StockMovementListResponse
+    StockWasteCreate:
+      properties:
+        product_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Product Id
+        lot_key:
+          type: string
+          maxLength: 40
+          minLength: 1
+          title: Lot Key
+        quantity:
+          anyOf:
+          - type: number
+            maximum: 1000000.0
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+        reason:
+          type: string
+          enum:
+          - expired
+          - spoiled
+          - damaged
+          - pest
+          - other
+          title: Reason
+        note:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - product_id
+      - lot_key
+      - quantity
+      - reason
+      title: StockWasteCreate
+    StockWasteListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/StockWasteResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: StockWasteListResponse
+    StockWasteResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        product_id:
+          type: integer
+          title: Product Id
+        product_name:
+          type: string
+          title: Product Name
+        lot_key:
+          type: string
+          title: Lot Key
+        quantity:
+          type: number
+          title: Quantity
+        unit:
+          type: string
+          title: Unit
+        reason:
+          type: string
+          title: Reason
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        voided:
+          type: boolean
+          title: Voided
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        is_masked:
+          type: boolean
+          title: Is Masked
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+      type: object
+      required:
+      - id
+      - product_id
+      - product_name
+      - lot_key
+      - quantity
+      - unit
+      - reason
+      - note
+      - voided
+      - created_at
+      - is_masked
+      - decrypt_failed
+      title: StockWasteResponse
+    SupplierCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 160
+          minLength: 1
+          title: Name
+        contact:
+          anyOf:
+          - type: string
+            maxLength: 240
+          - type: 'null'
+          title: Contact
+        area:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Area
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      title: SupplierCreate
+    SupplierListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SupplierResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: SupplierListResponse
+    SupplierResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        contact:
+          type: string
+          title: Contact
+        area:
+          type: string
+          title: Area
+        note:
+          type: string
+          title: Note
+        is_active:
+          type: boolean
+          title: Is Active
+        is_masked:
+          type: boolean
+          title: Is Masked
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - name
+      - contact
+      - area
+      - note
+      - is_active
+      - is_masked
+      - created_at
+      - updated_at
+      title: SupplierResponse
+    SupplierUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Name
+        contact:
+          anyOf:
+          - type: string
+            maxLength: 240
+          - type: 'null'
+          title: Contact
+        area:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Area
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+      additionalProperties: false
+      type: object
+      title: SupplierUpdate
+    TableBoardResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        table_number:
+          type: integer
+          title: Table Number
+        capacity_plants:
+          type: integer
+          title: Capacity Plants
+        used_plants:
+          type: integer
+          title: Used Plants
+        free_plants:
+          type: integer
+          title: Free Plants
+        state:
+          type: string
+          title: State
+        cycles:
+          items:
+            $ref: '#/components/schemas/TableCycleResponse'
+          type: array
+          title: Cycles
+      type: object
+      required:
+      - id
+      - table_number
+      - capacity_plants
+      - used_plants
+      - free_plants
+      - state
+      - cycles
+      title: TableBoardResponse
+    TableCycleResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        cycle_code:
+          type: string
+          title: Cycle Code
+        crop_type_id:
+          type: integer
+          title: Crop Type Id
+        crop_name:
+          type: string
+          title: Crop Name
+        status:
+          type: string
+          title: Status
+        plants:
+          type: integer
+          title: Plants
+        plant_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Plant Count
+        nursery_start:
+          type: string
+          format: date
+          title: Nursery Start
+        days_since_sowing:
+          type: integer
+          title: Days Since Sowing
+        expected_ready_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Expected Ready On
+        awaiting_cleanup:
+          type: boolean
+          title: Awaiting Cleanup
+      type: object
+      required:
+      - id
+      - cycle_code
+      - crop_type_id
+      - crop_name
+      - status
+      - plants
+      - nursery_start
+      - days_since_sowing
+      - awaiting_cleanup
+      title: TableCycleResponse
+    TableResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        table_number:
+          type: integer
+          title: Table Number
+        capacity_plants:
+          type: integer
+          title: Capacity Plants
+          default: 200
+        free_plants:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Free Plants
+      type: object
+      required:
+      - id
+      - table_number
+      title: TableResponse
+    TableUpdate:
+      properties:
+        capacity_plants:
+          type: integer
+          maximum: 100000.0
+          exclusiveMinimum: 0.0
+          title: Capacity Plants
+      additionalProperties: false
+      type: object
+      required:
+      - capacity_plants
+      title: TableUpdate
+    TaskCreate:
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Title
+        due_date:
+          type: string
+          format: date
+          title: Due Date
+        cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Cycle Id
+        status:
+          type: string
+          pattern: ^(pending|done)$
+          title: Status
+          default: pending
+        source:
+          type: string
+          pattern: ^(auto|manual)$
+          title: Source
+          default: manual
+        labor_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Labor Cost
+        worker_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Worker Count
+        extra_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Extra Cost
+      type: object
+      required:
+      - title
+      - due_date
+      title: TaskCreate
+    TaskCycleInfo:
+      properties:
+        id:
+          type: integer
+          title: Id
+        cycle_code:
+          type: string
+          title: Cycle Code
+        table_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Table Number
+        crop_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Crop Name
+      type: object
+      required:
+      - id
+      - cycle_code
+      title: TaskCycleInfo
+    TaskResponse:
+      properties:
+        decrypt_failed:
+          type: boolean
+          title: Decrypt Failed
+          default: false
+        id:
+          type: integer
+          title: Id
+        cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Cycle Id
+        title:
+          type: string
+          title: Title
+        due_date:
+          type: string
+          format: date
+          title: Due Date
+        status:
+          type: string
+          title: Status
+        source:
+          type: string
+          title: Source
+        labor_cost:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: string
+          - type: 'null'
+          title: Labor Cost
+        worker_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Worker Count
+        extra_cost:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: string
+          - type: 'null'
+          title: Extra Cost
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        cycle_info:
+          anyOf:
+          - $ref: '#/components/schemas/TaskCycleInfo'
+          - type: 'null'
+        order_line_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Order Line Id
+        planting_ready:
+          type: boolean
+          title: Planting Ready
+          default: false
+        is_masked:
+          type: boolean
+          title: Is Masked
+      type: object
+      required:
+      - id
+      - title
+      - due_date
+      - status
+      - source
+      - created_at
+      - is_masked
+      title: TaskResponse
+    TaskUpdate:
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Title
+        due_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Due Date
+        cycle_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Cycle Id
+        status:
+          anyOf:
+          - type: string
+            pattern: ^(pending|done)$
+          - type: 'null'
+          title: Status
+        source:
+          anyOf:
+          - type: string
+            pattern: ^(auto|manual)$
+          - type: 'null'
+          title: Source
+        labor_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Labor Cost
+        worker_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Worker Count
+        extra_cost:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Extra Cost
+      type: object
+      title: TaskUpdate
+    TokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+        role:
+          $ref: '#/components/schemas/Role'
+      type: object
+      required:
+      - access_token
+      - role
+      title: TokenResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WeatherForecastDay:
+      properties:
+        date:
+          type: string
+          format: date
+          title: Date
+        temp_min:
+          type: number
+          title: Temp Min
+        temp_max:
+          type: number
+          title: Temp Max
+        humidity:
+          type: number
+          title: Humidity
+        rainfall:
+          type: number
+          title: Rainfall
+        condition:
+          type: string
+          title: Condition
+        weather_code:
+          type: integer
+          title: Weather Code
+      type: object
+      required:
+      - date
+      - temp_min
+      - temp_max
+      - humidity
+      - rainfall
+      - condition
+      - weather_code
+      title: WeatherForecastDay
+    WeatherLogResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        log_date:
+          type: string
+          format: date
+          title: Log Date
+        temp_min:
+          type: number
+          title: Temp Min
+        temp_max:
+          type: number
+          title: Temp Max
+        humidity:
+          type: number
+          title: Humidity
+        rainfall:
+          type: number
+          title: Rainfall
+        condition:
+          type: string
+          title: Condition
+        fetched_at:
+          type: string
+          format: date-time
+          title: Fetched At
+        source:
+          type: string
+          title: Source
+          default: open-meteo-model
+      type: object
+      required:
+      - id
+      - log_date
+      - temp_min
+      - temp_max
+      - humidity
+      - rainfall
+      - condition
+      - fetched_at
+      title: WeatherLogResponse
+    WeatherSyncResponse:
+      properties:
+        message:
+          type: string
+          title: Message
+        log:
+          anyOf:
+          - $ref: '#/components/schemas/WeatherLogResponse'
+          - type: 'null'
+      type: object
+      required:
+      - message
+      title: WeatherSyncResponse
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
