@@ -11,6 +11,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 logs/
+.DS_Store
 
 # Local/runtime and generated files
 node_modules/
