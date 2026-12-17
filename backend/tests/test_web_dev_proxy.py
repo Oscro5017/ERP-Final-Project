@@ -43,3 +43,14 @@ def test_refreshing_a_page_that_shares_an_api_path_loads_the_app(tmp_path):
     assert page.status_code == 200 and "text/html" in page.headers["content-type"]
     assert client.get("/insights").status_code == 401
     assert client.get("/stock/unknown").status_code == 404
+
+
+def test_browsers_never_reuse_a_cached_page_as_the_answer_to_an_api_call(tmp_path):
+    # /weather/history is both a page and an endpoint: a stored page would be handed to the fetch for its data.
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>ERP</title>", encoding="utf-8")
+    client = TestClient(create_app(Settings(_env_file=None, encryption_key=TEST_FERNET_KEY, frontend_dir=str(tmp_path))))
+    for path, headers in (("/weather/history", BROWSER), ("/plots", BROWSER), ("/weather", {}), ("/plots", {})):
+        page = client.get(path, headers=headers)
+        assert "text/html" in page.headers["content-type"]
+        assert page.headers.get("cache-control") == "no-store", path

@@ -370,6 +370,12 @@ def create_app(settings=None) -> FastAPI:
         logger.warning("Web app is not built; run `npm run build` in web/ to serve the pages.")
         return api
     index_page = frontend / "index.html"
+
+    def page_response() -> FileResponse:
+        # Some pages share their address with an endpoint (/weather/history). A browser that stored the
+        # page would answer the app's data request with it, so pages are never stored.
+        return FileResponse(index_page, headers={"Cache-Control": "no-store"})
+
     api_sections = api_path_sections(api)
     api.mount("/assets", StaticFiles(directory=frontend / "assets"), name="assets")
 
@@ -378,16 +384,16 @@ def create_app(settings=None) -> FastAPI:
         # A browser opening or refreshing a page asks for HTML, even when the page path matches an API
         # path such as /insights. API calls ask for JSON, so they still reach the endpoints.
         if is_page_request(request.method, request.url.path, request.headers.get("accept", "")):
-            return FileResponse(index_page)
+            return page_response()
         return await call_next(request)
 
     @api.get("/{path:path}", include_in_schema=False)
     def spa_fallback(path: str):
         if path.rstrip("/") == "weather":
-            return FileResponse(index_page)
+            return page_response()
         if path.split("/", 1)[0] in api_sections or "." in path.rsplit("/", 1)[-1]:
             raise HTTPException(status_code=404, detail="Not Found")
-        return FileResponse(index_page)
+        return page_response()
 
     api.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
     return api
