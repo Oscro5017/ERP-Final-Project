@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import (
@@ -187,7 +187,11 @@ def product_coverage(db: Session, product: Product) -> dict[int, Coverage]:
         per_plant = average_yield_per_plant_kg(db, crop_type.id)
         cycles = db.scalars(
             select(CropCycle)
-            .where(CropCycle.crop_type_id == crop_type.id, CropCycle.deleted_at.is_(None))
+            .where(
+                CropCycle.crop_type_id == crop_type.id, CropCycle.deleted_at.is_(None),
+                # A finished cycle only counts for the order line it was planted for.
+                or_(CropCycle.status.in_(_GROWING), CropCycle.id.in_(list(owners))),
+            )
             .order_by(CropCycle.id)
         ).all()
         for cycle in cycles:

@@ -1,6 +1,7 @@
 import math
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from functools import cached_property
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -30,7 +31,7 @@ from .crop_cycle_options import save_cycle_options
 from .crop_production import start_cycle
 from .finance_entries import create_auto_finance_for_document
 from .order_supply import Coverage, average_yield_kg, average_yield_per_plant_kg, delivered_quantity, open_coverage
-from .table_space import free_table_spaces
+from .table_space import TableSpace, free_table_spaces
 from .products_stock import convert_quantity
 from .secure_fields import encrypt_number, encrypt_text, present_number_safe, present_text_safe, safe_decrypt_number
 from .stock_documents import create_stock_document, set_document_purpose
@@ -372,27 +373,50 @@ def _kilograms(quantity: float, unit: str) -> float | None:
         return None
 
 
-def plants_needed(db: Session, quantity: float, unit: str, crop_type: CropType) -> int | None:
+class PlantingFigures:
+    """Free room and past yields, read once and shared by every order line in a request."""
+
+    def __init__(self, db: Session):
+        self._db = db
+        self._per_plant: dict[int, float | None] = {}
+        self._per_cycle: dict[int, float | None] = {}
+
+    @cached_property
+    def free_spaces(self) -> list[TableSpace]:
+        return free_table_spaces(self._db)
+
+    def yield_per_plant(self, crop_type_id: int) -> float | None:
+        if crop_type_id not in self._per_plant:
+            self._per_plant[crop_type_id] = average_yield_per_plant_kg(self._db, crop_type_id)
+        return self._per_plant[crop_type_id]
+
+    def yield_per_cycle(self, crop_type_id: int) -> float | None:
+        if crop_type_id not in self._per_cycle:
+            self._per_cycle[crop_type_id] = average_yield_kg(self._db, crop_type_id)
+        return self._per_cycle[crop_type_id]
+
+
+def plants_needed(figures: PlantingFigures, quantity: float, unit: str, crop_type: CropType) -> int | None:
     """Plants to sow from past yield per plant; None without that history or a mass unit."""
-    per_plant = average_yield_per_plant_kg(db, crop_type.id)
+    per_plant = figures.yield_per_plant(crop_type.id)
     kilograms = _kilograms(quantity, unit) if quantity > 0 else None
     if not per_plant or kilograms is None:
         return None
     return max(1, math.ceil(round(kilograms / per_plant, 6)))
 
 
-def tables_needed(db: Session, quantity: float, unit: str, crop_type: CropType) -> int | None:
+def tables_needed(figures: PlantingFigures, quantity: float, unit: str, crop_type: CropType) -> int | None:
     """Tables to plant: by plants and free room when yield per plant is known, else by past cycles."""
-    plants = plants_needed(db, quantity, unit, crop_type)
+    plants = plants_needed(figures, quantity, unit, crop_type)
     if plants is not None:
         count = 0
-        for space in free_table_spaces(db):
+        for space in figures.free_spaces:
             if plants <= 0:
                 break
             plants -= space.free
             count += 1
         return count + (math.ceil(plants / DEFAULT_TABLE_CAPACITY) if plants > 0 else 0)
-    average = average_yield_kg(db, crop_type.id)
+    average = figures.yield_per_cycle(crop_type.id)
     kilograms = _kilograms(quantity, unit) if quantity > 0 else None
     if not average or kilograms is None:
         return None
@@ -438,9 +462,10 @@ def planting_proposal(db: Session, order: SalesOrder, line: SalesOrderLine) -> d
         raise ValueError("Product is not mapped to a crop type")
     sow_date = today_bangkok()
     to_plant = open_coverage(db).get(line.id, Coverage()).to_plant
-    needed = tables_needed(db, to_plant, line.unit, crop_type)
-    plants = plants_needed(db, to_plant, line.unit, crop_type)
-    spaces = free_table_spaces(db)
+    figures = PlantingFigures(db)
+    needed = tables_needed(figures, to_plant, line.unit, crop_type)
+    plants = plants_needed(figures, to_plant, line.unit, crop_type)
+    spaces = figures.free_spaces
     available = [{"id": space.table.id, "table_number": space.table.table_number,
                   "capacity_plants": space.capacity, "free_plants": space.free} for space in spaces]
     ready_date = sow_date + timedelta(days=crop_type.nursery_days + crop_type.growth_days)
@@ -474,11 +499,12 @@ def create_cycles_for_line(
         raise OrderConflict("Planting task is not completed or crop cycles already exist")
     if len(set(table_ids)) != len(table_ids):
         raise ValueError("Duplicate table")
-    room = {space.table.id: space.free for space in free_table_spaces(db)}
+    figures = PlantingFigures(db)
+    room = {space.table.id: space.free for space in figures.free_spaces}
     if not set(table_ids) <= set(room):
         raise OrderConflict("A selected table is not free")
     to_plant = open_coverage(db).get(line.id, Coverage()).to_plant
-    plants_left = plants_needed(db, to_plant, line.unit, crop_type)
+    plants_left = plants_needed(figures, to_plant, line.unit, crop_type)
     batch = _batch_for(db, nursery_start)
     if batch is None:
         raise ValueError("No batch is available")
@@ -525,14 +551,17 @@ def _planting_status(
 
 def present_orders(db: Session, orders: list[SalesOrder], role) -> list[dict]:
     coverage = open_coverage(db)
-    return [_present_order(db, order, role, coverage) for order in orders]
+    figures = PlantingFigures(db)
+    return [_present_order(db, order, role, coverage, figures) for order in orders]
 
 
 def present_order(db: Session, order: SalesOrder, role) -> dict:
     return present_orders(db, [order], role)[0]
 
 
-def _present_order(db: Session, order: SalesOrder, role, coverage: dict[int, Coverage]) -> dict:
+def _present_order(
+    db: Session, order: SalesOrder, role, coverage: dict[int, Coverage], figures: PlantingFigures
+) -> dict:
     customer = db.get(Customer, order.customer_id)
     name = present_text_safe(customer.name_encrypted, role, table="customers", row_id=customer.id, field="name")
     location = present_text_safe(
@@ -580,7 +609,7 @@ def _present_order(db: Session, order: SalesOrder, role, coverage: dict[int, Cov
             "from_growing": cover.from_growing,
             "to_plant": cover.to_plant,
             "planting_task_id": task.id if task else None,
-            "tables_needed": tables_needed(db, cover.to_plant, line.unit, crop_type) if crop_type and not cycles else None,
+            "tables_needed": tables_needed(figures, cover.to_plant, line.unit, crop_type) if crop_type and not cycles else None,
             "cycle_ids": [cycle.id for cycle in cycles],
         })
     return {

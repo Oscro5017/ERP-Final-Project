@@ -1,11 +1,12 @@
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import TypeAdapter
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
-from ..models import CropCycle, Role, Activity, User
-from ..query_helpers import active_rows, get_active
+from ..models import Activity, ActivityTarget, CropCycle, CropType, Role, Table, User
+from ..query_helpers import active_rows, get_active, one_at_a_time
 from ..schemas import TaskCreate, TaskCycleInfo, TaskResponse, TaskUpdate
 from ..security import get_current_user
 from ..services.secure_fields import encrypt_number, encrypt_text, present_number_safe, present_text_safe, safe_decrypt_text
@@ -14,6 +15,14 @@ from ..services.activities import apply_status, delete_activity, set_targets, sy
 
 # Kept for the current web pages until they move to /activities; writes go through the activity service.
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+
+_TASK_LIST = TypeAdapter(list[TaskResponse])
+# What a listed task shows; the list reads only these instead of whole activities.
+_TASK_COLUMNS = (
+    Activity.id, Activity.kind, Activity.cycle_id, Activity.title, Activity.is_encrypted, Activity.planned_date,
+    Activity.status, Activity.source, Activity.labor_cost_encrypted, Activity.worker_count,
+    Activity.extra_cost_encrypted, Activity.created_at,
+)
 
 
 def _sync_legacy_task(db: Session, task: Activity, user_id: int) -> None:
@@ -35,7 +44,14 @@ def build_task_response(task: Activity, role: Role, planting: tuple[int, bool] |
             table_number=table_num,
             crop_name=crop_name,
         )
+    cycle_count = sum(1 for target in task.targets if target.crop_cycle_id is not None)
+    return _present_task(task, role, cycle_info, cycle_count, planting)
 
+
+def _present_task(
+    task, role: Role, cycle_info: TaskCycleInfo | None, cycle_count: int, planting: tuple[int, bool] | None
+) -> TaskResponse:
+    """Present an activity, or a row holding _TASK_COLUMNS."""
     title_result = present_text_safe(
         task.title if task.is_encrypted else None,
         role,
@@ -60,7 +76,7 @@ def build_task_response(task: Activity, role: Role, planting: tuple[int, bool] |
         extra_cost=extra_result.value,
         created_at=task.created_at,
         cycle_info=cycle_info,
-        cycle_count=sum(1 for target in task.targets if target.crop_cycle_id is not None),
+        cycle_count=cycle_count,
         order_line_id=planting[0] if planting else None,
         planting_ready=planting[1] if planting else False,
         is_masked=(task.is_encrypted or task.labor_cost_encrypted is not None or task.extra_cost_encrypted is not None) and role != Role.owner,
@@ -69,6 +85,7 @@ def build_task_response(task: Activity, role: Role, planting: tuple[int, bool] |
 
 
 @router.get("", response_model=list[TaskResponse])
+@one_at_a_time
 def list_tasks(
     status: str | None = Query(None),
     from_date: date | None = Query(None, alias="from"),
@@ -80,12 +97,10 @@ def list_tasks(
     if q and user.role != Role.owner:
         raise HTTPException(status_code=403, detail="Task search is available to the owner only")
     query = active_rows(
-        select(Activity)
-        .options(
-            joinedload(Activity.cycle).joinedload(CropCycle.table),
-            joinedload(Activity.cycle).joinedload(CropCycle.crop_type),
-            selectinload(Activity.targets),
-        )
+        select(*_TASK_COLUMNS, CropCycle.cycle_code, Table.table_number, CropType.name.label("crop_name"))
+        .outerjoin(CropCycle, CropCycle.id == Activity.cycle_id)
+        .outerjoin(Table, Table.id == CropCycle.table_id)
+        .outerjoin(CropType, CropType.id == CropCycle.crop_type_id)
         .order_by(Activity.planned_date.asc(), Activity.id.asc()),
         Activity,
     )
@@ -99,9 +114,23 @@ def list_tasks(
     if to_date:
         query = query.where(Activity.planned_date <= to_date)
 
-    tasks = db.scalars(query).unique().all()
+    tasks = db.execute(query).all()
+    cycle_counts = dict(db.execute(
+        select(ActivityTarget.activity_id, func.count())
+        .where(ActivityTarget.crop_cycle_id.is_not(None))
+        .group_by(ActivityTarget.activity_id)
+    ).all())
     planting = planting_flags_for_tasks(db, [task.id for task in tasks])
-    responses = [build_task_response(task, user.role, planting.get(task.id)) for task in tasks]
+    responses = [
+        _present_task(
+            task, user.role,
+            TaskCycleInfo(
+                id=task.cycle_id, cycle_code=task.cycle_code, table_number=task.table_number, crop_name=task.crop_name
+            ) if task.cycle_id is not None else None,
+            cycle_counts.get(task.id, 0), planting.get(task.id),
+        )
+        for task in tasks
+    ]
     if q:
         normalized_query = q.casefold().strip()
         responses = [
@@ -114,7 +143,7 @@ def list_tasks(
                 response.cycle_info.crop_name or "" if response.cycle_info else "",
             )).casefold()
         ]
-    return responses
+    return Response(_TASK_LIST.dump_json(responses), media_type="application/json")
 
 
 @router.post("", response_model=TaskResponse, status_code=201)

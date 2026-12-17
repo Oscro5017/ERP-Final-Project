@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import DEFAULT_TABLE_CAPACITY, Batch, CropCycle, CropType, CycleStatus, Product, Table, utc_now
+from ..query_helpers import one_at_a_time
 from ..schemas import (
     BatchResponse, CropTypeProductMappingUpdate, CropTypeResponse, CropTypeUpdate, TableBoardResponse, TableCycleResponse,
     TableCreate, TableResponse, TableUpdate,
@@ -72,6 +73,7 @@ def restore_table(table_id: int, db: Session = Depends(get_db), _=Depends(get_cu
 
 
 @router.get("/tables/board", response_model=list[TableBoardResponse])
+@one_at_a_time
 def table_board(db: Session = Depends(get_db), _=Depends(get_current_user)):
     """Every table: what grows on it, how many plants, its stage, and the room left."""
     today = today_bangkok()

@@ -3,11 +3,11 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
 from ..models import Activity, ActivityTarget, CropCycle, Role, StockDocument, Table, User
-from ..query_helpers import active_rows
+from ..query_helpers import active_rows, one_at_a_time
 from ..schemas import (
     ActivityCreate,
     ActivityResponse,
@@ -219,7 +219,24 @@ def _respond(db: Session, activity_id: int, role: Role, warnings: list[str] | No
     return present_activity(db, activity, role, planting, warnings)
 
 
+def _load_related(db: Session, activities: list[Activity]) -> list:
+    """Cycles, tables and documents of a whole list at once, instead of one query each per activity."""
+    targets = [target for activity in activities for target in activity.targets]
+    cycle_ids = {target.crop_cycle_id for target in targets if target.crop_cycle_id}
+    table_ids = {target.table_id for target in targets if target.table_id}
+    document_ids = {activity.stock_document_id for activity in activities if activity.stock_document_id}
+    return [
+        *db.scalars(
+            select(CropCycle).where(CropCycle.id.in_(cycle_ids))
+            .options(joinedload(CropCycle.table), joinedload(CropCycle.crop_type))
+        ).all(),
+        *db.scalars(select(Table).where(Table.id.in_(table_ids))).all(),
+        *db.scalars(select(StockDocument).where(StockDocument.id.in_(document_ids))).all(),
+    ]
+
+
 @router.get("/activities", response_model=list[ActivityResponse])
+@one_at_a_time
 def list_activities(
     kind: str | None = Query(None),
     status: str | None = Query(None),
@@ -251,6 +268,7 @@ def list_activities(
         ))
     activities = db.scalars(statement).unique().all()
     planting = planting_flags_for_tasks(db, [activity.id for activity in activities])
+    _related = _load_related(db, activities)  # noqa: F841 - held so present_activity finds them in the session
     return [present_activity(db, activity, user.role, planting.get(activity.id)) for activity in activities]
 
 

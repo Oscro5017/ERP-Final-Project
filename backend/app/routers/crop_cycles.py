@@ -1,22 +1,28 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
-from ..models import Activity, ActivityTarget, CropCycle, CropCycleStatusLog, CycleStatus, HarvestEntry, Table, User, utc_now
-from ..query_helpers import active_rows, get_active
+from ..models import (
+    Activity, ActivityTarget, Batch, CropCycle, CropCycleStatusLog, CropType, CycleStatus, HarvestEntry, Table, User, utc_now,
+)
+from ..query_helpers import active_rows, get_active, one_at_a_time
 from ..schemas import (
+    BatchResponse,
     ChangeNoteResponse,
     CropCycleCreate,
     CropCycleResponse,
     CropCycleStatusChange,
     CropCycleStatusLogResponse,
     CropCycleUpdate,
+    CropTypeResponse,
     HarvestEntryCreate,
     HarvestEntryResponse,
     HarvestRecordResponse,
+    TableResponse,
 )
 from ..security import get_current_user
 from ..services.activities import ActivityError, delete_activity, detach_cycle, sync_activity, today_bangkok
@@ -40,6 +46,7 @@ from ..services.task_generator import sync_crop_cycle_tasks
 router = APIRouter(prefix="/crop-cycles", tags=["crop cycles"])
 
 _NOT_FIELDS = OPTION_FIELDS | {"reason", "deduct_seeds"}
+_CYCLE_LIST = TypeAdapter(list[CropCycleResponse])
 
 
 def with_relations(query):
@@ -64,9 +71,25 @@ def _unprocessable(exc: ActivityError) -> HTTPException:
 
 
 @router.get("", response_model=list[CropCycleResponse])
+@one_at_a_time
 def list_cycles(db: Session = Depends(get_db), _=Depends(get_current_user)):
-    query = active_rows(select(CropCycle).order_by(CropCycle.id), CropCycle)
-    return db.scalars(with_relations(query)).unique().all()
+    # Every page that names a cycle asks for this whole list, so read plain columns and send the JSON as is
+    # instead of building and re-checking thousands of records.
+    tables, batches, crop_types = (
+        {row.id: schema.model_validate(row) for row in db.scalars(select(model))}
+        for model, schema in ((Table, TableResponse), (Batch, BatchResponse), (CropType, CropTypeResponse))
+    )
+    rows = db.execute(active_rows(select(*CropCycle.__table__.columns).order_by(CropCycle.id), CropCycle)).mappings()
+    cycles = _CYCLE_LIST.validate_python([
+        {
+            **row,
+            "table": tables[row["table_id"]],
+            "batch": batches[row["batch_id"]],
+            "crop_type": crop_types[row["crop_type_id"]],
+        }
+        for row in rows
+    ])
+    return Response(_CYCLE_LIST.dump_json(cycles), media_type="application/json")
 
 
 @router.get("/harvests", response_model=list[HarvestRecordResponse])

@@ -10,6 +10,7 @@ from apscheduler.triggers.cron import CronTrigger
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.routing import APIRoute
@@ -311,6 +312,10 @@ def create_app(settings=None) -> FastAPI:
             for error in exc.errors()
         ]
         return JSONResponse(status_code=422, content={"detail": errors})
+
+    # Long lists shrink about ten times, which matters on mobile data; level 1 costs the Pi about 10 ms.
+    # Added first so it sees whole answers and leaves short ones alone.
+    api.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=1)
 
     @api.middleware("http")
     async def log_system_changes(request: Request, call_next):

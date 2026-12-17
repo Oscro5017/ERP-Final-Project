@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Customer, Role, utc_now
-from ..query_helpers import active_rows, get_active
+from ..query_helpers import active_rows, get_active, one_at_a_time
 from ..schemas import CustomerCreate, CustomerResponse, CustomerUpdate
 from ..security import get_current_role
 from ..services.secure_fields import encrypt_text, present_text_safe
@@ -13,6 +13,7 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 
 
 @router.get("", response_model=list[CustomerResponse], response_model_exclude_unset=True)
+@one_at_a_time
 def list_customers(
     q: str | None = Query(default=None, max_length=160),
     db: Session = Depends(get_db),

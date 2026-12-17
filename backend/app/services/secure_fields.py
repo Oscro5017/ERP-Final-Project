@@ -7,6 +7,7 @@ import unicodedata
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
+from functools import lru_cache
 from decimal import Decimal, InvalidOperation
 
 from cryptography.fernet import Fernet
@@ -102,8 +103,13 @@ def present_number_safe(
     return SafeDecryptionResult(token.decode("ascii") if isinstance(token, bytes) else token)
 
 
+@lru_cache(maxsize=4)
+def _fernet_for(key: str) -> Fernet:
+    return Fernet(key.encode("ascii"))
+
+
 def _fernet() -> Fernet:
-    return Fernet(get_settings().encryption_key.encode("ascii"))
+    return _fernet_for(get_settings().encryption_key)
 
 
 def normalize_catalog_name(value: str) -> str:
@@ -126,10 +132,17 @@ def encrypt_text(plain: str) -> str:
     return _fernet().encrypt(plain.encode("utf-8")).decode("ascii")
 
 
+# Lists decrypt the same values on every request, so recent ones are kept in this process's memory,
+# next to the key that can read them. A token never changes meaning; failures are not remembered.
+@lru_cache(maxsize=32768)
+def _decrypt(fernet: Fernet, token: bytes) -> str:
+    return fernet.decrypt(token).decode("utf-8")
+
+
 def decrypt_text(token: bytes | str) -> str:
     if isinstance(token, str):
         token = token.encode("ascii")
-    return _fernet().decrypt(token).decode("utf-8")
+    return _decrypt(_fernet(), token)
 
 
 def present_text(token: bytes | str | None, role: Role | str) -> str:

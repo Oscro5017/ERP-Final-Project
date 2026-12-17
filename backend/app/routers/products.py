@@ -44,7 +44,6 @@ def list_products(
     if not include_inactive:
         statement = statement.where(Product.is_active.is_(True))
     products = db.scalars(statement.order_by(Product.id)).all()
-    balances = on_hand_grouped(db, [p.id for p in products])
     query = normalize_catalog_name(q) if q else None
     selected = []
     for product in products:
@@ -52,9 +51,13 @@ def list_products(
             search_result = safe_decrypt_text(product.name_encrypted, table="products", row_id=product.id, field="name")
             if search_result.decrypt_failed or query not in normalize_catalog_name(search_result.value):
                 continue
-        selected.append((product, _present(product, balances.get(product.id, 0.0), user.role)))
-    total = len(selected)
-    return ProductListResponse(items=[resp for _, resp in selected[offset:offset + limit]], total=total)
+        selected.append(product)
+    page = selected[offset:offset + limit]
+    balances = on_hand_grouped(db, [product.id for product in page])
+    return ProductListResponse(
+        items=[_present(product, balances.get(product.id, 0.0), user.role) for product in page],
+        total=len(selected),
+    )
 
 
 @router.post("", response_model=ProductResponse, status_code=201)

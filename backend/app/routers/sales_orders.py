@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import SalesOrder, SalesOrderLine, User
+from ..query_helpers import one_at_a_time
 from ..schemas import (
     PlantingCreate,
     PlantingCreateResponse,
@@ -55,6 +56,7 @@ def _run(db: Session, operation):
 
 
 @router.get("", response_model=SalesOrderListResponse)
+@one_at_a_time
 def list_orders(
     status: str | None = Query(default=None, pattern="^(open|delivered|cancelled)$"),
     limit: int = Query(default=50, ge=1, le=200),
