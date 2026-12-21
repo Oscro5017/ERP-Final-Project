@@ -23,7 +23,6 @@ from app.services import secure_fields
 from app.services.encryption_canary import (
     ENCRYPTION_CANARY_KEY,
     ENCRYPTION_CANARY_PLAINTEXT,
-    encryption_canary_status,
     ensure_encryption_canary,
 )
 from scripts.check_decrypt import check_database

@@ -9,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 from app.database import Base, get_db
 from app.main import app
 from app.migrations import migrate_crop_type_product_mapping
-from app.models import HarvestEntry, Batch, CropCycle, CropType, Product, Role, StockMovement, Table, User
+from app.models import HarvestEntry, Batch, CropCycle, CropType, Role, StockMovement, Table, User
 from app.security import get_current_user
 from app.services.products_stock import on_hand
 from app.services.source_types import HARVEST_ENTRY

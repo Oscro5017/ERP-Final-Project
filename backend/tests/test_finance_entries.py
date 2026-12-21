@@ -215,7 +215,7 @@ def test_developer_gets_ciphertext_for_manual_entry():
         })
         entry_id = response.json()["id"]
     with API(Session, Role.developer) as client:
-        response = client.get(f"/finance/entries?status=posted")
+        response = client.get("/finance/entries?status=posted")
         body = response.json()["items"][0]
         assert body["id"] == entry_id and body["is_masked"] is True
         assert "PRIVATE_AMOUNT" not in str(body) and body["amount"] != "75"
@@ -502,7 +502,7 @@ def test_price_trends_group_by_customer_and_reject_bad_ranges():
             "lines": [{"product_id": product_id, "quantity": 1, "unit": "kg", "unit_price": 80}],
         })
         assert response.status_code == 201
-        grouped = client.get(f"/finance/prices?from=2025-03-01&to=2025-03-31&group_by=customer")
+        grouped = client.get("/finance/prices?from=2025-03-01&to=2025-03-31&group_by=customer")
         assert grouped.json()["items"][0]["key"] == "1"
         assert client.get("/finance/prices?from=2024-01-01&to=2025-01-01").status_code == 422
         assert client.get("/finance/prices?from=2025-01-01&to=2025-01-02&group_by=year").status_code == 422

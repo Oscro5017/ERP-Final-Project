@@ -9,7 +9,7 @@ from cryptography.fernet import Fernet
 
 from app import main
 from app.config import Settings
-from app.services import db_backup, secure_fields
+from app.services import secure_fields
 from app.services.db_backup import (
     BackupError,
     BackupFile,
