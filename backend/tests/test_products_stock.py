@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -34,7 +35,7 @@ def test_migration_idempotency_and_foreign_key():
     migrate_products_stock(engine)
     migrate_products_stock(engine)
     with engine.begin() as conn:
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             conn.execute(text("INSERT INTO stock_movements (product_id, quantity_delta, movement_type, occurred_at, created_at, updated_at) VALUES (999, 1, 'receipt', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
 
 
@@ -132,7 +133,6 @@ def test_product_search_skips_broken_token_and_negative_balance(caplog):
         db.flush()
         db.add(StockMovement(product_id=product.id, quantity_delta=-2, movement_type="adjustment", occurred_at=datetime.now(UTC)))
         db.commit()
-        product_id = product.id
     with SessionLocal() as db:
         owner = User(id=1, username="owner", password_hash="unused", role=Role.owner)
         result = list_products(q="anything", limit=50, offset=0, db=db, user=owner)

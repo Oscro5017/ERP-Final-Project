@@ -6,7 +6,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import CropCycle, CycleStatus, FinanceEntry, Product, Role, StockMovement, Activity, User
+from ..models import CropCycle, CycleStatus, FinanceEntry, Product, StockMovement, Activity, User
 from ..security import get_current_user
 from ..services.secure_fields import present_aggregate, safe_decrypt_number
 

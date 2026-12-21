@@ -55,7 +55,7 @@ def _client_ip(request: Request) -> str:
 def _is_login_locked(key: tuple[str, str], now: float | None = None) -> bool:
     now = time.monotonic() if now is None else now
     with _LOGIN_FAILURES_LOCK:
-        for old_key, (failures, locked_until, last_attempt) in list(_LOGIN_FAILURES.items()):
+        for old_key, (_failures, _locked_until, last_attempt) in list(_LOGIN_FAILURES.items()):
             if last_attempt + _LOGIN_LOCK_SECONDS <= now:
                 _LOGIN_FAILURES.pop(old_key, None)
         state = _LOGIN_FAILURES.get(key)

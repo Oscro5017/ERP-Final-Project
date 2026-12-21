@@ -231,7 +231,7 @@ def product_coverage(db: Session, product: Product) -> dict[int, Coverage]:
         coverage = results[demand.line.id]
 
         def in_line_unit(value: Decimal) -> float:
-            return convert_quantity(value, product.unit, demand.line.unit)
+            return convert_quantity(value, product.unit, demand.line.unit)  # noqa: B023 - called in this pass only
 
         coverage.from_stock = in_line_unit(demand.used["stock"])
         if demand.line.id in covered_by_unknown:

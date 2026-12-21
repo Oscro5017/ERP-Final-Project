@@ -46,6 +46,14 @@ cd backend && ../.venv/bin/python -m pytest -q    # unit และ integration t
 cd web && npm test                                # unit test ของเว็บด้วย Vitest
 ```
 
+รัน linter ในเครื่องก่อนเปิด pull request
+
+```bash
+.venv/bin/pip install -r backend/requirements-dev.txt
+.venv/bin/ruff check backend                      # backend
+cd web && npm run lint                            # เว็บ
+```
+
 รายละเอียดโครงสร้าง repo ข้อมูลตัวอย่าง การตั้งค่า push และการติดตั้งบน Raspberry Pi อยู่ที่ [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## 4. เอกสารของโครงงาน
@@ -63,8 +71,8 @@ cd web && npm test                                # unit test ของเว็
 
 ## 5. การทำงานร่วมกันและการแจ้งข้อบกพร่อง
 
-- branch หลัก: `main` ไม่ push ตรง
-- วิธีรวมโค้ด: ทำงานใน branch แยก เช่น `feature/activities` แล้วเปิด pull request เข้า `main` ให้สมาชิกอีกคนรีวิวก่อน merge (ส่วนเข้ารหัส ปิดบังข้อมูล และ migration รีวิว 2 คน ตาม [V&V Strategy](docs/vv/02-vv-strategy.md))
-- CI ที่รันทุก pull request: ยังไม่มี ตอนนี้รัน pytest และ Vitest ในเครื่องให้ผ่านทั้งหมดก่อน merge
+- branch หลัก: `main` ไม่ push ตรง ทุกการแก้ไขรวมทั้งเอกสารเข้าผ่าน pull request
+- วิธีรวมโค้ด: ทำงานใน branch แยก เช่น `feature/activities` แล้วเปิด pull request เข้า `main` ให้สมาชิกอีกคนรีวิวและกด Approve อย่างน้อย 1 คนก่อน merge คนเปิด pull request อนุมัติของตัวเองไม่ได้ และใช้กติกานี้ทุก Sprint (ส่วนเข้ารหัส ปิดบังข้อมูล และ migration รีวิว 2 คน ตาม [V&V Strategy](docs/vv/02-vv-strategy.md))
+- CI ที่รันทุก pull request: linter ตาม [.github/workflows/lint.yml](.github/workflows/lint.yml) คือ Ruff สำหรับ backend ([backend/ruff.toml](backend/ruff.toml)) และ ESLint สำหรับเว็บ ([web/eslint.config.js](web/eslint.config.js)) ต้องผ่านก่อน merge ส่วน pytest และ Vitest ยังรันในเครื่องให้ผ่านทั้งหมดก่อน merge
 - แจ้งข้อบกพร่อง: เปิด issue ติดป้าย `type:defect` กับป้ายความรุนแรงหนึ่งป้าย `severity:critical`, `severity:major` หรือ `severity:minor`
 - รุ่นของเอกสาร: ใช้ git tag เช่น `srs-v1.0`, `srs-v1.1`

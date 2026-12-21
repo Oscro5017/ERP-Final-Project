@@ -31,7 +31,7 @@ function AutocompleteInput({
         const data = await api(`${suggestionsUrl}?q=${encodeURIComponent(query)}&limit=10`);
         setSuggestions(Array.isArray(data) ? data : data?.items || []);
         setSuggestionsMasked(Boolean(data?.is_masked));
-      } catch (_error) {
+      } catch {
         setSuggestions([]);
         setSuggestionsMasked(false);
       } finally {

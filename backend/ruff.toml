@@ -1,0 +1,15 @@
+# Static analysis for the backend: https://docs.astral.sh/ruff/rules/
+# Real errors only (syntax, undefined names, dead code, common bugs); no formatting rules.
+line-length = 120
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = [
+    "B008",  # Depends() and Query() as defaults is how FastAPI works
+    "B904",  # HTTPException raised from a handled error does not need the cause
+    "B905",  # zip() without strict= is allowed
+]
+
+[lint.per-file-ignores]
+"app/schemas/__init__.py" = ["F401"]  # re-exports every schema
+"tests/*" = ["B023"]  # helpers defined in a loop are called in the same pass
