@@ -31,7 +31,7 @@ const plantingLabels = {
   manual: ['วางแผนเอง', 'bg-track text-muted'],
   delivered: ['ส่งครบแล้ว', 'bg-track text-muted'],
 };
-const statusLabels = { open: 'เปิดอยู่', delivered: 'ส่งแล้ว', cancelled: 'ยกเลิก' };
+const statusLabels = { open: 'เปิดอยู่', delivered: 'ส่งแล้ว', cancelled: 'ยกเลิก', closed: 'ปิด (ส่งไม่ครบ)' };
 
 function Orders() {
   const { confirm } = useDialog();
@@ -201,7 +201,7 @@ function Orders() {
 
       {message && <p role="status" className="m-0 rounded-[18px] border border-line bg-surface px-4 py-3 text-sm text-muted">{message}</p>}
 
-      <ChipGroup label="กรองสถานะออเดอร์" value={filter} onChange={(value) => { setOffset(0); setFilter(value); }} options={[['open', 'เปิดอยู่'], ['delivered', 'ส่งแล้ว'], ['cancelled', 'ยกเลิก'], ['all', 'ทั้งหมด']]} />
+      <ChipGroup label="กรองสถานะออเดอร์" value={filter} onChange={(value) => { setOffset(0); setFilter(value); }} options={[['open', 'เปิดอยู่'], ['delivered', 'ส่งแล้ว'], ['cancelled', 'ยกเลิก'], ['closed', 'ปิด (ส่งไม่ครบ)'], ['all', 'ทั้งหมด']]} />
 
       {isLoading ? <p className="p-8 text-center text-sm text-muted">กำลังโหลดออเดอร์…</p> : orders.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-line p-10 text-center text-sm text-muted"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-1 text-accent"><ClipboardList size={22} aria-hidden="true" /></span>ไม่มีออเดอร์ในรายการนี้</div>

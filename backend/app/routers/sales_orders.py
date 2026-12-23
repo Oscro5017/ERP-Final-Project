@@ -58,7 +58,7 @@ def _run(db: Session, operation):
 @router.get("", response_model=SalesOrderListResponse)
 @one_at_a_time
 def list_orders(
-    status: str | None = Query(default=None, pattern="^(open|delivered|cancelled)$"),
+    status: str | None = Query(default=None, pattern="^(open|delivered|cancelled|closed)$"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),

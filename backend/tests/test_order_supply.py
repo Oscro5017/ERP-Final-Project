@@ -187,6 +187,23 @@ def test_partial_delivery_keeps_order_open(env):
     assert env.deliver(order, 15)["order"]["status"] == "delivered"
 
 
+def test_cancelling_after_partial_delivery_closes_short(env):
+    env.receive(30)
+    order = env.order(days=5)
+    env.deliver(order, 10)
+    closed = env.post(f"/sales-orders/{order['id']}/close", {"status": "cancelled"}, 200)
+    assert closed["status"] == "closed" and closed["lines"][0]["delivered_quantity"] == 10
+    assert env.balance() == 20
+    env.deliver(order, 1, 409)
+    env.post(f"/sales-orders/{order['id']}/close", {"status": "cancelled"}, 409)
+    assert [o["id"] for o in env.get("/sales-orders?status=closed")["items"]] == [order["id"]]
+
+
+def test_cancelling_untouched_order_stays_cancelled(env):
+    order = env.order(days=5)
+    assert env.post(f"/sales-orders/{order['id']}/close", {"status": "cancelled"}, 200)["status"] == "cancelled"
+
+
 def test_voiding_delivery_reopens_order(env):
     env.receive(30)
     order = env.order(days=5)

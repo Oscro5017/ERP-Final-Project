@@ -305,9 +305,14 @@ def _replace_lines(db: Session, order: SalesOrder, items) -> None:
 def close_order(db: Session, order: SalesOrder, status: str) -> None:
     if order.status != "open":
         raise OrderConflict("Order is closed")
+    lines = order_lines(db, order.id)
+    # Cancelling after part of the order was delivered keeps those deliveries, so the order
+    # ends as "closed" (delivered short) rather than "cancelled" (SRS FR-05.08, table 3.5.3).
+    if status == "cancelled" and any(delivered_quantity(db, line.id) > 0 for line in lines):
+        status = "closed"
     order.status = status
     order.closed_at = utc_now()
-    for line in order_lines(db, order.id):
+    for line in lines:
         _sync_line_planting(db, order, line, 0)
     replan_open_orders(db)
 
