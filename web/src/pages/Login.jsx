@@ -1,3 +1,4 @@
+import BrandMark from '../components/BrandMark';
 import { useState } from 'react';
 import { LockKeyhole, UserRound } from 'lucide-react';
 import { login } from '../lib/api';
@@ -27,7 +28,7 @@ function Login({ onLogin, initialError = '' }) {
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
       <section className="rise-in w-full max-w-md rounded-hero border border-line bg-surface p-7 shadow-card sm:p-9">
         <div className="mb-8 flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary font-display text-xl font-bold text-on-primary" aria-hidden="true">บ</span>
+          <BrandMark className="h-14 w-14" />
           <div>
             <p className="m-0 font-display text-lg font-bold">บ้านผักสดฟาร์ม</p>
             <p className="m-0 text-sm text-muted">ระบบจัดการฟาร์ม</p>

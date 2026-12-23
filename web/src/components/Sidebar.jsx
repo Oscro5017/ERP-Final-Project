@@ -1,3 +1,4 @@
+import BrandMark from './BrandMark';
 import { Link, useLocation } from 'react-router-dom';
 import { SECTION_GROUPS, sectionById, sectionOf } from './sections';
 import { getRole } from '../lib/api';
@@ -25,12 +26,7 @@ function Sidebar({ collapsed, mobileOpen, onToggle, onNavigate, onLogout }) {
     >
       <div className={`flex items-center px-4 pt-6 pb-5 ${isCollapsed ? 'justify-center' : ''}`}>
         <Link to="/" onClick={onNavigate} aria-label="บ้านผักสดฟาร์ม หน้าภาพรวม" className={`flex min-w-0 items-center gap-3 rounded-full ${isCollapsed ? '' : 'pl-1'}`}>
-          <span
-            className={`flex shrink-0 items-center justify-center rounded-full bg-nav-active font-display font-bold text-nav-active-ink shadow-raised ring-4 ring-nav-ink/10 ${isCollapsed ? 'h-12 w-12 text-2xl' : 'h-14 w-14 text-[28px]'}`}
-            aria-hidden="true"
-          >
-            บ
-          </span>
+          <BrandMark className={isCollapsed ? 'h-12 w-12' : 'h-14 w-14'} />
           {!isCollapsed && (
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate font-display text-[19px] font-bold text-nav-ink">บ้านผักสดฟาร์ม</span>

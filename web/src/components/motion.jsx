@@ -1,6 +1,7 @@
 // Light motion helpers. They run in the viewer's browser (not on the farm board) and only
 // change text, opacity or transform, so they stay cheap on old phones. Reduced motion skips them.
 import { useEffect, useRef, useState } from 'react';
+import BrandMark from './BrandMark';
 
 export const prefersReducedMotion = () => typeof window !== 'undefined'
   && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -69,7 +70,7 @@ export function Splash() {
   if (!show) return null;
   return (
     <div aria-hidden="true" className="splash pointer-events-none fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-nav">
-      <span className="splash-mark flex h-20 w-20 items-center justify-center rounded-full bg-nav-active font-display text-4xl font-bold text-nav-active-ink">บ</span>
+      <span className="splash-mark"><BrandMark className="h-24 w-24" /></span>
       <span className="splash-name font-display text-xl font-bold text-nav-ink">บ้านผักสดฟาร์ม</span>
     </div>
   );
