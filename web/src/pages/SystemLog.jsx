@@ -9,7 +9,39 @@ const sources = [['', 'ทั้งหมด'], ['request', 'ที่มีค�
 const actionWords = { create: 'สร้าง', update: 'แก้ไข', void: 'ยกเลิก', delete: 'ลบ', status: 'เปลี่ยนสถานะ' };
 const entityWords = { activities: 'กิจกรรม', crop_cycles: 'รอบปลูก', products: 'สินค้า', finance_entries: 'รายการรับ-จ่าย', tables: 'โต๊ะปลูก' };
 const ENTITY = /^[a-z_]+-[0-9]+$/;
-const timeFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+const timeFormat = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+// How a weather job ran: on its schedule, or catching up on days it missed. Keyed by the job label the backend logs.
+const WEATHER_RUN = {
+  'weather sync': 'ตามเวลาที่ตั้งไว้',
+  'forecast snapshot': 'ตามเวลาที่ตั้งไว้',
+  'weather catch-up': 'ดึงย้อนหลัง',
+  'startup forecast snapshot': 'ตอนเปิดระบบ',
+};
+
+const dayKey = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
+/** "วันนี้" / "เมื่อวาน" or the full Thai date. */
+function dayTitle(date) {
+  const now = new Date();
+  if (dayKey(date) === dayKey(now)) return 'วันนี้';
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (dayKey(date) === dayKey(yesterday)) return 'เมื่อวาน';
+  return dayFormat.format(date);
+}
+
+/** Events arrive newest first, so each day is one run of neighbours. */
+function groupByDay(events) {
+  const groups = [];
+  for (const event of events) {
+    const date = new Date(event.created_at);
+    const key = dayKey(date);
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.events.push(event);
+    else groups.push({ key, date, events: [event] });
+  }
+  return groups;
+}
 
 function changeText(change) {
   if (change.action === 'status') return `${change.status_from} → ${change.status_to}`;
@@ -47,30 +79,31 @@ function EventRow({ event }) {
   };
 
   return (
-    <li className="border-b border-line last:border-b-0">
-      <div className="flex items-start hover:bg-track/60">
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-start gap-3 py-3.5 pl-4 text-left sm:pl-5">
-        <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${event.status !== 'ok' ? 'bg-rose-100 text-low' : isJob ? 'bg-insight text-insight-ink' : 'bg-green-1 text-ink'}`}>
-          <Icon size={16} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-semibold">{event.title}</span>
+    <li className={`flex flex-col rounded-tile border border-line bg-track/40 ${open ? 'col-span-full' : ''}`}>
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 flex-col gap-1 rounded-t-tile p-3 pb-1.5 text-left hover:bg-track/60">
+        <span className="flex items-start gap-2.5">
+          <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${event.status !== 'ok' ? 'bg-rose-100 text-low' : isJob ? 'bg-insight text-insight-ink' : 'bg-green-1 text-ink'}`}>
+            <Icon size={14} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1 pt-0.5 text-sm leading-snug">
+            <span title={event.title} className="line-clamp-2 font-semibold">{event.title}</span>
             {event.status !== 'ok' && <span className="text-xs font-semibold text-low">ไม่สำเร็จ{event.error ? ` (${event.error})` : ''}</span>}
           </span>
-          <span className="block text-xs text-muted">
-            {timeFormat.format(new Date(event.created_at))} · {isJob ? 'ระบบทำตามเวลา' : event.username || 'ไม่ทราบผู้ใช้'}
-          </span>
-          <span className="mt-1 block text-[13px] text-ink/80">{event.summary.join(' · ')}</span>
+          {event.change_count > 0 && <ChevronDown size={18} aria-hidden="true" className={`mt-1.5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />}
         </span>
-        {event.change_count > 0 && <ChevronDown size={18} aria-hidden="true" className={`mt-1 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />}
+        <span title={event.summary.join(' · ')} className="line-clamp-2 text-xs text-ink/80">{event.summary.join(' · ')}</span>
       </button>
-      {event.link
-        ? <GoLink to={event.link} className="mt-3 mr-4 sm:mr-5" />
-        : <span className="w-4 sm:w-5" />}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 pb-2.5 text-[11px] text-muted">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {WEATHER_RUN[event.action] && (
+            <span className="inline-flex rounded-full bg-insight px-2 py-0.5 text-[11px] font-semibold text-insight-ink">{WEATHER_RUN[event.action]}</span>
+          )}
+          <span>{timeFormat.format(new Date(event.created_at))} น. · {isJob ? 'ระบบทำเอง' : event.username || 'ไม่ทราบผู้ใช้'}</span>
+        </span>
+        {event.link && <GoLink to={event.link} small />}
       </div>
       {open && event.change_count > 0 && (
-        <div className="px-4 pb-4 sm:pl-[68px] sm:pr-5">
+        <div className="px-3 pb-3">
           {error && <p className="m-0 text-sm text-low">{error}</p>}
           {!detail && !error && <p className="m-0 text-sm text-muted">กำลังโหลด…</p>}
           {detail && (
@@ -151,7 +184,15 @@ function SystemLog() {
       <Card className="overflow-hidden">
         {events.length === 0 && !loading
           ? <p className="m-0 px-5 py-10 text-center text-sm text-muted">ยังไม่มีบันทึก</p>
-          : <ul className="m-0 list-none p-0">{events.map((event) => <EventRow key={event.id} event={event} />)}</ul>}
+          : groupByDay(events).map((group) => (
+            <section key={group.key} aria-label={dayTitle(group.date)}>
+              <h2 className="m-0 flex items-baseline justify-between gap-3 border-b border-line bg-track/60 px-4 py-2 text-sm font-semibold sm:px-5">
+                {dayTitle(group.date)}
+                <span className="text-xs font-normal text-muted">{group.events.length} รายการ</span>
+              </h2>
+              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-2.5 p-3">{group.events.map((event) => <EventRow key={event.id} event={event} />)}</ul>
+            </section>
+          ))}
         {loading && <p className="m-0 px-5 py-4 text-center text-sm text-muted">กำลังโหลด…</p>}
       </Card>
       {hasMore && !loading && (
