@@ -5,6 +5,7 @@ import { useAutomation } from '../components/AutomationPrompt';
 import { Card, PageHeader } from '../components/ui';
 import { AUTOMATIONS } from '../utils/automation';
 import { useThemeMode } from '../lib/theme';
+import { DisplayPanel } from '../components/DisplayPicker';
 import TableSettings from './TableSettings';
 
 const modes = [['', 'ถามทุกครั้ง'], ['auto', 'ให้ระบบจัดการ'], ['manual', 'จัดการเอง']];
@@ -68,6 +69,13 @@ function Settings() {
     <div className="flex flex-col gap-5">
       <PageHeader title="ตั้งค่า" description="หน้าตาของแอป โต๊ะปลูกของฟาร์ม เรื่องที่ให้ระบบจัดการหรือจัดการเอง และรหัสผ่านของบัญชีคุณ" />
       <ThemeSetting />
+      <Card className="rise-in flex flex-col gap-4 px-5 py-4">
+        <div className="text-sm">
+          <h2 className="m-0 font-display text-lg font-bold">ตัวอักษรและความชัด</h2>
+          <p className="m-0 text-muted">ปรับให้อ่านง่ายขึ้นโดยไม่ต้องเพ่ง ลองเลือกแบบตัวอย่างด้านล่าง ใช้เฉพาะเครื่องนี้</p>
+        </div>
+        <DisplayPanel />
+      </Card>
       <TableSettings onMessage={setMessage} />
       <Card className="rise-in py-2" style={{ animationDelay: '90ms' }}>
         <h2 className="m-0 px-5 py-3 font-display text-lg font-bold">การทำงานอัตโนมัติ</h2>

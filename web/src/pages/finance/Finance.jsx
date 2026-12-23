@@ -72,7 +72,7 @@ function MonthlyBars({ months }) {
   const peak = Math.max(1, ...months.flatMap((month) => [month.income, month.expense]));
   return (
     <div className="flex flex-col gap-2">
-      <div role="img" aria-label={months.map((m) => `${m.label} รายรับ ${formatMoney(m.income)} รายจ่าย ${formatMoney(m.expense)}`).join(', ')} className="grid h-44 items-end gap-3" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
+      <div role="img" aria-label={months.map((m) => `${m.label} รายรับ ${formatMoney(m.income)} รายจ่าย ${formatMoney(m.expense)}`).join(', ')} className="grid h-44 items-end gap-3 fit:h-36" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
         {months.map((month) => (
           <div key={month.key} className="flex h-full items-end justify-center gap-1">
             <span className="w-full max-w-5 rounded-t-md bg-accent transition-[height] duration-700 ease-out" style={{ height: `${(month.income / peak) * 100}%`, minHeight: month.income ? 3 : 0 }} title={`รายรับ ${formatMoney(month.income)}`} />
@@ -378,7 +378,7 @@ function Finance() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 fit:gap-3.5">
       <PageHeader eyebrow="รายรับ รายจ่าย และกำไร" title="การเงิน">
         <div role="group" aria-label="ช่วงเวลา" className="flex flex-wrap gap-2">
           {PERIODS.map(([key, label]) => (

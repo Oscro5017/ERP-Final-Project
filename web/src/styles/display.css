@@ -1,0 +1,231 @@
+/*
+ * ตัวเลือกการอ่านง่าย (ขนาดตัวอักษร ความชัด ความละเอียด) ดู lib/display.js และ UI_GUIDE ข้อ 12
+ *
+ * ใส่ที่ <html> (หรือที่กล่องตัวอย่างใดๆ ที่ต้องการดูผลแยก):
+ *   data-size="normal | large | xlarge"        ขนาดตัวอักษรและระยะห่างที่เป็น rem
+ *   data-contrast="normal | clear | max"       ตัวอักษร ขอบ และสีสถานะให้ชัดขึ้น
+ *   data-density="detail | simple"             หน้าไหนมีแบบเรียบง่ายก็จะใช้แบบนั้น
+ *
+ * สีของแต่ละระดับผ่านการวัดอัตราส่วนความต่างแล้ว: ตัวอักษร ≥ 7:1, ขอบการ์ด ≥ 3:1 ทั้งสองธีม
+ * ชุดตัวแปรของธีมสว่างและธีมมืดต้องมีครบเท่ากัน เพราะบล็อกธีมมืดต้องทับบล็อกธีมสว่างได้ทุกตัว
+ */
+
+/* ---------- ขนาดตัวอักษร ---------- */
+
+:root { --fs: 1; --fs-soft: 1; }
+
+[data-size='large'] { --fs: 1.1875; --fs-soft: 1.1; }
+[data-size='xlarge'] { --fs: 1.375; --fs-soft: 1.2; }
+
+/* rem (text-sm, text-xs, ระยะ p-4 ...) ขยายตาม font-size ของ <html> */
+html[data-size='large'] { font-size: 118.75%; }
+html[data-size='xlarge'] { font-size: 137.5%; }
+
+/* ขนาด px ที่เขียนตรงในคลาส (text-[13px] ...) ไม่ขยายเอง จึงต้องบอกที่นี่: ตัวเล็กขยายเต็ม ตัวใหญ่ขยายเบากว่า */
+[data-size='large'] .text-\[11px\], [data-size='xlarge'] .text-\[11px\] { font-size: calc(11px * var(--fs)); }
+[data-size='large'] .text-\[13px\], [data-size='xlarge'] .text-\[13px\] { font-size: calc(13px * var(--fs)); }
+[data-size='large'] .text-\[15px\], [data-size='xlarge'] .text-\[15px\] { font-size: calc(15px * var(--fs)); }
+[data-size='large'] .text-\[17px\], [data-size='xlarge'] .text-\[17px\] { font-size: calc(17px * var(--fs)); }
+[data-size='large'] .text-\[19px\], [data-size='xlarge'] .text-\[19px\] { font-size: calc(19px * var(--fs-soft)); }
+[data-size='large'] .text-\[22px\], [data-size='xlarge'] .text-\[22px\] { font-size: calc(22px * var(--fs-soft)); }
+[data-size='large'] .text-\[26px\], [data-size='xlarge'] .text-\[26px\] { font-size: calc(26px * var(--fs-soft)); }
+[data-size='large'] .text-\[28px\], [data-size='xlarge'] .text-\[28px\] { font-size: calc(28px * var(--fs-soft)); }
+[data-size='large'] .text-\[30px\], [data-size='xlarge'] .text-\[30px\] { font-size: calc(30px * var(--fs-soft)); }
+[data-size='large'] .text-\[32px\], [data-size='xlarge'] .text-\[32px\] { font-size: calc(32px * var(--fs-soft)); }
+[data-size='large'] .text-\[34px\], [data-size='xlarge'] .text-\[34px\] { font-size: calc(34px * var(--fs-soft)); }
+
+[data-size='large'] .text-\[64px\], [data-size='xlarge'] .text-\[64px\] { font-size: calc(64px * var(--fs-soft)); }
+
+/* คลาสที่ขยายตามหน้าจอ (sm:text-[30px]) ต้องมาหลังกฎด้านบน ไม่งั้นกฎของขนาดมือถือจะทับ */
+@media (min-width: 40rem) {
+  [data-size='large'] .sm\:text-\[30px\], [data-size='xlarge'] .sm\:text-\[30px\] { font-size: calc(30px * var(--fs-soft)); }
+  [data-size='large'] .sm\:text-\[32px\], [data-size='xlarge'] .sm\:text-\[32px\] { font-size: calc(32px * var(--fs-soft)); }
+  [data-size='large'] .sm\:text-\[76px\], [data-size='xlarge'] .sm\:text-\[76px\] { font-size: calc(76px * var(--fs-soft)); }
+}
+
+/* ปุ่มและชิปกรองสูง 38-40px ในค่าปกติ: เมื่อใช้ตัวใหญ่หรือชัดขึ้น ขยายเป็น 44px ให้จิ้มง่าย (มือสั่นหรือสายตาไม่ดี) */
+[data-size='large'] .min-h-\[38px\], [data-size='xlarge'] .min-h-\[38px\], [data-contrast='clear'] .min-h-\[38px\], [data-contrast='max'] .min-h-\[38px\],
+[data-size='large'] .min-h-10, [data-size='xlarge'] .min-h-10, [data-contrast='clear'] .min-h-10, [data-contrast='max'] .min-h-10 { min-height: 44px; }
+
+/* ---------- ความละเอียด ---------- */
+
+[data-density='simple'] .only-detail { display: none !important; }
+:not([data-density='simple']) .only-simple { display: none !important; }
+
+/* ---------- สีสถานะโต๊ะ (ช่องโต๊ะแบบเรียบง่าย) ---------- */
+
+:root, [data-theme], [data-contrast] {
+  --stage-nursery-bg: var(--green-1);
+  --stage-nursery-ink: var(--ink);
+  --stage-bushed-bg: var(--green-2);
+  --stage-bushed-ink: var(--on-green-2);
+  --stage-ready-bg: var(--accent);
+  --stage-ready-ink: var(--on-accent);
+  --stage-cleaning-bg: var(--sand);
+  --stage-cleaning-ink: var(--sand-ink);
+}
+
+/* ---------- ความชัด: ชัด (ธีมสว่าง) ---------- */
+
+[data-contrast='clear'] {
+  --bg: #F4F1E8;
+  --bg-grad: linear-gradient(var(--bg), var(--bg));
+  --surface: #FFFDF7;
+  --border: #76806F;
+  --ink: #141C16;
+  --muted: #3B443D;
+  --primary: #1F4D38;
+  --on-primary: #FFFFFF;
+  --accent: #1F5E3F;
+  --on-accent: #FFFFFF;
+  --green-1: #D4E7CC;
+  --green-2: #8FC09B;
+  --on-green-2: #0E2A19;
+  --track: #DCD7C6;
+  --sand: #EBDDB8;
+  --sand-ink: #3F300A;
+  --warn-bg: #F2E3B8;
+  --warn-ink: #3E2F08;
+  --low: #8A2F14;
+  --ring: #1F4D38;
+  --stage-nursery-bg: #D4E7CC;
+  --stage-nursery-ink: #14301F;
+  --stage-bushed-bg: #8FC09B;
+  --stage-bushed-ink: #0E2A19;
+  --stage-ready-bg: #1F6B45;
+  --stage-ready-ink: #FFFFFF;
+  --stage-cleaning-bg: #E8D08A;
+  --stage-cleaning-ink: #3A2A05;
+}
+
+/* ---------- ความชัด: ชัดที่สุด (ธีมสว่าง ขาว-ดำ ขอบหนา) ---------- */
+
+[data-contrast='max'] {
+  --bg: #FFFFFF;
+  --bg-grad: linear-gradient(var(--bg), var(--bg));
+  --surface: #FFFFFF;
+  --border: #1B241E;
+  --ink: #000000;
+  --muted: #1F2923;
+  --primary: #0B3B25;
+  --on-primary: #FFFFFF;
+  --accent: #0B5233;
+  --on-accent: #FFFFFF;
+  --green-1: #CFE6C6;
+  --green-2: #7FB88C;
+  --on-green-2: #06200F;
+  --track: #D9D9D0;
+  --sand: #F0DDA8;
+  --sand-ink: #2E2200;
+  --warn-bg: #F6E3A6;
+  --warn-ink: #2E2200;
+  --low: #7A2410;
+  --ring: #0B3B25;
+  --stage-nursery-bg: #CFE6C6;
+  --stage-nursery-ink: #0A2415;
+  --stage-bushed-bg: #7FB88C;
+  --stage-bushed-ink: #06200F;
+  --stage-ready-bg: #0B5233;
+  --stage-ready-ink: #FFFFFF;
+  --stage-cleaning-bg: #F0D27A;
+  --stage-cleaning-ink: #2E2200;
+}
+
+/* ---------- ธีมมืด ---------- */
+
+[data-theme='dark'][data-contrast='clear'] {
+  --bg: #0A0F16;
+  --bg-grad: linear-gradient(var(--bg), var(--bg));
+  --surface: #161E29;
+  --border: #7C8A9B;
+  --ink: #FFFFFF;
+  --muted: #D0D8E1;
+  --primary: #C7DDD0;
+  --on-primary: #0A0F16;
+  --accent: #9BDDB8;
+  --on-accent: #06120C;
+  --green-1: #2B5A44;
+  --green-2: #6FAE8C;
+  --on-green-2: #06120C;
+  --track: #2A3646;
+  --sand: #5A4818;
+  --sand-ink: #FFE9A8;
+  --warn-bg: #5A4818;
+  --warn-ink: #FFE9A8;
+  --low: #FFB59B;
+  --ring: #C7DDD0;
+  --stage-nursery-bg: #2B5A44;
+  --stage-nursery-ink: #FFFFFF;
+  --stage-bushed-bg: #6FAE8C;
+  --stage-bushed-ink: #06120C;
+  --stage-ready-bg: #A9E6C3;
+  --stage-ready-ink: #06120C;
+  --stage-cleaning-bg: #D9B25A;
+  --stage-cleaning-ink: #1E1503;
+}
+
+[data-theme='dark'][data-contrast='max'] {
+  --bg: #000000;
+  --bg-grad: linear-gradient(var(--bg), var(--bg));
+  --surface: #0B0F14;
+  --border: #C4CFDA;
+  --ink: #FFFFFF;
+  --muted: #E3E9EF;
+  --primary: #D8EBDF;
+  --on-primary: #020A05;
+  --accent: #B4EBCB;
+  --on-accent: #020A05;
+  --green-1: #285C44;
+  --green-2: #7FC09C;
+  --on-green-2: #020A05;
+  --track: #2A3646;
+  --sand: #5C4812;
+  --sand-ink: #FFF0BD;
+  --warn-bg: #5C4812;
+  --warn-ink: #FFF0BD;
+  --low: #FFC2AC;
+  --ring: #D8EBDF;
+  --stage-nursery-bg: #285C44;
+  --stage-nursery-ink: #FFFFFF;
+  --stage-bushed-bg: #7FC09C;
+  --stage-bushed-ink: #020A05;
+  --stage-ready-bg: #BFF0D3;
+  --stage-ready-ink: #020A05;
+  --stage-cleaning-bg: #E6C26A;
+  --stage-cleaning-ink: #1A1202;
+}
+
+/* ---------- แถบนำทาง ----------
+ * ค่าปกติเป็นแผงเขียวเข้มลอย (ตามแบบ C2) พอเลือกชัดหรือชัดที่สุด แผงจะใช้พื้นผิวเดียวกับการ์ด (ตัวหนังสือ ขอบ และสีปุ่มที่เลือกตามชุดสีของหน้า)
+ * ไม่ให้แผงเข้มก้อนเดียวขัดกับหน้าขาว-ดำ และขอบเขตของเมนูเห็นด้วยเส้นขอบแทนเงา */
+[data-contrast='clear'], [data-contrast='max'] {
+  --nav-bg: var(--surface);
+  --nav-grad: linear-gradient(var(--surface), var(--surface));
+  --nav-icon: var(--muted);
+  --nav-ink: var(--ink);
+  --nav-active: var(--primary);
+  --nav-active-ink: var(--on-primary);
+  --nav-shadow: none;
+}
+[data-contrast='clear'] .nav-panel, [data-contrast='max'] .nav-panel { border: 1px solid var(--border); border-radius: 20px; }
+[data-contrast='max'] .nav-panel { border-width: 2px; }
+/* กล่องกลุ่มซ้อนกล่อง (ขอบมน 26px ในขอบมน 36px) ทำให้ดูรก: ในแบบชัดให้เหลือหัวข้อกลุ่มกับรายการ */
+[data-contrast='clear'] .nav-panel [role='group'], [data-contrast='max'] .nav-panel [role='group'] {
+  background: transparent; border-color: transparent; border-radius: 0; padding: 0;
+}
+[data-contrast='clear'] .nav-panel a, [data-contrast='max'] .nav-panel a { border-radius: 12px; }
+[data-contrast='clear'] .nav-panel a[aria-current='page'], [data-contrast='max'] .nav-panel a[aria-current='page'] { box-shadow: none; }
+
+/* ---------- รายละเอียดที่ตามมากับความชัด ---------- */
+
+/* ตัวหนังสือหนาขึ้นนิดหนึ่ง อ่านตัวไทยเล็กได้ง่ายกว่า (ฟอนต์โหลดน้ำหนัก 500 ไว้แล้ว) */
+html[data-contrast='clear'] body, html[data-contrast='max'] body { font-weight: 500; }
+
+html[data-contrast='clear'] :focus-visible, html[data-contrast='max'] :focus-visible {
+  outline-width: 3px;
+  outline-color: var(--ink);
+}
+
+/* ชัดที่สุด: ขอบกรอบทุกอันหนา 2px ให้ตาจับเส้นแบ่งได้โดยไม่ต้องเพ่ง */
+[data-contrast='max'] .border { border-width: 2px; }
+[data-contrast='max'] .border-line { border-color: var(--border); }

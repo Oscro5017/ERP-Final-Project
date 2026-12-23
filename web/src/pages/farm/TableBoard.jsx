@@ -1,7 +1,7 @@
 // The grow-table board on the plots page: a summary bar that filters by status, and a large card for
 // every table (crop, plants, days to harvest, last fertilizer/spray, open work; or why it is empty).
 import { useState } from 'react';
-import { AlertTriangle, ArrowRightLeft, CalendarClock, FlaskConical, Plus, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRightLeft, CalendarClock, FlaskConical, Leaf, Plus, Scissors, Sparkles, Sprout } from 'lucide-react';
 import { CleanupForm, NEXT_STEPS, StageForm, StartForm } from './TableActions';
 import { Card, ChipGroup, ShareBar, buttonClass } from '../../components/ui';
 import { CycleDetail } from './PlotDetail';
@@ -192,6 +192,137 @@ function nextAction(table) {
 function lastInputFor(growing, work) {
   const earliestStart = growing.reduce((first, cycle) => (!first || cycle.nursery_start < first ? cycle.nursery_start : first), null);
   return work?.lastInput && earliestStart && work.lastInput.day >= earliestStart ? work.lastInput : null;
+}
+
+/** Stage of each board group as a tile: colours from the --stage-* tokens (they get stronger with the contrast option), an icon and a word. */
+const TILE_LOOK = {
+  nursery: { Icon: Sprout, bg: 'var(--stage-nursery-bg)', ink: 'var(--stage-nursery-ink)' },
+  bushed: { Icon: Leaf, bg: 'var(--stage-bushed-bg)', ink: 'var(--stage-bushed-ink)' },
+  ready: { Icon: Scissors, bg: 'var(--stage-ready-bg)', ink: 'var(--stage-ready-ink)' },
+  cleaning: { Icon: Sparkles, bg: 'var(--stage-cleaning-bg)', ink: 'var(--stage-cleaning-ink)' },
+};
+
+/** Days to the soonest harvest on a table, as a short phrase for a tile (null when nothing is growing). */
+function tileHarvest(growing, today) {
+  const dates = growing.map((cycle) => cycle.expected_ready_on).filter(Boolean).sort();
+  if (!dates.length) return null;
+  const left = daysBetween(today, dates[0]);
+  if (left < 0) return { text: `เลยมา ${-left} วัน`, late: true };
+  if (left === 0) return { text: 'เก็บได้วันนี้', late: false };
+  return { text: `อีก ${left} วัน`, late: false };
+}
+
+/**
+ * The simple board: one big square per table. The number, the stage word and an icon say what it is
+ * (colour is never the only cue); one line says when it is ready; the rest opens in the table panel.
+ */
+export function TableTile({ table, work, today, onOpen }) {
+  const { growing, group } = table.view;
+  const look = TILE_LOOK[group];
+  const label = BOARD_GROUPS.find((item) => item.key === group)?.label;
+  const harvest = tileHarvest(growing, today);
+  const overdue = work?.overdue || 0;
+  const Icon = look?.Icon;
+  const isEmpty = group === 'empty';
+  // Ready to harvest is the one solid tile: it is the table the day is about.
+  const solid = group === 'ready';
+
+  return (
+    <button
+      type="button"
+      data-focus={`tables-${table.id}`}
+      onClick={() => onOpen(false)}
+      aria-haspopup="dialog"
+      className={`relative flex min-h-[7.5rem] flex-col rounded-[14px] border-2 text-center transition-transform duration-150 hover:-translate-y-0.5 ${
+        solid ? 'border-transparent' : isEmpty ? 'border-dashed border-muted bg-transparent text-muted' : 'border-line bg-surface text-ink'
+      }`}
+      style={solid ? { background: look.bg, color: look.ink } : undefined}
+    >
+      {/* Like the tag on a nursery tray: a band in the stage colour, the rest plain paper with ink text, so the words are always high contrast. */}
+      {look && !solid && <span aria-hidden="true" className="block h-3 w-full shrink-0 rounded-t-[11px]" style={{ background: look.bg }} />}
+      <span className="flex flex-1 flex-col items-center justify-center gap-0.5 px-2 py-2.5">
+      {overdue > 0 && (
+        <span className="absolute -top-2.5 -right-2.5 flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-full border-2 border-surface bg-low px-1.5 text-[13px] font-bold text-surface" aria-hidden="true">
+          <AlertTriangle size={12} />{overdue}
+        </span>
+      )}
+      {/* The spaces between the parts are real text, so the button's name reads "โต๊ะ 1 อนุบาล อีก 24 วัน". */}
+      <span className="flex items-center gap-1 text-[13px] font-semibold">
+        {Icon ? <Icon size={15} aria-hidden="true" /> : null}โต๊ะ
+      </span>{' '}
+      <span className="font-display text-[34px] leading-none font-bold">{table.table_number}</span>{' '}
+      <span className="text-[15px] font-bold">{label}</span>{' '}
+      {harvest && <span className={`text-[13px] font-semibold ${harvest.late ? 'underline decoration-2' : ''}`}>{harvest.text}</span>}
+      {overdue > 0 && <>{' '}<span className="sr-only">ค้าง {overdue} งาน</span></>}
+      </span>
+    </button>
+  );
+}
+
+const GROUP_ORDER = ['ready', 'cleaning', 'bushed', 'nursery', 'empty'];
+
+/**
+ * The board grouped by what the table needs: a "look at these first" row (ready to harvest, or work
+ * that is late), then one section per stage with its tables as tiles. Answers "what do I do today"
+ * without scanning 49 squares. `workOf(id)` gives a table's work, `order` is the sort inside a stage.
+ */
+export function GroupedBoard({ tables, workOf, today, order, onOpen }) {
+  const attention = tables
+    .map((table) => ({ table, overdue: workOf(table.id)?.overdue || 0 }))
+    .filter(({ table, overdue }) => table.view.group === 'ready' || overdue > 0);
+
+  return (
+    <div className="flex flex-col gap-7">
+      {attention.length > 0 && (
+        <section aria-labelledby="board-attention" className="flex flex-col gap-3">
+          <h3 id="board-attention" className="m-0 flex flex-wrap items-baseline gap-x-3 font-display text-xl font-bold">
+            ต้องดูก่อน <span className="font-body text-base font-semibold text-muted">{attention.length} โต๊ะ</span>
+          </h3>
+          <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2 xl:grid-cols-3">
+            {attention.map(({ table, overdue }) => {
+              const ready = table.view.group === 'ready';
+              const harvest = ready ? tileHarvest(table.view.growing, today) : null;
+              return (
+                <li key={table.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(table.id)}
+                    aria-haspopup="dialog"
+                    className="flex min-h-14 w-full items-center gap-3 rounded-[12px] border-2 border-line bg-surface py-2 pr-3 pl-4 text-left transition-colors hover:bg-track"
+                    style={{ borderLeftWidth: '8px', borderLeftColor: ready ? 'var(--stage-ready-bg)' : 'var(--low)' }}
+                  >
+                    <span className="font-display text-[22px] leading-none font-bold">โต๊ะ {table.table_number}</span>{' '}
+                    <span className="flex min-w-0 flex-col text-[15px] leading-snug font-semibold">
+                      {ready && <span>พร้อมเก็บ</span>}{' '}
+                      {harvest?.late && <span className="text-[13px] text-low">{harvest.text}</span>}{' '}
+                      {overdue > 0 && <span className={ready ? 'text-[13px] font-medium' : ''}>ค้าง {overdue} งาน</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {GROUP_ORDER.map((key) => {
+        const group = BOARD_GROUPS.find((item) => item.key === key);
+        const list = sortTables(tables.filter((table) => table.view.group === key), order);
+        if (list.length === 0) return null;
+        return (
+          <section key={key} aria-labelledby={`board-${key}`} className="flex flex-col gap-3">
+            <h3 id={`board-${key}`} className="m-0 flex flex-wrap items-baseline gap-x-3 font-display text-xl font-bold">
+              {group.label} <span className="font-body text-base font-semibold text-muted">{list.length} โต๊ะ</span>
+            </h3>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 pt-2">
+              {list.map((table) => (
+                <TableTile key={table.id} table={table} work={workOf(table.id)} today={today} onOpen={() => onOpen(table.id)} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
 }
 
 const stageBadge = (stage) => stageColors[stage] && (

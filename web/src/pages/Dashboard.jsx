@@ -121,8 +121,8 @@ function Dashboard() {
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
               {dueTasks.slice(0, 3).map((task) => (
-                <li key={task.id} className="flex min-h-8 items-baseline justify-between gap-2 text-sm">
-                  <span className="line-clamp-1">{task.is_masked ? MASKED_TEXT : task.title}</span>
+                <li key={task.id} className="flex min-h-8 flex-wrap items-baseline justify-between gap-x-2 text-sm">
+                  <span className="line-clamp-2 min-w-0 flex-1 basis-32">{task.is_masked ? MASKED_TEXT : task.title}</span>
                   <span className={`shrink-0 text-xs ${task.due_date < today ? 'font-semibold text-feature-alert' : 'text-feature-muted'}`}>{getRelativeDayLabel(task.due_date)}</span>
                 </li>
               ))}

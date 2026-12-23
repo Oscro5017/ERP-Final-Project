@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
 import SystemNotices from '../components/SystemNotices';
+import DisplayPicker from '../components/DisplayPicker';
 import { useFocusTarget } from '../lib/useFocusTarget';
 
 function DashboardLayout({ children, onLogout }) {
@@ -29,6 +30,7 @@ function DashboardLayout({ children, onLogout }) {
         </main>
       </div>
       <SystemNotices />
+      <DisplayPicker />
     </div>
   );
 }

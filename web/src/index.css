@@ -2,6 +2,10 @@
 
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/display.css";
+
+/* Large screens: pages with little data tighten up so they fit without scrolling. */
+@custom-variant fit (@media (min-width: 1280px) and (min-height: 880px));
 
 /*
  * Bridge while pages move to the C2 token classes (bg-surface, text-muted, border-line ...).

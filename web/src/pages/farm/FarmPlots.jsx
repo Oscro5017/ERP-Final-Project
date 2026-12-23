@@ -8,9 +8,10 @@ import { useAutomation } from '../../components/AutomationPrompt';
 import Toast from '../../components/Toast';
 import { ACTIVE_CYCLE_STATUSES, cropCycleStatuses, cropCycleStatusLabels } from '../../constants/cropCycleStatus';
 import { api } from '../../lib/api';
+import { useDisplay } from '../../lib/display';
 import { formatThaiDate, getLocalDateString, getNextTuesday } from '../../utils/dateUtils';
 import { addDays } from '../../utils/calendarDays';
-import { BoardSummary, GROWING_GROUPS, TableCard, TableDetail, cropsOnTable, describeTable, sortTables, tableWorkFrom } from './TableBoard';
+import { BoardSummary, GROWING_GROUPS, GroupedBoard, TableCard, TableDetail, TableTile, cropsOnTable, describeTable, sortTables, tableWorkFrom } from './TableBoard';
 import ExpandPanel from '../../components/ExpandPanel';
 import { prefersReducedMotion } from '../../components/motion';
 import ThaiDateInput from '../../components/ThaiDateInput';
@@ -50,6 +51,11 @@ function FarmPlots() {
   const [boardFilter, setBoardFilter] = useState('all');
   const [cropFilter, setCropFilter] = useState('all');
   const [boardOrder, setBoardOrder] = useState('number');
+  // Tiles or detailed cards: the reading option picks one, a choice made here wins until the option changes.
+  const { density } = useDisplay();
+  const [viewPick, setViewPick] = useState(null);
+  useEffect(() => setViewPick(null), [density]);
+  const view = viewPick ?? (density === 'simple' ? 'groups' : 'cards');
   const [activityRows, setActivityRows] = useState({ inputs: [], open: [] });
   const cyclesRef = useRef(null);
   const today = getLocalDateString();
@@ -276,7 +282,7 @@ function FarmPlots() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow={`${references.batches.length} ชุดปลูก · ${activeCount} รอบกำลังปลูก`}
+        eyebrow={`มี ${references.batches.length} ชุดปลูก กำลังปลูก ${activeCount} รอบ`}
         title={`โต๊ะปลูก ${tables.length || ''} โต๊ะ`}
       >
         <button type="button" onClick={openCreateModal} className={buttonClass.primary}>
@@ -299,14 +305,42 @@ function FarmPlots() {
             </div>
             <div className="flex items-center gap-2 text-sm text-muted">
               <span aria-live="polite">{shownTables.length} จาก {tables.length} โต๊ะ</span>
-              <ChipGroup label="เรียงโต๊ะ" value={boardOrder} onChange={setBoardOrder} options={[['number', 'เลขโต๊ะ'], ['harvest', 'ใกล้เก็บก่อน']]} />
+              {density === 'simple' ? (
+                // Two plain, labelled lists instead of two more rows of pills.
+                <>
+                  <label className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+                    แสดงเป็น
+                    <select value={view} onChange={(event) => setViewPick(event.target.value)} className={`${inputClass} !w-auto`}>
+                      <option value="groups">แยกตามสถานะ</option>
+                      <option value="tiles">เรียงเลขโต๊ะ</option>
+                      <option value="cards">การ์ดละเอียด</option>
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+                    เรียงตาม
+                    <select value={boardOrder} onChange={(event) => setBoardOrder(event.target.value)} className={`${inputClass} !w-auto`}>
+                      <option value="number">เลขโต๊ะ</option>
+                      <option value="harvest">ใกล้เก็บก่อน</option>
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <ChipGroup label="รูปแบบการแสดงโต๊ะ" value={view} onChange={setViewPick} options={[['groups', 'แยกตามสถานะ'], ['tiles', 'เรียงเลขโต๊ะ'], ['cards', 'การ์ดละเอียด']]} />
+                  <ChipGroup label="เรียงโต๊ะ" value={boardOrder} onChange={setBoardOrder} options={[['number', 'เลขโต๊ะ'], ['harvest', 'ใกล้เก็บก่อน']]} />
+                </>
+              )}
             </div>
           </div>
           {shownTables.length === 0 ? (
             <Card className="px-5 py-10 text-center text-sm text-muted">ไม่มีโต๊ะที่ตรงกับตัวกรอง</Card>
+          ) : view === 'groups' ? (
+            <GroupedBoard tables={shownTables} workOf={(id) => work.get(id)} today={today} order={boardOrder} onOpen={(id) => setLifted({ id, withForm: false })} />
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-3">
-              {shownTables.map((table, index) => (
+            <div className={view === 'tiles' ? 'grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 pt-2' : 'grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-3'}>
+              {shownTables.map((table, index) => (view === 'tiles' ? (
+                <TableTile key={table.id} table={table} work={work.get(table.id)} today={today} onOpen={(withForm) => setLifted({ id: table.id, withForm })} />
+              ) : (
                 <TableCard
                   key={table.id}
                   table={table}
@@ -316,7 +350,7 @@ function FarmPlots() {
                   lastCycle={(tableCycles.get(table.id) || []).find((cycle) => !ACTIVE_CYCLE_STATUSES.includes(cycle.status))}
                   onOpen={(withForm) => setLifted({ id: table.id, withForm })}
                 />
-              ))}
+              )))}
             </div>
           )}
         </>

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { api, getRole } from '../../lib/api';
 import { fetchAll } from '../../lib/lookups';
+import { useDisplay } from '../../lib/display';
 import { getLocalDateString } from '../../utils/dateUtils';
 import { weatherMood } from '../../utils/weatherMood';
 import {
@@ -25,6 +26,7 @@ const weekdayHeads = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
 const monthLong = new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' });
 const monthOnly = new Intl.DateTimeFormat('th-TH', { month: 'long' });
 const dayLong = new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dayShort = new Intl.DateTimeFormat('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
 
 /** Which activity kinds each filter chip keeps. Weather and money always show. */
 const FILTERS = {
@@ -208,11 +210,17 @@ function FarmCalendar() {
     update({ date: first.slice(0, 7) === today.slice(0, 7) ? null : first });
   };
 
+  const simple = useDisplay().density === 'simple';
+  // The next seven days, only while looking at the current month (the grid has them loaded then).
+  const weekDays = useMemo(() => (month === today.slice(0, 7)
+    ? Array.from({ length: 7 }, (_, index) => shiftDay(today, index)).filter((iso) => iso >= from && iso <= to).map((iso) => ({ iso, info: byDay.get(iso) }))
+    : []), [byDay, month, today, from, to]);
+
   const failed = Object.entries(errors).filter(([, message]) => message);
   const failedNames = { tasks: 'กิจกรรม', weather: 'สภาพอากาศ', entries: 'การเงิน' };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 fit:space-y-2.5">
       <PageHeader
         title="ปฏิทินฟาร์ม"
         description="ย้อนดูว่าแต่ละวันทำอะไรไป อากาศเป็นอย่างไร และเงินเข้าออกเท่าไร"
@@ -232,9 +240,10 @@ function FarmCalendar() {
         </p>
       )}
 
-      <MonthSummary month={selected} summary={summary} loading={loading} />
+      {simple && weekDays.length > 0 && <WeekAhead days={weekDays} today={today} missed={summary.missed} onSelect={selectDay} />}
+      {!simple && <MonthSummary month={selected} summary={summary} loading={loading} />}
 
-      <Card className="@container flex flex-col gap-4 p-3 sm:p-5">
+      <Card className="@container flex flex-col gap-4 p-3 sm:p-5 fit:gap-2.5 fit:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => goMonth(-1)} aria-label="เดือนก่อน" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface shadow-raised transition-colors hover:bg-track">
@@ -253,7 +262,7 @@ function FarmCalendar() {
         <div className={`transition-opacity duration-200 ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
           <div className="mb-1.5 grid grid-cols-7 gap-1 @md:gap-1.5" aria-hidden="true">
             {weekdayHeads.map((head) => (
-              <span key={head} className="text-center text-xs font-semibold text-muted">{head}</span>
+              <span key={head} className="text-center text-xs font-semibold text-muted [[data-density='simple']_&]:text-sm [[data-density='simple']_&]:font-bold [[data-density='simple']_&]:text-ink">{head}</span>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1 @md:gap-1.5">
@@ -272,7 +281,7 @@ function FarmCalendar() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+        <div className="only-detail flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px] bg-green-1" aria-hidden="true" />ทำแล้ว (สีตามชนิดงาน)</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px] border border-dashed border-muted" aria-hidden="true" />รอทำ</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px] border border-low/60" aria-hidden="true" /><span className="text-low">ค้าง</span> (เลยวันแล้วยังไม่ทำ)</span>
@@ -287,6 +296,8 @@ function FarmCalendar() {
         )}
       </Card>
 
+      {simple && <MonthSummary month={selected} summary={summary} loading={loading} />}
+
       <ExpandPanel
         open={Boolean(openDay)}
         origin={dayOrigin}
@@ -299,7 +310,59 @@ function FarmCalendar() {
   );
 }
 
+/**
+ * Simple look: the next seven days as a list (day, weather, what is to be done) above the month. Reading
+ * down a list is easier than hunting for today in a grid, and it answers "what is coming this week".
+ */
+function WeekAhead({ days, today, missed, onSelect }) {
+  return (
+    <Card aria-labelledby="week-ahead-title" className="flex flex-col gap-2 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="week-ahead-title" className="m-0 font-display text-xl font-bold">7 วันข้างหน้า</h2>
+        {missed > 0 && <span className="rounded-full border-2 border-low bg-warn px-3 py-1 text-[15px] font-bold text-low">ค้างจากวันก่อน {missed} งาน</span>}
+      </div>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {days.map(({ iso, info }) => {
+          const tasks = [...(info?.tasks || [])].sort((a, b) => STATE_ORDER[taskState(a, today)] - STATE_ORDER[taskState(b, today)]);
+          const weather = info?.weather || info?.forecast;
+          const mood = weather ? weatherMood(weather) : null;
+          const WeatherIcon = mood?.Icon;
+          return (
+            <li key={iso} className="border-t-2 border-line first:border-t-0">
+              <button type="button" onClick={() => onSelect(iso)} aria-haspopup="dialog" className="flex min-h-14 w-full flex-wrap items-start gap-x-4 gap-y-1 rounded-tile px-2 py-3 text-left transition-colors hover:bg-track">
+                <span className="w-40 shrink-0">
+                  <span className="block font-display text-[17px] font-bold">{relativeDayLabel(iso, today)}</span>
+                  <span className="block text-sm text-muted">{dayShort.format(parseDay(iso))}</span>
+                </span>
+                {weather && (
+                  <span className={`flex w-20 shrink-0 items-center gap-1.5 text-wx-ink ${mood.className}`}>
+                    <WeatherIcon size={20} aria-hidden="true" />
+                    <span className="font-semibold">{round(weather.temp_max)}°</span>
+                  </span>
+                )}
+                <span className="flex min-w-0 flex-1 basis-60 flex-col gap-1.5">
+                  {tasks.length === 0 ? <span className="text-muted">ไม่มีงาน</span> : tasks.slice(0, 3).map((task) => {
+                    const status = statusOf(task, today);
+                    return (
+                      <span key={task.id} className="flex items-baseline gap-2">
+                        <MaskedText value={task.title} isMasked={task.is_masked} className="min-w-0 flex-1 truncate font-semibold" />
+                        <span className={`shrink-0 rounded-[10px] px-2 py-0.5 text-[13px] font-bold ${status.className}`}>{status.label}</span>
+                      </span>
+                    );
+                  })}
+                  {tasks.length > 3 && <span className="text-sm text-muted">และอีก {tasks.length - 3} งาน</span>}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 function DayCell({ iso, info, inMonth, isToday, today, isSelected, onSelect }) {
+  const simple = useDisplay().density === 'simple';
   const date = parseDay(iso);
   const weather = info?.weather || info?.forecast;
   const mood = weather ? weatherMood(weather) : null;
@@ -329,7 +392,47 @@ function DayCell({ iso, info, inMonth, isToday, today, isSelected, onSelect }) {
   if (weather) labelParts.push(`${weather.condition} สูงสุด ${round(weather.temp_max)} องศา${info?.weather ? '' : ' (พยากรณ์)'}`);
   labelParts.push(count ? `${count} รายการ ทำแล้ว ${doneCount}${lateCount ? ` ค้าง ${lateCount}` : ''}` : 'ไม่มีกิจกรรม');
 
-  const base = 'flex min-h-[68px] min-w-0 flex-col items-center gap-1 rounded-tile p-1 text-left @md:items-stretch transition-colors duration-150 @md:min-h-[84px] @md:p-2 @3xl:min-h-[104px]';
+  // Simple: the day, the weather and up to three plain-word counts (late, to do, done) instead of tags and dots.
+  if (simple) {
+    const openCount = count - doneCount - lateCount;
+    const pill = 'truncate rounded-[8px] px-1.5 py-0.5 text-[13px]';
+    const quiet = isSelected ? 'bg-surface font-bold text-ink' : '';
+    return (
+      <>
+      <button
+        type="button"
+        data-day={iso}
+        onClick={onSelect}
+        aria-haspopup="dialog"
+        aria-current={isToday ? 'date' : undefined}
+        aria-describedby={`day-${iso}`}
+        className={`flex min-h-[6.75rem] min-w-0 flex-col gap-1 rounded-tile p-1.5 text-left transition-colors duration-150 @md:min-h-[8.25rem] @md:p-2 ${
+          isSelected ? 'bg-primary text-on-primary shadow-raised' : inMonth ? 'border-2 border-line bg-surface hover:bg-track' : 'border border-transparent text-muted hover:bg-track'
+        }`}
+      >
+        <span className="flex items-center justify-between gap-1">
+          <span className={`flex h-8 min-w-8 items-center justify-center rounded-full font-display text-[17px] font-bold ${isToday && !isSelected ? 'bg-accent text-on-accent' : ''}`}>
+            {date.getDate()}
+          </span>
+          {WeatherIcon && (
+            <span className={`flex items-center gap-1 ${mood.className} ${isSelected ? '' : 'text-wx-ink'} ${info?.weather ? '' : 'italic'}`}>
+              <WeatherIcon size={20} aria-hidden="true" />
+              <span className="hidden text-[13px] font-semibold @md:inline">{round(weather.temp_max)}°</span>
+            </span>
+          )}
+        </span>
+        <span className="mt-auto flex flex-col gap-1">
+          {lateCount > 0 && <span className={`${pill} ${quiet || 'border-2 border-low bg-warn font-bold text-low'}`}>ค้าง {lateCount}</span>}
+          {openCount > 0 && <span className={`${pill} ${quiet || 'border-2 border-dashed border-muted font-semibold text-ink'}`}>รอทำ {openCount}</span>}
+          {doneCount > 0 && <span className={`${pill} ${quiet || 'bg-green-1 font-bold text-accent'}`}>ทำแล้ว {doneCount}</span>}
+        </span>
+      </button>
+      <span id={`day-${iso}`} className="sr-only">{labelParts.join(' · ')}</span>
+      </>
+    );
+  }
+
+  const base = 'flex min-h-[68px] min-w-0 flex-col items-center gap-1 rounded-tile p-1 text-left @md:items-stretch transition-colors duration-150 @md:min-h-[84px] @md:p-2 @3xl:min-h-[104px] fit:min-h-[83px] fit:gap-0.5 fit:p-1.5';
   const tone = isSelected
     ? 'bg-primary text-on-primary shadow-raised'
     : inMonth
@@ -337,17 +440,18 @@ function DayCell({ iso, info, inMonth, isToday, today, isSelected, onSelect }) {
       : 'border border-transparent text-muted hover:bg-track';
 
   return (
-    <button type="button" data-day={iso} onClick={onSelect} aria-haspopup="dialog" aria-current={isToday ? 'date' : undefined} aria-label={labelParts.join(' · ')} className={`${base} ${tone}`}>
+    <>
+    <button type="button" data-day={iso} onClick={onSelect} aria-haspopup="dialog" aria-current={isToday ? 'date' : undefined} aria-describedby={`day-${iso}`} className={`${base} ${tone}`}>
       <span className="flex flex-col items-center gap-0.5 @md:flex-row @md:justify-between @md:gap-1">
         <span
           className={`flex h-6 min-w-6 items-center justify-center rounded-full font-display text-sm font-bold ${
             isToday && !isSelected ? 'bg-accent text-on-accent' : ''
-          } ${!inMonth && !isSelected ? 'opacity-60' : ''}`}
+          }`}
         >
           {date.getDate()}
         </span>
         {WeatherIcon && (
-          <span className={`flex items-center gap-0.5 text-xs ${mood.className} ${isSelected ? '' : 'text-muted'} ${info?.weather ? '' : 'opacity-70'}`}>
+          <span className={`flex items-center gap-0.5 text-xs ${mood.className} ${isSelected ? '' : 'text-muted'} ${info?.weather ? '' : 'italic'}`}>
             <WeatherIcon size={14} aria-hidden="true" className={isSelected ? '' : 'text-wx-ink'} />
             <span className="hidden @md:inline">{round(weather.temp_max)}°</span>
           </span>
@@ -389,6 +493,9 @@ function DayCell({ iso, info, inMonth, isToday, today, isSelected, onSelect }) {
         </span>
       )}
     </button>
+    {/* The button's name is its visible text; the full sentence is its description (WCAG 2.5.3). */}
+    <span id={`day-${iso}`} className="sr-only">{labelParts.join(' · ')}</span>
+    </>
   );
 }
 
@@ -601,7 +708,7 @@ function MonthSummary({ month, summary, loading }) {
         <h2 id="calendar-month-title" className="m-0 font-display text-lg font-bold">สรุปเดือน{name}</h2>
         <span className="text-xs text-muted">มีบันทึกอากาศ {summary.weatherDays} จาก {summary.monthDays} วัน · รายการเงิน {summary.entryCount} รายการ</span>
       </div>
-      <dl className={`m-0 grid grid-cols-2 gap-2 transition-opacity sm:grid-cols-4 xl:grid-cols-7 ${loading ? 'opacity-60' : ''}`}>
+      <dl className={`m-0 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {tiles.map(([label, value, note, tone = '']) => (
           <div key={label} className="flex min-w-0 flex-col gap-0.5 rounded-tile bg-track/60 px-3 py-2.5">
             <dt className="truncate text-xs text-muted">{label}</dt>

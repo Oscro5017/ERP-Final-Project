@@ -85,7 +85,7 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
                 const rainy = day.rainfall >= 1;
                 const mood = weatherMood(day);
                 return (
-                  <li key={day.date} className={`flex items-center gap-3 px-5 py-2.5 ${mood.className} ${index ? 'border-t border-line' : ''}`}>
+                  <li key={day.date} className={`flex items-center gap-3 px-5 py-2.5 fit:py-1.5 ${mood.className} ${index ? 'border-t border-line' : ''}`}>
                     <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-tile bg-wx text-wx-ink">
                       <mood.Icon size={18} aria-hidden="true" />
                     </span>
@@ -118,7 +118,7 @@ export default function WeatherWidget({ onToast, onSyncSuccess }) {
               <LegendDot color="var(--wx-partly-ink)">ต่ำสุด</LegendDot>
             </div>
           </div>
-          <div className="h-60">
+          <div className="h-60 fit:h-[clamp(7rem,calc(100dvh-48.25rem),15rem)]">
             <LineChart data={chartData} beginAtZero={false} yRange={tempRange} />
           </div>
         </Card>
