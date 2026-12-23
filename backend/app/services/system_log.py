@@ -103,13 +103,14 @@ _SECTIONS = {
     "customers": "ลูกค้า", "suppliers": "ซัพพลายเออร์", "auth": "บัญชี", "preferences": "การตั้งค่าอัตโนมัติ",
     "notifications": "การแจ้งเตือน", "insights": "ข้อมูลเชิงลึก", "freshness": "ของสด",
     "weather": "สภาพอากาศ", "tables": "โต๊ะปลูก", "crop-types": "ชนิดพืช",
-    "harvests": "บันทึกเก็บเกี่ยว", "waste": "ของเสีย",
+    "harvests": "บันทึกเก็บเกี่ยว", "waste": "ของเสีย", "system-events": "บันทึกระบบ",
 }
 _ACTION_WORDS = {
     "status": "เปลี่ยนสถานะ", "void": "ยกเลิก", "deliver": "ส่งของ", "close": "ปิด", "harvests": "บันทึกเก็บเกี่ยว",
     "planting": "สร้างรอบปลูก", "adjustments": "ปรับยอด", "inbound": "รับเข้า", "outbound": "ส่งออก",
     "waste": "บันทึกของเสีย", "change-password": "เปลี่ยนรหัสผ่าน", "logout-everywhere": "ออกจากระบบทุกเครื่อง",
     "expiry": "แก้วันหมดอายุ", "sync-yesterday": "ดึงข้อมูล", "retire": "เลิกใช้", "restore": "นำกลับมาใช้",
+    "undo": "ย้อนกลับ",
 }
 _METHOD_VERBS = {"POST": "บันทึก", "PUT": "ตั้งค่า", "PATCH": "แก้ไข", "DELETE": "ลบ"}
 

@@ -6,9 +6,10 @@ from sqlalchemy import String, cast, or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import SystemEvent, User
-from ..schemas.system_events import SystemChange, SystemEventResponse
+from ..models import Role, SystemEvent, User
+from ..schemas.system_events import SystemChange, SystemEventResponse, SystemUndo
 from ..security import get_current_user
+from ..services.event_undo import UndoBlocked, apply_undo, plan_undo
 from ..services.system_log import TABLES, describe_action, field_label, link_for, status_label
 
 router = APIRouter(prefix="/system-events", tags=["system log"])
@@ -88,4 +89,27 @@ def get_event(event_id: int, db: Session = Depends(get_db), _user: User = Depend
     row = db.get(SystemEvent, event_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    return _present(db, row, _names(db, [row]), with_changes=True)
+    return _with_undo(db, row)
+
+
+def _with_undo(db: Session, row: SystemEvent) -> SystemEventResponse:
+    response = _present(db, row, _names(db, [row]), with_changes=True)
+    plan = plan_undo(db, row)
+    response.undo = SystemUndo(status=plan.status, items=plan.items, kept=plan.kept, reason=plan.reason)
+    return response
+
+
+@router.post("/{event_id}/undo", response_model=SystemEventResponse)
+def undo_event(event_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Take back the extras the system added in this event (see services/event_undo.py)."""
+    row = db.get(SystemEvent, event_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if user.role != Role.owner and row.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Only the owner or the person who did it can undo this")
+    try:
+        apply_undo(db, row)
+    except UndoBlocked as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    db.commit()
+    return _with_undo(db, row)

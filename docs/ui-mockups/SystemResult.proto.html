@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ต้นแบบ: หน้าต่างสรุปสิ่งที่ระบบทำให้ + ย้อนกลับ</title>
+<!-- ต้นแบบกดเล่นได้ ข้อมูลจำลองทั้งหมด ไม่เชื่อมระบบจริง · ใช้ token จาก web/src/styles/tokens.css -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F0E7;--bg-grad:radial-gradient(130% 55% at 100% 0%,#DCE8D5 0%,rgba(220,232,213,0) 65%),radial-gradient(110% 50% at 0% 100%,#EDE2C8 0%,rgba(237,226,200,0) 60%),linear-gradient(180deg,#F5F2EA 0%,#EFEBE0 100%);
+  --surface:#FFFDF7;--border:#E3DED0;--ink:#1F2B23;--muted:#5B6459;--primary:#2F5A44;--on-primary:#FFFDF7;--accent:#376A4E;
+  --green-1:#DCE6D6;--green-2:#9DBBA5;--track:#ECE8DC;--sand:#EFE6D2;--sand-ink:#5A4520;--warn-bg:#EEE6D3;--warn-ink:#4E3D1A;
+  --low:#9A4A2E;--low-bg:#F3DDD3;--scrim:rgba(0,0,0,.4);--lift:0 40px 80px -28px rgba(24,40,30,.5),0 2px 6px rgba(24,40,30,.08);
+  --shadow:0 1px 2px rgba(40,52,38,.06),0 10px 26px -10px rgba(40,52,38,.22);
+  --r-tile:12px;--r-input:16px;--r-card:24px;
+  --font-display:'Anuphan','IBM Plex Sans Thai',sans-serif;--font-body:'IBM Plex Sans Thai',system-ui,sans-serif;
+}
+[data-theme=dark]{
+  --bg:#0F141C;--bg-grad:radial-gradient(130% 55% at 100% 0%,#1F2E44 0%,rgba(31,46,68,0) 65%),linear-gradient(180deg,#121926 0%,#0C1118 100%);
+  --surface:#1C2430;--border:#303C4A;--ink:#E5EAEF;--muted:#A3AEBB;--primary:#B3CDBF;--on-primary:#111614;--accent:#8CC7A8;
+  --green-1:#2E4A3D;--green-2:#6B9883;--track:#28323E;--sand:#463A26;--sand-ink:#EBD49B;--warn-bg:#51401B;--warn-ink:#F2D88F;
+  --low:#F0A287;--low-bg:#4A2A20;--lift:0 40px 80px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.06);
+  --shadow:inset 0 1px 0 rgba(255,255,255,.04),0 12px 28px -10px rgba(0,0,0,.65);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg-grad);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-family:var(--font-display);font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.banner{background:var(--warn-bg);color:var(--warn-ink);border-radius:var(--r-tile);padding:10px 14px;margin-bottom:18px;font-size:14px}
+.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}
+.cards{display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--shadow)}
+.card h2{font-family:var(--font-display);font-size:17px;margin:0 0 2px}
+.card p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:0 18px;font-weight:600}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.danger{color:var(--low);border-color:var(--low)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn:focus-visible,.x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.history{margin-top:22px}
+.history h3{font-family:var(--font-display);font-size:15px;margin:0 0 8px}
+.hist{display:flex;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-tile);padding:10px 14px;margin-bottom:8px;font-size:14px}
+.tag{border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:600;background:var(--green-1);color:var(--ink);white-space:nowrap}
+.tag.bad{background:var(--low-bg);color:var(--low)}
+.tag.undone{background:var(--track);color:var(--muted)}
+/* dialog */
+.backdrop{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:18px;z-index:10;animation:fade .18s ease-out}
+.panel{width:100%;max-width:480px;max-height:100%;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--lift);animation:pop .22s cubic-bezier(.215,.61,.355,1)}
+.panel header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:18px 20px 6px}
+.panel h3{font-family:var(--font-display);font-size:19px;margin:0}
+.panel .lead{margin:2px 20px 0;color:var(--muted);font-size:14px}
+.x{width:44px;height:44px;border-radius:999px;border:0;background:none;color:var(--muted);font-size:20px;margin:-6px -8px 0 0}
+.x:hover{background:var(--track)}
+.body{padding:12px 20px 20px}
+.note{border-radius:var(--r-tile);padding:10px 12px;margin-bottom:12px;font-size:14px}
+.note.bad{background:var(--low-bg);color:var(--low)}
+.note.info{background:var(--sand);color:var(--sand-ink)}
+.note.ok{background:var(--green-1);color:var(--ink)}
+/* timeline */
+ol.tl{list-style:none;margin:0 0 14px;padding:0}
+.tl li{position:relative;display:flex;gap:12px;padding-bottom:14px}
+.tl li:last-child{padding-bottom:0}
+.tl li:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--border)}
+.dot{flex:none;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--green-1);color:var(--accent)}
+.s-fail .dot{background:var(--low-bg);color:var(--low)}
+.s-skip .dot,.s-undone .dot,.s-kept .dot{background:var(--track);color:var(--muted)}
+.s-kept .dot{background:var(--sand);color:var(--sand-ink)}
+.tl .t{font-weight:600}
+.tl .d{color:var(--muted);font-size:13.5px}
+.s-undone .t{text-decoration:line-through;color:var(--muted)}
+.s-skip .t{color:var(--muted)}
+.s-fail .d{color:var(--low)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.chip{background:var(--track);border-radius:999px;padding:0 9px;font-size:12.5px;color:var(--muted)}
+.chip.kept{background:var(--sand);color:var(--sand-ink)}
+.actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.links{display:flex;gap:14px;font-weight:600;font-size:14px}
+.links a{color:var(--accent);cursor:pointer;text-decoration:none}
+.links a:hover{text-decoration:underline}
+.why{color:var(--muted);font-size:13px;margin:8px 0 0}
+.confirm{border:1px solid var(--low);border-radius:var(--r-tile);padding:12px;margin-bottom:12px}
+.confirm p{margin:0 0 10px}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <div><h1>ต้นแบบ: สรุปสิ่งที่ระบบทำให้ + ย้อนกลับ</h1>
+    <p class="sub">กด “ให้ระบบจัดการ” ในแต่ละฉากเพื่อดูหน้าต่างผลลัพธ์</p></div>
+    <button class="btn" id="theme" type="button">โหมดมืด</button>
+  </div>
+  <div class="banner">ข้อมูลจำลองทั้งหมด ไม่ได้เชื่อมกับระบบจริง ผลแสดงทันทีตามจริง ไม่หน่วงเวลา</div>
+  <div class="cards" id="cards"></div>
+  <div class="history"><h3>บันทึกระบบ (จำลอง)</h3><div id="hist"><p class="sub">ยังไม่มีรายการ</p></div></div>
+</div>
+<div id="root"></div>
+<script>
+const scenarios = [
+  { id:'close', title:'1 · ปิดออเดอร์เมื่อส่งครบ', blurb:'เคสง่าย: ย้อนกลับได้ทั้งชุด',
+    title2:'ปิดออเดอร์ SO-0042 แล้ว', lead:'ระบบทำให้ 3 ขั้น (ใช้เวลา 0.4 วินาที)',
+    steps:[
+      {t:'ตรวจว่าส่งครบทุกรายการ', d:'ผักสลัด 20 กก. · ส่งแล้ว 20 กก.'},
+      {t:'เปลี่ยนสถานะออเดอร์', d:'เปิดอยู่ → ปิดแล้ว', undo:'เปิดออเดอร์กลับ'},
+      {t:'บันทึกลงบันทึกระบบ', d:'ดูย้อนหลังได้ที่หน้าบันทึกระบบ'} ],
+    undoable:true, link:'ไปดูออเดอร์' },
+  { id:'tasks', title:'2 · สร้างงานประจำรอบปลูก', blurb:'ย้อนได้บางส่วน: มีงานหนึ่งถูกทำไปแล้ว',
+    title2:'สร้างงานให้รอบปลูก #12 แล้ว', lead:'ระบบสร้างงาน 3 รายการ (ใช้เวลา 0.6 วินาที)',
+    steps:[
+      {t:'ตรวจวันย้ายปลูกและวันเก็บเกี่ยว', d:'ย้ายปลูก 3 ม.ค. · เก็บเกี่ยว 8 ก.พ.'},
+      {t:'สร้างงาน 3 รายการ', d:'', chips:[['ย้ายปลูก',true],['เตรียมเก็บเกี่ยว',false],['ทำความสะอาดโต๊ะ',false]], undo:'ยกเลิกงานที่ยังไม่ทำ'},
+      {t:'บันทึกลงบันทึกระบบ', d:'ดูย้อนหลังได้ที่หน้าบันทึกระบบ'} ],
+    undoable:'partial', keptNote:'งาน “ย้ายปลูก” ถูกทำเสร็จไปแล้ว จึงไม่ถูกยกเลิก', link:'ไปดูงาน' },
+  { id:'stock', title:'3 · รับผลผลิตเข้าคลัง', blurb:'ย้อนไม่ได้: ของถูกใช้ไปแล้ว ปุ่มถูกปิดพร้อมเหตุผล',
+    title2:'รับผลผลิตเข้าคลังแล้ว', lead:'ระบบเพิ่มยอดคงเหลือ 12 กก. (ใช้เวลา 0.5 วินาที)',
+    steps:[
+      {t:'อ่านน้ำหนักที่เก็บได้', d:'ผักสลัดกรีนโอ๊ค 12 กก.'},
+      {t:'เพิ่มยอดคงเหลือ', d:'ยอดคงเหลือ 8 → 20 กก.', undo:'หักยอดกลับ 12 กก.'},
+      {t:'บันทึกลงบันทึกระบบ', d:'ดูย้อนหลังได้ที่หน้าบันทึกระบบ'} ],
+    undoable:false, blockedWhy:'ย้อนกลับไม่ได้แล้ว เพราะมีการส่งออกสินค้านี้ไป 15 กก. หลังจากนั้น ถ้าหักกลับ ยอดจะติดลบ', link:'ไปดูคลัง' },
+  { id:'fail', title:'4 · ลงรายรับเมื่อส่งออก (ล้มเหลว)', blurb:'ขั้นหนึ่งพัง: บอกว่าพังตรงไหน และไม่มีอะไรถูกบันทึก',
+    title2:'ระบบทำไม่สำเร็จ', lead:'ขั้นที่ 3 ล้มเหลว ระบบจึงยกเลิกทั้งหมดให้ ไม่มีข้อมูลถูกเปลี่ยน',
+    steps:[
+      {t:'ตรวจเอกสารส่งออก', d:'เอกสาร OUT-0107', s:'rolled'},
+      {t:'ตัดสต็อก', d:'ผักสลัด 20 กก.', s:'rolled'},
+      {t:'ลงรายรับ', d:'ยอดเงินในเอกสารเป็น 0 บาท จึงลงรายรับไม่ได้', s:'fail'},
+      {t:'ปิดออเดอร์', d:'ไม่ได้ทำ', s:'skip'} ],
+    fail:true, link:null }
+];
+let theme = 'light', history = [], openId = null, view = null, undoPhase = 'idle';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function renderCards(){
+  $('#cards').innerHTML = scenarios.map(s => `
+    <div class="card"><h2>${esc(s.title)}</h2><p>${esc(s.blurb)}</p>
+    <div class="row"><button class="btn primary" data-run="${s.id}" type="button">ให้ระบบจัดการ</button></div></div>`).join('');
+}
+function renderHist(){
+  if(!history.length){ $('#hist').innerHTML = '<p class="sub">ยังไม่มีรายการ</p>'; return; }
+  $('#hist').innerHTML = history.map(h => `<div class="hist"><span>${esc(h.title)}</span><span class="tag ${h.state==='fail'?'bad':h.state==='undone'?'undone':''}">${h.state==='fail'?'ล้มเหลว':h.state==='undone'?'ย้อนกลับแล้ว':h.state==='partial'?'ย้อนกลับบางส่วน':'สำเร็จ'}</span></div>`).join('');
+}
+function stepState(step, sc, phase){
+  if(sc.fail) return step.s;
+  if(phase === 'done' && step.undo) return 'undone';
+  return 'ok';
+}
+function icon(state){ return {ok:'✓',fail:'!',skip:'–',undone:'↺',rolled:'↺'}[state] || '✓'; }
+
+function renderDialog(){
+  const sc = scenarios.find(s => s.id === openId);
+  if(!sc){ $('#root').innerHTML = ''; return; }
+  const phase = undoPhase;
+  const titleText = phase === 'done' ? (sc.undoable === 'partial' ? 'ย้อนกลับบางส่วนแล้ว' : 'ย้อนกลับเรียบร้อย') : sc.title2;
+  const lead = phase === 'done' ? 'สิ่งที่ถูกย้อนมีขีดฆ่า ส่วนที่เหลือคงไว้ตามเดิม' : sc.lead;
+  const items = sc.steps.map(step => {
+    const partial = phase === 'done' && sc.undoable === 'partial' && step.chips;
+    const st = partial ? 'kept' : stepState(step, sc, phase);
+    const rolledLabel = st === 'rolled' ? '<div class="d">ยกเลิกให้แล้ว ไม่มีอะไรถูกบันทึก</div>' : '';
+    const main = st === 'rolled' ? '' : `<div class="d">${esc(step.d||'')}</div>`;
+    const chips = step.chips ? `<div class="chips">${step.chips.map(c=>`<span class="chip ${c[1]?'kept':''}" ${partial && !c[1] ? 'style="text-decoration:line-through"' : ''}>${esc(c[0])}${c[1]?' · ทำแล้ว คงไว้':''}${partial && !c[1] ? ' · ยกเลิกแล้ว' : ''}</span>`).join('')}</div>` : '';
+    const stepTitle = partial ? 'ยกเลิกงานที่ยังไม่ทำ 2 รายการ' : step.t;
+    return `<li class="s-${st==='rolled'?'undone':st}"><span class="dot" aria-hidden="true">${partial ? '↺' : icon(st)}</span><div><div class="t" ${partial ? 'style="text-decoration:none;color:var(--ink)"' : ''}>${esc(stepTitle)}</div>${main}${rolledLabel}${chips}</div></li>`;
+  }).join('');
+  let banner = '';
+  if(sc.fail) banner = '<div class="note bad" role="alert">ไม่มีข้อมูลถูกเปลี่ยน แก้ยอดเงินในเอกสารแล้วลองใหม่ได้</div>';
+  else if(phase === 'done' && sc.undoable === 'partial') banner = `<div class="note info">${esc(sc.keptNote)}</div>`;
+  else if(phase === 'done') banner = '<div class="note ok">ย้อนกลับแล้ว และบันทึกไว้ในบันทึกระบบ</div>';
+  else if(sc.undoable === 'partial') banner = `<div class="note info">${esc(sc.keptNote)} ย้อนกลับจะยกเลิกได้เฉพาะงานที่ยังไม่ทำ</div>`;
+
+  const undoList = sc.steps.filter(s=>s.undo).map(s=>`• ${esc(s.undo)}`).join('<br>');
+  let confirm = '';
+  if(phase === 'confirm') confirm = `<div class="confirm" role="alertdialog" aria-label="ยืนยันการย้อนกลับ"><p><b>ย้อนกลับสิ่งที่ระบบทำให้?</b><br>${undoList}</p><div class="row"><button class="btn danger" data-act="undo-yes" type="button">ย้อนกลับ</button><button class="btn" data-act="undo-no" type="button">ไม่ย้อน</button></div></div>`;
+
+  let undoBtn = '';
+  if(!sc.fail && phase !== 'done' && phase !== 'confirm'){
+    undoBtn = sc.undoable === false
+      ? '<button class="btn" type="button" disabled aria-describedby="why">ย้อนกลับ</button>'
+      : `<button class="btn danger" data-act="undo" type="button">${sc.undoable === 'partial' ? 'ย้อนกลับบางส่วน' : 'ย้อนกลับทั้งหมด'}</button>`;
+  }
+  const why = (sc.undoable === false && !sc.fail) ? `<p class="why" id="why">${esc(sc.blockedWhy)}</p>` : '';
+  const link = sc.link && phase !== 'done' ? `<a data-act="close" tabindex="0">${esc(sc.link)}</a>` : '';
+
+  $('#root').innerHTML = `
+  <div class="backdrop" data-act="backdrop">
+    <div class="panel" role="dialog" aria-modal="true" aria-label="${esc(titleText)}">
+      <header><h3>${esc(titleText)}</h3><button class="x" data-act="close" aria-label="ปิด" type="button">✕</button></header>
+      <p class="lead">${esc(lead)}</p>
+      <div class="body">
+        ${banner}
+        <ol class="tl">${items}</ol>
+        ${confirm}
+        <div class="actions">
+          <div class="links">${link}<a data-act="close" tabindex="0">ดูบันทึกระบบ</a></div>
+          <div class="row">${undoBtn}<button class="btn primary" data-act="close" type="button">${sc.fail ? 'ปิด' : 'เข้าใจแล้ว'}</button></div>
+        </div>
+        ${why}
+      </div>
+    </div>
+  </div>`;
+  const first = $('#root .btn.primary'); if(first && phase !== 'confirm') first.focus();
+  else { const d = $('#root [data-act=undo-no]'); if(d) d.focus(); }
+}
+function run(id){
+  const sc = scenarios.find(s => s.id === id);
+  openId = id; undoPhase = 'idle';
+  history.unshift({id, title: sc.title2, state: sc.fail ? 'fail' : 'ok'});
+  renderHist(); renderDialog();
+}
+function close(){ openId = null; undoPhase = 'idle'; renderDialog(); }
+document.addEventListener('click', (e) => {
+  const run_ = e.target.closest('[data-run]');
+  if(run_){ run(run_.dataset.run); return; }
+  const a = e.target.closest('[data-act]');
+  if(!a){ return; }
+  const act = a.dataset.act;
+  if(act === 'backdrop'){ if(e.target === a) close(); return; }
+  if(act === 'close') close();
+  if(act === 'undo'){ undoPhase = 'confirm'; renderDialog(); }
+  if(act === 'undo-no'){ undoPhase = 'idle'; renderDialog(); }
+  if(act === 'undo-yes'){
+    undoPhase = 'done';
+    const sc = scenarios.find(s => s.id === openId);
+    history[0].state = sc.undoable === 'partial' ? 'partial' : 'undone';
+    history.unshift({id:'u', title:'ย้อนกลับ: ' + sc.title2, state:'ok'});
+    renderHist(); renderDialog();
+  }
+});
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && openId) close(); });
+$('#theme').addEventListener('click', () => {
+  theme = theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  $('#theme').textContent = theme === 'light' ? 'โหมดมืด' : 'โหมดสว่าง';
+});
+renderCards(); renderHist();
+</script>
+</body>
+</html>

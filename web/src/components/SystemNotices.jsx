@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bot, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bot, CircleCheck, TriangleAlert, X } from 'lucide-react';
+import Modal from './Modal';
 import { api, SYSTEM_EVENT } from '../lib/api';
+import { consumeFreshAuto, consumeMuted, muteNextEvent } from '../lib/freshAuto';
 
 const lastJobKey = 'organic_farm_last_job_event';
 const showFor = 8000;
@@ -13,6 +15,8 @@ const maxShown = 3;
  */
 function SystemNotices() {
   const [notices, setNotices] = useState([]);
+  const [result, setResult] = useState(null);
+  const navigate = useNavigate();
   const timers = useRef({});
 
   const dismiss = useCallback((key) => {
@@ -29,9 +33,13 @@ function SystemNotices() {
 
   useEffect(() => {
     const onEvent = async ({ detail }) => {
+      const fresh = consumeFreshAuto();
+      if (consumeMuted()) return;
       try {
         const event = await api(`/system-events/${detail.id}`);
-        push({ key: `event-${event.id}`, title: event.title, lines: event.summary, error: event.status !== 'ok', link: event.link });
+        const notice = { id: event.id, key: `event-${event.id}`, title: event.title, lines: event.summary || [], error: event.status !== 'ok', link: event.link, undo: event.undo };
+        if (fresh) setResult(notice);
+        else push(notice);
       } catch {
         // A notice is a nicety; the save itself already succeeded.
       }
@@ -63,8 +71,11 @@ function SystemNotices() {
 
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
 
-  if (!notices.length) return null;
+  const resultDialog = <ResultDialog result={result} onClose={() => setResult(null)} onChange={setResult} onRefresh={() => navigate(0)} />;
+  if (!notices.length) return resultDialog;
   return (
+    <>
+    {resultDialog}
     <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-24 z-[65] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2.5 sm:right-6">
       {notices.map((notice) => (
         <div key={notice.key} role="status" className="rise-in pointer-events-auto rounded-[18px] border border-line bg-surface p-3.5 text-sm text-ink shadow-card">
@@ -91,6 +102,96 @@ function SystemNotices() {
         </div>
       ))}
     </div>
+    </>
+  );
+}
+
+/**
+ * What the system just did, shown after the user chose "ให้ระบบจัดการ": one step per thing it changed, in order.
+ * Everything is shown at once because the work is already done. When the system's extras can be taken back
+ * (income, a closed order, tasks), the dialog offers it, after asking, and shows what stays.
+ */
+function ResultDialog({ result, onClose, onChange, onRefresh }) {
+  const [phase, setPhase] = useState('idle'); // idle | confirm | working
+  const [error, setError] = useState('');
+  useEffect(() => { setPhase('idle'); setError(''); }, [result?.id]);
+
+  const undo = result?.undo;
+  const canUndo = undo && (undo.status === 'available' || undo.status === 'partial');
+  const undone = Boolean(result?.wasUndone) || undo?.status === 'done';
+  const lines = result?.lines.slice(0, 6) || [];
+
+  // The page behind the dialog was loaded before the undo, so reload it once the person is done reading.
+  const finish = () => {
+    const reload = result?.wasUndone;
+    onClose();
+    if (reload) onRefresh();
+  };
+
+  const runUndo = async () => {
+    setPhase('working');
+    setError('');
+    muteNextEvent(true);
+    try {
+      const next = await api(`/system-events/${result.id}/undo`, { method: 'POST' });
+      onChange({ ...result, undo: next.undo, wasUndone: true });
+      setPhase('idle');
+    } catch (err) {
+      setError(err.message);
+      setPhase('idle');
+    } finally {
+      muteNextEvent(false);
+    }
+  };
+
+  return (
+    <Modal isOpen={Boolean(result)} title={undone ? 'ย้อนกลับแล้ว' : result?.title || ''} onClose={finish}>
+      {result && (
+        <div className="space-y-4 text-sm">
+          {result.error && <p role="alert" className="m-0 rounded-tile bg-rose-100 px-3 py-2.5 text-low">ระบบทำไม่สำเร็จ ไม่มีข้อมูลถูกเปลี่ยน</p>}
+          {undone && <p role="status" className="m-0 rounded-tile bg-green-1 px-3 py-2.5 text-ink">ย้อนกลับสิ่งที่ระบบทำเพิ่มให้แล้ว ส่วนที่คุณสั่งไว้ยังอยู่ตามเดิม และบันทึกไว้ในบันทึกระบบ</p>}
+          {undo?.status === 'blocked' && !undone && <p className="m-0 rounded-tile bg-sand px-3 py-2.5 text-sand-ink">{undo.reason}</p>}
+          {undo?.kept?.length > 0 && (undone || undo.status === 'partial') && <p className="m-0 rounded-tile bg-sand px-3 py-2.5 text-sand-ink">{undo.kept.join(' · ')}</p>}
+          {undone && <p className="m-0 text-muted">สิ่งที่ระบบทำไว้ก่อนย้อนกลับ</p>}
+          <ol className={`m-0 list-none p-0 ${undone ? 'opacity-60' : ''}`}>
+            {[...lines, 'บันทึกในบันทึกระบบแล้ว'].map((line, index, all) => (
+              <li key={line} className="relative flex items-start gap-3 pb-3.5 last:pb-0">
+                {index < all.length - 1 && <span aria-hidden="true" className="absolute top-7 bottom-0 left-[13px] w-0.5 bg-line" />}
+                <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${result.error ? 'bg-rose-100 text-low' : 'bg-green-1 text-accent'}`}>
+                  {result.error ? <TriangleAlert size={15} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}
+                </span>
+                <span className={`pt-0.5 ${index === all.length - 1 ? 'text-muted' : 'font-semibold'}`}>{line}</span>
+              </li>
+            ))}
+          </ol>
+          {phase === 'confirm' && (
+            <div role="alertdialog" aria-label="ยืนยันการย้อนกลับ" className="space-y-2.5 rounded-tile border border-low p-3">
+              <p className="m-0 font-semibold">ย้อนกลับสิ่งที่ระบบทำเพิ่มให้?</p>
+              <ul className="m-0 list-disc pl-5">{undo.items.map((item) => <li key={item}>{item}</li>)}</ul>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={runUndo} className="min-h-11 rounded-full border border-low px-5 font-semibold text-low">ย้อนกลับ</button>
+                <button type="button" onClick={() => setPhase('idle')} className="min-h-11 rounded-full border border-line px-5 font-semibold">ไม่ย้อน</button>
+              </div>
+            </div>
+          )}
+          {error && <p role="alert" className="m-0 rounded-tile bg-rose-100 px-3 py-2.5 text-low">ย้อนกลับไม่สำเร็จ: {error}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+              {result.link && <Link to={result.link} onClick={onClose} className="text-accent hover:underline">ไปดูที่หน้านั้น</Link>}
+              <Link to="/system-log" onClick={onClose} className="text-accent hover:underline">ดูบันทึกระบบ</Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {canUndo && phase !== 'confirm' && (
+                <button type="button" disabled={phase === 'working'} onClick={() => setPhase('confirm')} className="min-h-11 rounded-full border border-low px-5 font-semibold text-low disabled:opacity-60">
+                  {undo.status === 'partial' ? 'ย้อนกลับบางส่วน' : 'ย้อนกลับ'}
+                </button>
+              )}
+              <button type="button" onClick={finish} className="min-h-11 rounded-full bg-primary px-5 font-semibold text-on-primary">เข้าใจแล้ว</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }
 

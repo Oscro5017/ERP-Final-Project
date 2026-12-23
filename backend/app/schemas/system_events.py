@@ -15,6 +15,14 @@ class SystemChange(BaseModel):
     link: str | None = None
 
 
+class SystemUndo(BaseModel):
+    """What taking back the system's extras would do: none (nothing to undo), available, partial, blocked or done."""
+    status: str
+    items: list[str] = []
+    kept: list[str] = []
+    reason: str | None = None
+
+
 class SystemEventResponse(BaseModel):
     id: int
     created_at: datetime
@@ -29,3 +37,5 @@ class SystemEventResponse(BaseModel):
     changes: list[SystemChange] | None = None
     # The page to open for this event: the first change that has one.
     link: str | None = None
+    # Only on a single event, not in the list.
+    undo: SystemUndo | None = None

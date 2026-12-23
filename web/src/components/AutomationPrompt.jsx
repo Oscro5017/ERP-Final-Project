@@ -3,6 +3,7 @@ import { Bot, PencilLine } from 'lucide-react';
 import Modal from './Modal';
 import { api } from '../lib/api';
 import { AUTOMATIONS } from '../utils/automation';
+import { clearFreshAuto, markFreshAuto } from '../lib/freshAuto';
 
 const AutomationContext = createContext(null);
 
@@ -56,6 +57,9 @@ export function AutomationProvider({ children }) {
         return;
       }
     }
+    // Only a one-off choice gets the result dialog; once remembered, the small notice is enough.
+    if (mode === 'auto' && !remember) markFreshAuto();
+    else clearFreshAuto();
     setQuestion(null);
     question.resolve(mode);
   };
