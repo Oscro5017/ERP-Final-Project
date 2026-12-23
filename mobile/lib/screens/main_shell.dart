@@ -6,6 +6,8 @@ import 'calendar_screen.dart';
 import 'dashboard_screen.dart';
 import 'crop_cycles_screen.dart';
 import 'input_applications_screen.dart';
+import 'orders_screen.dart';
+import 'stock_screen.dart';
 import 'tasks_screen.dart';
 import 'weather_screen.dart';
 import 'customer_screen.dart';
@@ -19,7 +21,6 @@ class _Tab {
 }
 
 /// App shell: floating capsule menu (docs/UI_GUIDE.md §6 "เมนู").
-/// The guide's สินค้า/คลัง tab is left out until the app has a stock screen.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -33,17 +34,17 @@ class _MainShellState extends State<MainShell> {
   static const _tabs = [
     _Tab('หน้าแรก', 'ภาพรวมฟาร์ม', Icons.home_outlined),
     _Tab('ฟาร์ม', 'รอบการผลิต', Icons.grass_outlined),
+    _Tab('คลัง', 'สินค้าและคลัง', Icons.inventory_2_outlined),
     _Tab('กิจกรรม', 'งานที่ต้องทำ', Icons.event_note_outlined),
-    _Tab('ปฏิทิน', 'ปฏิทินฟาร์ม', Icons.calendar_month_outlined),
     _Tab('เพิ่มเติม', 'เพิ่มเติม', Icons.more_horiz),
   ];
 
-  static const _screens = [DashboardScreen(), CropCyclesScreen(), TasksScreen(), CalendarScreen(), MoreScreen()];
+  static const _screens = [DashboardScreen(), CropCyclesScreen(), StockScreen(), TasksScreen(), MoreScreen()];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Home, Farm, Activities and Calendar draw their own headers (see docs/ui-mockups).
+      // Home, Farm, Stock and Activities draw their own headers (see docs/ui-mockups).
       appBar: _currentIndex <= 3 ? null : AppBar(title: Text(_tabs[_currentIndex].title)),
       // Fade-through between tabs: the old tab fades out while the new one fades and settles in.
       body: AnimatedSwitcher(
@@ -78,7 +79,13 @@ class _FloatingNav extends StatelessWidget {
       child: Container(
         height: 64,
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: t.navBg, borderRadius: AppRadius.pill, boxShadow: t.navShadow),
+        // In the clear / highest-contrast looks the menu sits on the card surface, so it is outlined like a card.
+        decoration: BoxDecoration(
+          color: t.navBg,
+          borderRadius: AppRadius.pill,
+          boxShadow: t.navShadow,
+          border: t.navBg == t.surface ? Border.all(color: t.border, width: t.borderWidth) : null,
+        ),
         // The selected tab is two units wide; widths animate so the capsule slides between tabs.
         child: LayoutBuilder(
           builder: (context, box) {
@@ -182,6 +189,13 @@ class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
   static final _items = <(String, String, IconData, Widget Function())>[
+    ('ออเดอร์ลูกค้า', 'ออเดอร์ ส่งของ และวันส่ง', Icons.receipt_long_outlined, () => const OrdersScreen()),
+    (
+      'ปฏิทิน',
+      'งาน อากาศ และเงินแต่ละวัน',
+      Icons.calendar_month_outlined,
+      () => const CalendarScreen(showTitle: false),
+    ),
     ('บันทึกปุ๋ย/ยา', 'ประวัติการให้ปุ๋ยและพ่นยา', Icons.science_outlined, () => const InputApplicationsScreen()),
     ('สภาพอากาศ', 'พยากรณ์และข้อมูลย้อนหลัง', Icons.wb_sunny_outlined, () => const WeatherScreen()),
     ('ลูกค้า', 'รายชื่อลูกค้า', Icons.people_outline, () => const CustomerScreen()),

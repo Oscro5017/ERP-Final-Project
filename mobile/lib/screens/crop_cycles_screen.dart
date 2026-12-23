@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/crop_cycle.dart';
 import '../models/farm_option.dart';
+import '../providers/display_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/display_options.dart';
 import '../theme/motion.dart';
 import '../widgets/app_ui.dart';
 import 'crop_cycle_detail_screen.dart';
@@ -82,7 +85,8 @@ class _CropCyclesScreenState extends State<CropCyclesScreen> {
 
   Future<void> _showAddCycleForm({int? tableId}) async {
     if (_tables.isEmpty || _batches.isEmpty || _cropTypes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ยังไม่มีข้อมูลโต๊ะ แบตช์ หรือชนิดพืชจากระบบ')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('ยังไม่มีข้อมูลโต๊ะ แบตช์ หรือชนิดพืชจากระบบ')));
       return;
     }
     await showModalBottomSheet<void>(
@@ -217,7 +221,11 @@ class _CropCyclesScreenState extends State<CropCyclesScreen> {
           final selected = _filterStatus == value;
           return Semantics(
             selected: selected,
-            child: ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => setState(() => _filterStatus = value)),
+            child: ChoiceChip(
+              label: Text(label),
+              selected: selected,
+              onSelected: (_) => setState(() => _filterStatus = value),
+            ),
           );
         },
       ),
@@ -320,10 +328,35 @@ class _TableGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final text = Theme.of(context).textTheme;
+    final display = context.watch<DisplayProvider>().options;
+    final simple = display.density == DisplayDensity.simple;
+    // Fewer, bigger tiles when the text is bigger or the simple look is chosen (49 small squares is what tires the eyes).
+    final columns = simple
+        ? (display.size == DisplaySize.xlarge ? 3 : 4)
+        : (display.size.scale > 1.3 ? 5 : (display.size.scale > 1.1 ? 6 : 7));
     final counts = {for (final s in CycleStage.values) s: 0};
     for (final table in tables) {
       counts[stages[table.id] ?? CycleStage.empty] = counts[stages[table.id] ?? CycleStage.empty]! + 1;
     }
+
+    Widget grid(List<FarmOption> list) => GridView.count(
+      crossAxisCount: columns,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: simple ? 8 : 5,
+      crossAxisSpacing: simple ? 8 : 5,
+      childAspectRatio: simple ? 1 : 0.9,
+      children: [
+        for (final table in list)
+          _TableTile(
+            number: _tableNumberOf(table),
+            stage: stages[table.id] ?? CycleStage.empty,
+            simple: simple,
+            selected: table.id == selectedId,
+            onTap: () => onSelect(table.id),
+          ),
+      ],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,23 +392,37 @@ class _TableGrid extends StatelessWidget {
                   padding: const EdgeInsets.all(12),
                   child: Text('ยังไม่มีโต๊ะปลูกในระบบ', style: text.bodySmall),
                 )
-              : GridView.count(
-                  crossAxisCount: 7,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 5,
-                  crossAxisSpacing: 5,
-                  childAspectRatio: 0.9,
+              : simple
+              // Simple look: one section per stage, ready first, so what needs doing is at the top.
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final table in tables)
-                      _TableTile(
-                        number: _tableNumberOf(table),
-                        stage: stages[table.id] ?? CycleStage.empty,
-                        selected: table.id == selectedId,
-                        onTap: () => onSelect(table.id),
-                      ),
+                    for (final stage in const [
+                      CycleStage.ready,
+                      CycleStage.bushed,
+                      CycleStage.nursery,
+                      CycleStage.empty,
+                    ])
+                      if (tables.any((x) => (stages[x.id] ?? CycleStage.empty) == stage)) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, bottom: 8),
+                          child: Text(
+                            '${stageLabels[stage]}  ${counts[stage]} โต๊ะ',
+                            style: text.titleMedium?.copyWith(
+                              fontFamily: AppFonts.display,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        grid([
+                          for (final x in tables)
+                            if ((stages[x.id] ?? CycleStage.empty) == stage) x,
+                        ]),
+                        const SizedBox(height: 10),
+                      ],
                   ],
-                ),
+                )
+              : grid(tables),
         ),
       ],
     );
@@ -383,18 +430,47 @@ class _TableGrid extends StatelessWidget {
 }
 
 class _TableTile extends StatelessWidget {
-  const _TableTile({required this.number, required this.stage, required this.selected, required this.onTap});
+  const _TableTile({
+    required this.number,
+    required this.stage,
+    required this.selected,
+    required this.onTap,
+    this.simple = false,
+  });
 
   final int number;
   final CycleStage stage;
-  final bool selected;
+  final bool selected, simple;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final empty = stage == CycleStage.empty;
-    final ink = stage == CycleStage.ready ? t.onAccent : (empty ? t.muted : t.ink);
+    // Simple look: like the tag on a nursery tray, a band in the stage colour on plain paper with ink text,
+    // so the number and the word always have full contrast. Ready to harvest is the one solid tile.
+    final solid = simple && stage == CycleStage.ready;
+    final tag = simple && !empty && !solid;
+    final ink = !simple
+        ? (stage == CycleStage.ready
+              ? t.onAccent
+              : stage == CycleStage.bushed
+              ? t.onGreen2
+              : (empty ? t.muted : t.ink))
+        : solid
+        ? t.onAccent
+        : (empty ? t.muted : t.ink);
+    final fill = !simple
+        ? (empty ? stageColor(t, stage).withValues(alpha: 0) : stageColor(t, stage))
+        : solid
+        ? stageColor(t, stage)
+        : (empty ? t.surface.withValues(alpha: 0) : t.surface);
+    final border = selected
+        ? Border.all(color: t.ring, width: 3)
+        : simple
+        ? Border.all(color: solid ? stageColor(t, stage) : (empty ? t.muted : t.border), width: t.borderWidth + 1)
+        : Border.all(color: empty ? t.muted.withValues(alpha: 0.35) : stageColor(t, stage), width: empty ? 1.5 : 0);
+
     return Semantics(
       button: true,
       selected: selected,
@@ -408,24 +484,55 @@ class _TableTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: Motion.of(context, Motion.quick),
           curve: Motion.ease,
-          decoration: BoxDecoration(
-            color: empty ? stageColor(t, stage).withValues(alpha: 0) : stageColor(t, stage),
-            borderRadius: AppRadius.tile,
-            border: selected
-                ? Border.all(color: t.ring, width: 3)
-                : Border.all(color: empty ? t.muted.withValues(alpha: 0.35) : stageColor(t, stage), width: empty ? 1.5 : 0),
-          ),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: fill, borderRadius: AppRadius.tile, border: border),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
               customBorder: const RoundedRectangleBorder(borderRadius: AppRadius.tile),
               onTap: onTap,
-              child: Center(
-                child: Text(
-                  '$number',
-                  style: TextStyle(fontFamily: AppFonts.display, fontSize: 14, fontWeight: FontWeight.w600, color: ink),
-                ),
-              ),
+              child: simple
+                  ? Column(
+                      children: [
+                        if (tag) Container(height: 10, color: stageColor(t, stage)),
+                        Expanded(
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '$number',
+                                  style: TextStyle(
+                                    fontFamily: AppFonts.display,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.1,
+                                    color: ink,
+                                  ),
+                                ),
+                                Text(
+                                  stageLabels[stage] ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Center(
+                      child: Text(
+                        '$number',
+                        style: TextStyle(
+                          fontFamily: AppFonts.display,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
+                        ),
+                      ),
+                    ),
             ),
           ),
         ),
@@ -655,7 +762,9 @@ class _CropCycleFormSheetState extends State<_CropCycleFormSheet> {
               DropdownButtonFormField<int>(
                 initialValue: _cropTypeId,
                 decoration: const InputDecoration(labelText: 'ชนิดพืช'),
-                items: widget.cropTypes.map((item) => DropdownMenuItem(value: item.id, child: Text(item.label))).toList(),
+                items: widget.cropTypes
+                    .map((item) => DropdownMenuItem(value: item.id, child: Text(item.label)))
+                    .toList(),
                 onChanged: _isSaving ? null : (value) => setState(() => _cropTypeId = value),
               ),
               const SizedBox(height: 12),
@@ -686,7 +795,11 @@ class _CropCycleFormSheetState extends State<_CropCycleFormSheet> {
                     child: FilledButton(
                       onPressed: _isSaving ? null : _submit,
                       child: _isSaving
-                          ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: t.onPrimary))
+                          ? SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: t.onPrimary),
+                            )
                           : const Text('บันทึก'),
                     ),
                   ),

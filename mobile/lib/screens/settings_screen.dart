@@ -6,6 +6,7 @@ import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_ui.dart';
+import '../widgets/display_settings.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -148,6 +149,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 18),
+        Text('ตัวอักษรและความชัด', style: text.titleLarge?.copyWith(fontSize: 18)),
+        const SizedBox(height: 10),
+        const DisplaySettingsCard(),
         const SizedBox(height: 18),
         Text('การเชื่อมต่อ', style: text.titleLarge?.copyWith(fontSize: 18)),
         const SizedBox(height: 10),

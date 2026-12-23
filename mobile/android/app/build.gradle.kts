@@ -35,6 +35,10 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // R8 shrinking breaks the shared_preferences plugin in release (NoSuchMethodError on getAll, the app
+            // never leaves the splash screen), so keep the code as is. The app is small enough not to need it.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

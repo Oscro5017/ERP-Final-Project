@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/crop_cycle.dart';
+import '../models/cycle_record.dart';
 import '../models/input_application.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -10,6 +11,23 @@ import '../widgets/input_application_card.dart';
 import 'input_application_form_sheet.dart';
 
 const _statuses = ['nursery', 'bushed', 'ready_to_harvest', 'harvesting', 'harvested'];
+
+String _kindLabel(String kind) => switch (kind) {
+  'nursery' => 'เพาะเมล็ด',
+  'transplant' => 'ย้ายปลูก',
+  'harvest' => 'เก็บเกี่ยว',
+  'fertilize' => 'ให้ปุ๋ย',
+  'spray' => 'พ่นยา',
+  'cleanup' => 'ทำความสะอาด',
+  'order_planting' => 'ปลูกตามออร์เดอร์',
+  _ => 'งานทั่วไป',
+};
+
+String _activityStatusLabel(String status) => switch (status) {
+  'done' => 'ทำแล้ว',
+  'in_progress' => 'กำลังทำ',
+  _ => 'ยังไม่ทำ',
+};
 
 class CropCycleDetailScreen extends StatefulWidget {
   final CropCycle cycle;
@@ -25,6 +43,8 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
   bool _isLoading = true;
   bool _isSaving = false;
   List<InputApplication> _inputs = [];
+  List<CycleActivity> _activities = [];
+  List<HarvestEntry> _harvests = [];
   String? _inputError;
 
   @override
@@ -44,9 +64,16 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
   Future<void> _loadInputs() async {
     if (mounted) setState(() => _isLoading = true);
     try {
-      final inputs = await ApiService.getInputApplications(_cycle.id);
+      final results = await Future.wait([
+        ApiService.getInputApplications(_cycle.id),
+        ApiService.getCycleActivities(_cycle.id),
+        ApiService.getHarvestEntries(_cycle.id),
+      ]);
+      final inputs = results[0] as List<InputApplication>;
       if (mounted) {
         setState(() {
+          _activities = results[1] as List<CycleActivity>;
+          _harvests = results[2] as List<HarvestEntry>;
           _inputs = inputs..sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
           _inputError = null;
           _isLoading = false;
@@ -56,6 +83,8 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
       if (mounted) {
         setState(() {
           _inputs = [];
+          _activities = [];
+          _harvests = [];
           _inputError = error.toString().replaceFirst('Exception: ', '');
           _isLoading = false;
         });
@@ -182,10 +211,20 @@ class _CropCycleDetailScreenState extends State<CropCycleDetailScreen> {
                         ),
                       ],
                     ),
+                    _HarvestEntries(entries: _harvests),
                   ],
                 ),
               ),
             ],
+            const SizedBox(height: 22),
+            Text('กิจกรรมของรอบนี้', style: text.titleLarge?.copyWith(fontSize: 18)),
+            const SizedBox(height: 10),
+            if (!_isLoading && _inputError == null) _ActivityTimeline(activities: _activities),
+            const SizedBox(height: 22),
+            Text('ปุ๋ยและวัสดุที่ใช้', style: text.titleLarge?.copyWith(fontSize: 18)),
+            Text('รวมจากกิจกรรมที่ทำแล้ว นับเฉพาะส่วนของรอบนี้', style: text.bodySmall),
+            const SizedBox(height: 10),
+            if (!_isLoading && _inputError == null) _MaterialsCard(activities: _activities),
             const SizedBox(height: 22),
             Row(
               children: [
@@ -455,6 +494,184 @@ class _StageStepper extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Each day's picking and the running total, under the harvest weight.
+class _HarvestEntries extends StatelessWidget {
+  const _HarvestEntries({required this.entries});
+
+  final List<HarvestEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final (rows, total) = harvestSummary(entries);
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final amount = TextStyle(fontFamily: AppFonts.display, fontSize: 15, fontWeight: FontWeight.w600, color: t.ink);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        children: [
+          for (final entry in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text('เก็บ ${shortThaiDate(entry.harvestedOn)}', style: TextStyle(fontSize: 14, color: t.muted))),
+                  Text('${formatAmount(entry.quantityKg)} กก.', style: amount),
+                ],
+              ),
+            ),
+          Divider(color: t.border, height: 16),
+          Row(
+            children: [
+              Expanded(child: Text('รวม ${rows.length} ครั้ง', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.ink))),
+              Text('${formatAmount(total)} กก.', style: amount.copyWith(color: t.accent)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every activity of the cycle, oldest first, with this cycle's share of each material.
+class _ActivityTimeline extends StatelessWidget {
+  const _ActivityTimeline({required this.activities});
+
+  final List<CycleActivity> activities;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    if (activities.isEmpty) {
+      return AppCard(child: Center(child: Text('ยังไม่มีกิจกรรมในรอบนี้', style: text.titleMedium)));
+    }
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Column(
+        children: [
+          for (var i = 0; i < activities.length; i++) ...[
+            if (i > 0) Divider(color: t.border, height: 1),
+            _ActivityRow(activity: activities[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  const _ActivityRow({required this.activity});
+
+  final CycleActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final isInput = activity.kind == 'fertilize' || activity.kind == 'spray';
+    final (bg, ink) = isInput ? (t.sand, t.sandInk) : (t.green1, t.accent);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 64,
+            child: Text(
+              activity.date.isEmpty ? '–' : shortThaiDate(activity.date),
+              style: TextStyle(fontFamily: AppFonts.display, fontSize: 14, fontWeight: FontWeight.w600, color: t.ink),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: bg, borderRadius: AppRadius.tile),
+                      child: Text(_kindLabel(activity.kind), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ink)),
+                    ),
+                    if (!activity.isDone)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: t.track, borderRadius: AppRadius.tile),
+                        child: Text(_activityStatusLabel(activity.status), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.muted)),
+                      ),
+                  ],
+                ),
+                if (activity.title.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  activity.isMasked ? MaskedText(activity.title) : Text(activity.title, style: text.bodyMedium),
+                ],
+                for (final item in activity.items)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: item.isMasked
+                        ? MaskedText(item.name)
+                        : Text(
+                            '${item.name} ${formatAmount(item.quantity ?? 0)} ${item.unit}'
+                            '${activity.shared ? ' (จากทั้งหมด ${formatAmount(item.total ?? 0)})' : ''}',
+                            style: text.bodySmall,
+                          ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Totals of each material this cycle used.
+class _MaterialsCard extends StatelessWidget {
+  const _MaterialsCard({required this.activities});
+
+  final List<CycleActivity> activities;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final (rows, masked) = materialsFor(activities);
+    if (rows.isEmpty && !masked) {
+      return AppCard(child: Center(child: Text('ยังไม่ได้ใช้วัสดุในรอบนี้', style: text.titleMedium)));
+    }
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(color: t.border, height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  Expanded(child: Text('${rows[i].name} · ${rows[i].times} ครั้ง', style: text.titleMedium)),
+                  Text(
+                    '${formatAmount(rows[i].quantity)} ${rows[i].unit}',
+                    style: TextStyle(fontFamily: AppFonts.display, fontSize: 16, fontWeight: FontWeight.w600, color: t.ink),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (masked)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text('บางรายการถูกปิดไว้ จึงไม่ได้รวมในยอดนี้', style: text.bodySmall),
+            ),
+        ],
+      ),
     );
   }
 }

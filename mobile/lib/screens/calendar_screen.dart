@@ -8,8 +8,10 @@ import '../models/finance_entry.dart';
 import '../models/task_item.dart';
 import '../models/weather.dart';
 import '../providers/auth_provider.dart';
+import '../providers/display_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/display_options.dart';
 import '../theme/motion.dart';
 import '../widgets/app_ui.dart';
 
@@ -104,7 +106,9 @@ class _DayInfo {
 }
 
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key});
+  const CalendarScreen({super.key, this.showTitle = true});
+
+  final bool showTitle;
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -276,7 +280,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('ย้อนดูงาน อากาศ และเงินแต่ละวัน', style: text.bodySmall),
-                      Text('ปฏิทิน', style: text.headlineSmall),
+                      // Opened from "เพิ่มเติม" the app bar already names the page.
+                      if (widget.showTitle) Text('ปฏิทิน', style: text.headlineSmall),
                     ],
                   ),
                 ),
@@ -401,8 +406,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     spacing: 14,
                     runSpacing: 4,
                     children: [
-                      _Legend(dot: _Dot(done: true, selected: false), label: 'ทำแล้ว'),
-                      _Legend(dot: _Dot(done: false, selected: false), label: 'รอทำ/ค้าง'),
+                      // Same marks as the days: ticks and clocks in the simple look, dots otherwise.
+                      _Legend(
+                        dot: context.watch<DisplayProvider>().simple
+                            ? Icon(Icons.check, size: 15, color: t.accent)
+                            : const _Dot(done: true, selected: false),
+                        label: 'ทำแล้ว',
+                      ),
+                      _Legend(
+                        dot: context.watch<DisplayProvider>().simple
+                            ? Icon(Icons.schedule, size: 15, color: t.warnInk)
+                            : const _Dot(done: false, selected: false),
+                        label: 'รอทำ/ค้าง',
+                      ),
                     ],
                   ),
                   if (_failed.isNotEmpty) ...[
@@ -538,6 +554,9 @@ class _DayCell extends StatelessWidget {
     final weather = info?.anyWeather;
     final count = info?.count ?? 0;
     final done = info?.doneCount ?? 0;
+    final simple = context.watch<DisplayProvider>().options.density == DisplayDensity.simple;
+    // Cells grow with the text size so bigger text is not cut off.
+    final grow = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
     final ink = isSelected ? t.onPrimary : (inMonth ? t.ink : t.muted);
 
     final label = [
@@ -555,11 +574,14 @@ class _DayCell extends StatelessWidget {
       child: AnimatedContainer(
         duration: Motion.of(context, Motion.quick),
         curve: Motion.ease,
-        height: 66,
+        height: (simple ? 84 : 66) * grow,
         decoration: BoxDecoration(
           color: isSelected ? t.primary : (inMonth ? t.surface : t.surface.withValues(alpha: 0)),
           borderRadius: AppRadius.tile,
-          border: Border.all(color: isSelected ? t.primary : (inMonth ? t.border : t.border.withValues(alpha: 0))),
+          border: Border.all(
+            color: isSelected ? t.primary : (inMonth ? t.border : t.border.withValues(alpha: 0)),
+            width: t.borderWidth,
+          ),
           boxShadow: isSelected ? t.shadowSm : null,
         ),
         child: Material(
@@ -572,12 +594,14 @@ class _DayCell extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    width: 24,
-                    height: 24,
+                    // Grows with the text so a two-digit day is not cut when the text size is big.
+                    constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
                     alignment: Alignment.center,
-                    decoration: isToday && !isSelected ? BoxDecoration(color: t.accent, shape: BoxShape.circle) : null,
+                    decoration: isToday && !isSelected ? BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(14)) : null,
                     child: Text(
                       '${date.day}',
+                      softWrap: false,
                       style: TextStyle(
                         fontFamily: AppFonts.display,
                         fontSize: 14,
@@ -601,7 +625,19 @@ class _DayCell extends StatelessWidget {
                           ),
                   ),
                   const Spacer(),
-                  if (count > 0)
+                  if (count > 0 && simple)
+                    // Plain counts instead of dots: done (check) and still to do (clock), each with its number.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (count - done > 0) _CountPill(icon: Icons.schedule, value: count - done, done: false, selected: isSelected),
+                          if (done > 0) _CountPill(icon: Icons.check, value: done, done: true, selected: isSelected),
+                        ],
+                      ),
+                    )
+                  else if (count > 0)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -617,6 +653,36 @@ class _DayCell extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Simple look of a day: an icon and a number (check = done, clock = still to do or late).
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.icon, required this.value, required this.done, required this.selected});
+
+  final IconData icon;
+  final int value;
+  final bool done, selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final bg = selected ? t.onPrimary : (done ? t.green1 : t.warnBg);
+    final fg = selected ? t.primary : (done ? t.accent : t.warnInk);
+    return Container(
+      margin: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 2),
+          Text('$value', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+        ],
       ),
     );
   }

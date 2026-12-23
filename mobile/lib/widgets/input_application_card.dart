@@ -54,7 +54,17 @@ class InputApplicationCard extends StatelessWidget {
                   Expanded(
                     child: item.isMasked
                         ? Align(alignment: Alignment.centerLeft, child: MaskedText(item.itemName))
-                        : Text(item.itemName, style: text.titleMedium),
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.itemName, style: text.titleMedium),
+                              if (item.sharedTotal != null)
+                                Text(
+                                  'ใช้ร่วมกับรอบอื่น จากทั้งหมด ${item.sharedTotal}${item.unit.isEmpty ? '' : ' ${item.unit}'}',
+                                  style: text.bodySmall,
+                                ),
+                            ],
+                          ),
                   ),
                   const SizedBox(width: 8),
                   // Quantity stays a lock chip while masked: never render ciphertext as a number (UI_GUIDE §7).

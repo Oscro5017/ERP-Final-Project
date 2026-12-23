@@ -24,7 +24,7 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: AppRadius.card,
-        border: Border.all(color: t.border),
+        border: Border.all(color: t.border, width: t.borderWidth),
         boxShadow: t.shadow,
       ),
       clipBehavior: Clip.antiAlias,
@@ -141,7 +141,7 @@ class StatusBadge extends StatelessWidget {
     final bg = stageColor(t, stage);
     final fg = switch (stage) {
       CycleStage.ready => t.onAccent,
-      CycleStage.bushed => t.ink,
+      CycleStage.bushed => t.onGreen2,
       CycleStage.nursery => t.primary,
       CycleStage.empty => t.muted,
     };

@@ -5,8 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_user.dart';
 import '../models/crop_cycle.dart';
+import '../models/cycle_record.dart';
 import '../models/farm_option.dart';
 import '../models/input_application.dart';
+import '../models/product.dart';
+import '../models/sales_order.dart';
 import '../models/task_item.dart';
 import '../models/weather.dart';
 import '../models/customer.dart';
@@ -195,6 +198,35 @@ class ApiService {
     return rows;
   }
 
+  /// Every activity that covers this cycle, oldest first. Activities on a bare table or other cycles are left out.
+  static Future<List<CycleActivity>> getCycleActivities(int cycleId) async {
+    final uri = Uri.parse('$baseUrl/activities').replace(queryParameters: {'cycle_id': '$cycleId'});
+    final response = await http.get(uri, headers: await _headers()).timeout(_timeout);
+    if (response.statusCode != 200) throw _requestError('Load cycle activities', response);
+    final data = jsonDecode(response.body);
+    if (data is! List) throw const FormatException('Activities response must be a list');
+    final rows = data
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .where((row) => coversCycle(row, cycleId))
+        .map((row) => CycleActivity.fromJson(row, cycleId))
+        .toList();
+    rows.sort((a, b) {
+      final byDate = a.date.compareTo(b.date);
+      return byDate != 0 ? byDate : a.id.compareTo(b.id);
+    });
+    return rows;
+  }
+
+  static Future<List<HarvestEntry>> getHarvestEntries(int cycleId) async {
+    final response = await http
+        .get(Uri.parse('$baseUrl/crop-cycles/$cycleId/harvests'), headers: await _headers())
+        .timeout(_timeout);
+    if (response.statusCode != 200) throw _requestError('Load harvests', response);
+    final data = jsonDecode(response.body);
+    if (data is! List) throw const FormatException('Harvests response must be a list');
+    return data.map((row) => HarvestEntry.fromJson(Map<String, dynamic>.from(row as Map))).toList();
+  }
+
   static Future<InputApplication> createInputApplication(int cycleId, Map<String, dynamic> body) async {
     final response = await http
         .post(
@@ -377,5 +409,113 @@ class ApiService {
     final data = jsonDecode(res.body);
     if (data is! List) throw const FormatException('Customers response must be a list');
     return data.map((e) => Customer.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+  }
+
+  // Stock items
+  static Exception _productError(http.Response response) {
+    if (response.statusCode == 409) {
+      return Exception(
+        response.body.contains('unit cannot be changed')
+            ? 'เปลี่ยนหน่วยไม่ได้ เพราะรายการนี้มีประวัติรับเข้า/ใช้ไปแล้ว'
+            : 'มีรายการชื่อนี้อยู่แล้ว',
+      );
+    }
+    if (response.statusCode == 422) return Exception('ข้อมูลไม่ถูกต้อง ตรวจจำนวนและหน่วยอีกครั้ง');
+    return Exception('ทำรายการไม่สำเร็จ (HTTP ${response.statusCode})');
+  }
+
+  static Future<List<Product>> getProducts() async {
+    const page = 200; // the API's largest page
+    final rows = <Product>[];
+    while (true) {
+      final uri = Uri.parse('$baseUrl/products').replace(queryParameters: {'limit': '$page', 'offset': '${rows.length}'});
+      final res = await http.get(uri, headers: await _headers()).timeout(_timeout);
+      if (res.statusCode != 200) throw Exception('โหลดรายการของไม่สำเร็จ (HTTP ${res.statusCode})');
+      final data = Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+      final items = (data['items'] as List).map((e) => Product.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      rows.addAll(items);
+      if (items.isEmpty || rows.length >= (data['total'] as num)) return rows;
+    }
+  }
+
+  static Future<void> createProduct(Map<String, dynamic> body) async {
+    final res = await http
+        .post(Uri.parse('$baseUrl/products'), headers: await _headers(), body: jsonEncode(body))
+        .timeout(_timeout);
+    if (res.statusCode != 201) throw _productError(res);
+  }
+
+  static Future<void> updateProduct(int id, Map<String, dynamic> body) async {
+    final res = await http
+        .patch(Uri.parse('$baseUrl/products/$id'), headers: await _headers(), body: jsonEncode(body))
+        .timeout(_timeout);
+    if (res.statusCode != 200) throw _productError(res);
+  }
+
+  /// Sets the balance to what was counted; the server records the difference as an adjustment.
+  static Future<void> adjustProduct(int id, {required double counted, String? note}) async {
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/products/$id/adjustments'),
+          headers: await _headers(),
+          body: jsonEncode({'counted_quantity': counted, 'note': ?note}),
+        )
+        .timeout(_timeout);
+    if (res.statusCode != 200) throw _productError(res);
+  }
+
+  // Customer orders
+  static Exception _orderError(http.Response response) {
+    String? detail;
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map && body['detail'] is String) detail = body['detail'] as String;
+    } catch (_) {}
+    return Exception(switch (detail) {
+      'Order is closed' => 'ออเดอร์นี้ปิดไปแล้ว',
+      'Delivery is more than the outstanding quantity' => 'ส่งเกินจำนวนที่ค้างส่ง',
+      'Order not found' => 'ไม่พบออเดอร์นี้',
+      _ => response.statusCode == 422 ? 'ข้อมูลไม่ถูกต้อง ตรวจรายการอีกครั้ง' : 'ทำรายการไม่สำเร็จ (HTTP ${response.statusCode})',
+    });
+  }
+
+  /// Newest first. [status] is open / delivered / cancelled / closed, or null for all.
+  static Future<List<SalesOrder>> getSalesOrders(String? status) async {
+    const page = 50;
+    final rows = <SalesOrder>[];
+    while (true) {
+      final uri = Uri.parse(
+        '$baseUrl/sales-orders',
+      ).replace(queryParameters: {'limit': '$page', 'offset': '${rows.length}', 'status': ?status});
+      final res = await http.get(uri, headers: await _headers()).timeout(_timeout);
+      if (res.statusCode != 200) throw Exception('โหลดออเดอร์ไม่สำเร็จ (HTTP ${res.statusCode})');
+      final data = Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+      final items = (data['items'] as List).map((e) => SalesOrder.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      rows.addAll(items);
+      if (items.isEmpty || rows.length >= (data['total'] as num)) return rows;
+    }
+  }
+
+  static Future<void> createSalesOrder(Map<String, dynamic> body) async {
+    final res = await http
+        .post(Uri.parse('$baseUrl/sales-orders'), headers: await _headers(), body: jsonEncode(body))
+        .timeout(_timeout);
+    if (res.statusCode != 201) throw _orderError(res);
+  }
+
+  /// Posts one outbound stock document for the lines in [body] (cuts stock, optionally records income).
+  static Future<void> deliverSalesOrder(int id, Map<String, dynamic> body) async {
+    final res = await http
+        .post(Uri.parse('$baseUrl/sales-orders/$id/deliver'), headers: await _headers(), body: jsonEncode(body))
+        .timeout(_timeout);
+    if (res.statusCode != 201) throw _orderError(res);
+  }
+
+  /// [status] is "delivered" (close without cutting stock) or "cancelled". Cannot be undone.
+  static Future<void> closeSalesOrder(int id, String status) async {
+    final res = await http
+        .post(Uri.parse('$baseUrl/sales-orders/$id/close'), headers: await _headers(), body: jsonEncode({'status': status}))
+        .timeout(_timeout);
+    if (res.statusCode != 200) throw _orderError(res);
   }
 }

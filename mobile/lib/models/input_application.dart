@@ -1,3 +1,5 @@
+import 'cycle_record.dart';
+
 class InputItemRecord {
   final int id;
   final String itemName;
@@ -5,13 +7,30 @@ class InputItemRecord {
   final String unit;
   final bool isMasked;
 
+  /// The activity's whole amount when it is shared with other cycles; [quantity] is then this cycle's part.
+  final String? sharedTotal;
+
   const InputItemRecord({
     required this.id,
     required this.itemName,
     required this.quantity,
     required this.unit,
     required this.isMasked,
+    this.sharedTotal,
   });
+
+  InputItemRecord forShare(double share) {
+    final amount = double.tryParse(quantity);
+    if (isMasked || amount == null || share >= 1) return this;
+    return InputItemRecord(
+      id: id,
+      itemName: itemName,
+      quantity: formatAmount(amount * share),
+      unit: unit,
+      isMasked: isMasked,
+      sharedTotal: formatAmount(amount),
+    );
+  }
 
   factory InputItemRecord.fromJson(Map<String, dynamic> json) {
     return InputItemRecord(
@@ -44,9 +63,11 @@ class InputApplication {
   });
 
   /// A fertilize or spray activity from /activities, shown the way this screen expects.
+  /// When the activity covers several cycles, amounts are cut down to [cycleId]'s share.
   factory InputApplication.fromActivity(Map<String, dynamic> json, int cycleId) {
     final rawItems = json['items'];
     final masked = json['is_masked'] == true;
+    final share = shareFor(json, cycleId);
     return InputApplication(
       id: (json['id'] as num?)?.toInt() ?? 0,
       cycleId: cycleId,
@@ -56,7 +77,7 @@ class InputApplication {
       isMasked: masked,
       items: rawItems is List
           ? rawItems
-                .map((item) => InputItemRecord.fromJson({...Map<String, dynamic>.from(item as Map), 'is_masked': masked}))
+                .map((item) => InputItemRecord.fromJson({...Map<String, dynamic>.from(item as Map), 'is_masked': masked}).forShare(share))
                 .toList()
           : const [],
     );
