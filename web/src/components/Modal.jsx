@@ -14,7 +14,7 @@ function Modal({ isOpen, title, onClose, children, wide = false }) {
 
   // Rendered on <body> so it covers the screen even when a parent is animating with a transform.
   return createPortal(
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-6">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-scrim px-4 py-6">
       <div role="dialog" aria-modal="true" aria-label={title} className={`modal-panel flex max-h-full w-full flex-col ${wide ? 'max-w-3xl' : 'max-w-lg'} rounded-card border border-line bg-surface text-ink shadow-nav`}>
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3 sm:px-6">
           <h3 className="m-0 font-display text-xl font-bold">{title}</h3>

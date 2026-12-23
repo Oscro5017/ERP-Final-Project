@@ -1,10 +1,9 @@
 // A card that lifts off the page, like an app opening from its icon: the panel grows out of the
 // element that was clicked and closing shrinks it back into that element. The clicked card stays where
-// it is the whole time. Behind the panel a see-through sheet in the page colour covers the whole screen,
-// so the page fades to its outline. It is a plain colour, not a blur, so it costs next to nothing.
+// it is the whole time. The panel sits in the middle of the screen and the page behind it dims, like Modal.
 // Only transform and opacity animate, so the GPU does the work (no repaint per frame).
 // Reduced motion gets a plain fade.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { prefersReducedMotion } from './motion';
@@ -27,32 +26,13 @@ function originRect(element) {
 }
 
 /**
- * Where the panel sits: the content column right of the menu (or `zone()` when given), cut to the
- * viewport. The sheet behind it still covers the whole screen.
- */
-function zoneArea(zone) {
-  const element = zone?.() || document.querySelector('main')?.parentElement;
-  const rect = element?.getBoundingClientRect();
-  if (!rect) return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
-  const left = Math.max(0, rect.left);
-  const top = Math.max(0, rect.top);
-  return {
-    left,
-    top,
-    width: Math.min(window.innerWidth, rect.right) - left,
-    height: Math.min(window.innerHeight, rect.bottom) - top,
-  };
-}
-
-/**
  * open: show it. origin: () => the element it grows from (read again on close, so it can change).
- * onClose: called after the closing animation. zone: () => the element whose area to cover.
+ * onClose: called after the closing animation.
  * children: nodes, or (close) => nodes for content that closes the panel itself.
- * className sizes the panel (max width, h-full for a panel that fills the area). surface is its
+ * className sizes the panel (max width, h-full for a panel that fills the screen). surface is its
  * background: bg-bg for a panel full of cards, so they read as on a page.
  */
-function ExpandPanel({ open, origin, zone, onClose, label, children, className = 'max-w-xl', surface = 'bg-surface' }) {
-  const [, setResized] = useState(0);
+function ExpandPanel({ open, origin, onClose, label, children, className = 'max-w-xl', surface = 'bg-surface' }) {
   const panelRef = useRef(null);
   const contentRef = useRef(null);
   const scrimRef = useRef(null);
@@ -112,12 +92,9 @@ function ExpandPanel({ open, origin, zone, onClose, label, children, className =
     const previous = { overflow: root.style.overflow, gutter: root.style.scrollbarGutter };
     root.style.scrollbarGutter = 'stable';
     root.style.overflow = 'hidden';
-    const onResize = () => setResized((count) => count + 1);
-    window.addEventListener('resize', onResize);
     return () => {
       root.style.overflow = previous.overflow;
       root.style.scrollbarGutter = previous.gutter;
-      window.removeEventListener('resize', onResize);
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -153,14 +130,12 @@ function ExpandPanel({ open, origin, zone, onClose, label, children, className =
   }, [open, close]);
 
   if (!open) return null;
-  const area = zoneArea(zone);
 
   return createPortal(
     <>
       {/* w-screen, not inset-0: the page keeps its scrollbar gutter while locked, and the sheet covers that too. */}
       <div ref={scrimRef} aria-hidden="true" onClick={close} className="fixed inset-y-0 left-0 z-50 w-screen bg-scrim" />
-      {/* Top-aligned, so a panel that grows (a form opening) extends down instead of jumping to re-centre. */}
-      <div className="pointer-events-none fixed z-50 flex items-start justify-center p-3 sm:p-5" style={area}>
+      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
         <div
           ref={panelRef}
           role="dialog"
