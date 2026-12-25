@@ -6,10 +6,9 @@ from fastapi.testclient import TestClient
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import Batch, CropCycle, CropType, Role, Table, User, StockMovement, FinanceEntry
+from app.models import Batch, CropType, Role, Table, User, StockMovement, FinanceEntry
 from app.security import get_current_user
 from app.services.products_stock import on_hand
-from app.services.secure_fields import decrypt_number
 
 
 def test_phase2_workflow_harvest_inputs_trade_finance_and_void():
@@ -25,7 +24,8 @@ def test_phase2_workflow_harvest_inputs_trade_finance_and_void():
                     CropType(id=1, name="Green Oak", nursery_days=14, growth_days=30)])
         db.commit()
     def override_db():
-        with Session() as db: yield db
+        with Session() as db:
+            yield db
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[get_current_user] = lambda: User(id=1, username="owner", password_hash="x", role=Role.owner)
     try:

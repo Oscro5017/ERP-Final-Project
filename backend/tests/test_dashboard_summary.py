@@ -1,5 +1,4 @@
 from datetime import UTC, date, datetime
-from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event

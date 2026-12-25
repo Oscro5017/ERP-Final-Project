@@ -352,7 +352,6 @@ def test_phase2_encrypted_markers_are_absent_from_raw_database(caplog):
             raw_values = []
             for table in tables:
                 quoted = '"' + table.replace('"', '""') + '"'
-                columns = connection.exec_driver_sql(f"PRAGMA table_info({quoted})").all()
                 for row in connection.exec_driver_sql(f"SELECT * FROM {quoted}").all():
                     raw_values.extend(str(value) for value in row if value is not None)
             database_text = "\n".join(raw_values)

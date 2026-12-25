@@ -10,7 +10,7 @@ from app.database import Base, get_db
 from app.main import app
 from app.models import Role, User, WeatherLog
 from app.security import hash_password
-from app.services.weather import fetch_and_save_weather_for_date, sync_yesterday_weather
+from app.services.weather import fetch_and_save_weather_for_date
 from app.services import weather as weather_service
 import pytest
 

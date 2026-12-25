@@ -1,12 +1,12 @@
 from datetime import date, timedelta
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import Batch, CropCycle, CropType, Role, Table, Activity, User
+from app.models import Batch, CropType, Role, Table, Activity, User
 from app.security import hash_password
 
 

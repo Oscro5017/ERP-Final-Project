@@ -13,7 +13,6 @@ from sqlalchemy.engine import Engine
 from .services.secure_fields import decrypt_number, decrypt_text, encrypt_number, encrypt_text, hash_catalog_name
 from .models import (
     CropCycleStatusLog,
-    CropType,
     FinanceEntry,
     Insight,
     Recommendation,

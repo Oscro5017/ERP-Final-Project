@@ -3,17 +3,17 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, select, text, inspect
+from sqlalchemy import create_engine, event, select, inspect
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
 from app.migrations import migrate_products_stock, migrate_stock_documents
-from app.models import Customer, Product, Role, StockDocument, StockDocumentLine, StockMovement, Supplier, User
+from app.models import Role, StockDocument, StockDocumentLine, StockMovement, Supplier, User
 from app.security import get_current_user
 from app.services.products_stock import on_hand
-from app.services.secure_fields import decrypt_number, decrypt_text, encrypt_text
+from app.services.secure_fields import decrypt_text
 
 
 def make_db():
@@ -267,7 +267,6 @@ def test_no_price_has_no_money_tokens_or_total():
 
 
 def test_document_numbers_increment_per_day_and_type():
-    from app.services import stock_documents
 
     _, Session = make_db()
     with API(Session) as client:
@@ -323,7 +322,7 @@ def test_trade_document_filters_and_pagination():
     with API(Session) as client:
         p1, p2 = add_product(client, "Filter one"), add_product(client, "Filter two")
         inbound_doc = inbound(client, p1, 1, doc_date="2026-11-23").json()
-        outbound_doc = client.post("/trade/outbound", json={"doc_date": "2026-11-24", "lines": [{"product_id": p2, "quantity": 1}]}).json()
+        client.post("/trade/outbound", json={"doc_date": "2026-11-24", "lines": [{"product_id": p2, "quantity": 1}]}).json()
         filtered = client.get("/trade/documents", params={"doc_type": "inbound", "from": "2026-11-23", "to": "2026-11-23", "product_id": p1}).json()
         assert filtered["total"] == 1 and filtered["items"][0]["id"] == inbound_doc["id"]
         page = client.get("/trade/documents", params={"limit": 1, "offset": 1}).json()

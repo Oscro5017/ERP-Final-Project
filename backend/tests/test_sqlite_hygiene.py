@@ -2,7 +2,7 @@ import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import datetime
 from zoneinfo import ZoneInfo
 from threading import Event
 

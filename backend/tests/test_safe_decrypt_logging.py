@@ -7,7 +7,7 @@ from cryptography.fernet import Fernet
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
@@ -185,7 +185,6 @@ def test_corrupt_rows_do_not_break_owner_list_endpoints_or_leak_tokens(monkeypat
     good_name = encrypt_text("SAFE-CUSTOMER")
     good_contact = encrypt_text("SAFE-CONTACT")
     good_task = encrypt_text("SAFE-TASK")
-    good_note = encrypt_text("SAFE-NOTE")
     good_item = encrypt_text("SAFE-ITEM")
     good_quantity = encrypt_number(Decimal("2.5"))
     bad_values = {
