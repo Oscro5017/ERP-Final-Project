@@ -67,7 +67,7 @@
 6. Test case ระบุ requirement, precondition, steps, expected result, severity ของกรณีผิด และหลักฐานที่ต้องเก็บ
 7. สำหรับ Pi test: ได้รับอนุญาตให้แตะเครื่องเป้าหมาย, มีผู้รับผิดชอบอยู่ด้วย, และมีแผน rollback; ห้ามเปลี่ยน Pi 5 ของอาจารย์โดยไม่มีอนุญาต
 
-ถ้า requirement ยังเป็น TBD ให้ระบุ `Blocked/Pending decision` และไม่เริ่มตัดสิน pass/fail ของ requirement นั้น
+ถ้า requirement ยังไม่มีข้อสรุป ให้ระบุ `Blocked/Pending decision` และไม่เริ่มตัดสิน pass/fail ของ requirement นั้น
 
 ## 6. เกณฑ์จบ (Exit Criteria)
 
@@ -82,7 +82,7 @@ Test cycle หรือ release candidate จะจบได้เมื่อ:
 7. System/UAT evidence, environment, build/commit, requirement mapping, test result และ defect status ถูกเก็บไว้ในเอกสาร/issue ที่ทีมเปิดตรวจได้
 8. สำหรับ UAT: เจ้าของฟาร์มทำงานหลัก 5 อย่างตาม NFR-09 ได้ด้วยตนเอง; ผลไม่ผ่านต้องมี defect/ข้อเสนอแก้และนัด retest
 
-การผ่านเกณฑ์เฉพาะรอบไม่เท่ากับอนุมัติใช้งานจริง หาก requirement SRS 1.2 ที่สำคัญยังไม่มี implementation หรือยังเป็น TBD ให้ระบุข้อจำกัดชัดเจน
+การผ่านเกณฑ์เฉพาะรอบไม่เท่ากับอนุมัติใช้งานจริง หาก requirement SRS 1.2 ที่สำคัญยังไม่มี implementation หรือยังไม่มีข้อยุติ ให้ระบุข้อจำกัดชัดเจน
 
 ## 7. สภาพแวดล้อมและข้อมูลทดสอบ
 
@@ -97,16 +97,16 @@ Test cycle หรือ release candidate จะจบได้เมื่อ:
 
 ทุก test run บันทึก: run ID, วันที่/ผู้ทดสอบ, commit, SRS version, environment, requirement/test case IDs, จำนวนผ่าน/ไม่ผ่าน/blocked, coverage, defect IDs, แนบ log/screenshot/report ที่ไม่เปิดเผยข้อมูลลับ และข้อสรุปพร้อมข้อจำกัด
 
-Defect ต้องระบุขั้นตอนทำซ้ำ, expected/actual, evidence, severity, requirement ที่เกี่ยวข้อง, owner และสถานะ retest. หาก SRS ไม่ชัด ให้เปิด/อัปเดต TBD หรือ change issue แทนการตัดสิน acceptance criteria เอง
+Defect ต้องระบุขั้นตอนทำซ้ำ, expected/actual, evidence, severity, requirement ที่เกี่ยวข้อง, owner และสถานะ retest. หาก SRS ไม่ชัด ให้บันทึกประเด็นข้อกำหนดที่ยังไม่มีข้อยุติหรือเปิด change issue แทนการตัดสิน acceptance criteria เอง
 
 ## 9. กำหนดการหลัก
 
-ช่วงเวลาเป็นแผนตาม V&V Strategy และ handoff; ปรับตามผลการปิด TBD, implementation และตารางวิชา โดยไม่ถือเป็นวันนัดที่อาจารย์ยืนยันแล้ว
+ช่วงเวลาเป็นแผนตาม V&V Strategy และ handoff; ปรับตามผลการสรุปประเด็นค้าง, implementation และตารางวิชา โดยไม่ถือเป็นวันนัดที่อาจารย์ยืนยันแล้ว
 
 | ช่วง | งานหลัก | ผลส่งมอบ/จุดตรวจ |
 |---|---|---|
 | CP2, ภายใน 27 ธ.ค. 2569 | อนุมัติ baseline ของ master plan, risk register, entry/exit criteria และ estimate | เอกสาร CP2 v1.0; บันทึกสิ่งที่ยังต้องตัดสิน |
-| ปลาย ธ.ค. 2569–ม.ค. 2570 | ปิด/ติดตาม TBD; ทำ test design สำหรับ R-01 ถึง R-03; สร้าง/ทบทวน test data | Risk-based test cases และ traceability กับ SRS 1.2 |
+| ปลาย ธ.ค. 2569–ม.ค. 2570 | สรุป/ติดตามประเด็นค้าง; ทำ test design สำหรับ R-01 ถึง R-03; สร้าง/ทบทวน test data | Risk-based test cases และ traceability กับ SRS 1.2 |
 | ม.ค.–ก.พ. 2570 | Component, integration, regression และ system testing; รวม offline/sync และ resilience เมื่อ implementation พร้อม | Test run reports, coverage, defect/retest record, Pi test evidence |
 | ปลาย ก.พ. 2570 ตาม V&V Strategy | UAT กับเจ้าของฟาร์มและตรวจ deployment workflow | UAT record และ defect disposition |
 | ก่อนส่งงานปลายภาค | Regression รอบสุดท้ายและสรุปผลเทียบ exit criteria | Test summary, known limitations, release recommendation |
@@ -129,5 +129,5 @@ Defect ต้องระบุขั้นตอนทำซ้ำ, expected/ac
 
 หลักฐานประกอบ: handoff ระบุ backend 468 ผ่าน/1 ไม่ผ่าน, web 64 ผ่าน และ Flutter 41 ผ่านจาก run วันที่ 23–24 ธ.ค.; V&V Strategy ระบุ unit/integration ทุก sprint, system test ม.ค.–ก.พ. และ UAT ปลาย ก.พ. ตัวเลข effort เป็น estimate จากขอบเขตข้างต้น ไม่ได้อนุมานจากเวลารัน test suite อย่างเดียว
 
-**ข้อสมมติและความไม่แน่นอน:** มีสมาชิก 2 คนตาม V&V Profile; effort เป็นผลรวมแรงงานทั้งทีม ไม่ใช่เวลาปฏิทิน; ไม่รวมการ implement งานใหญ่ที่ยังไม่เสร็จ เช่น offline/sync และโมเดลชุดปลูก; หาก TBD เปลี่ยน scope, test data ใช้ไม่ได้, หรือ Pi ต้องแก้ setup ให้ประเมินใหม่หลัง milestone แรก
+**ข้อสมมติและความไม่แน่นอน:** มีสมาชิก 2 คนตาม V&V Profile; effort เป็นผลรวมแรงงานทั้งทีม ไม่ใช่เวลาปฏิทิน; ไม่รวมการ implement งานใหญ่ที่ยังไม่เสร็จ เช่น offline/sync และโมเดลชุดปลูก; หากข้อกำหนดที่ยังไม่มีข้อยุติเปลี่ยน scope, test data ใช้ไม่ได้, หรือ Pi ต้องแก้ setup ให้ประเมินใหม่หลัง milestone แรก
 
